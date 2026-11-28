@@ -151,3 +151,69 @@ DSH `0.2.2-rc.5`（ProductVersion 0.2.2.0），profile `desktop`，Windows。
 - `C:\Users\franc\.dsh\dsh-synchub\repos\{config,sessions}`
 - `C:\Users\franc\.dsh\sessions\<munged>\<session-id>\session.v4.jsonl.zstd`
 - `C:\dsh\dw-base`、`C:\dsh\dw-plugin`
+## 2026-11-27 归档：session-4337429b-e34b-48f4-abde-d4993aa1b1e0
+
+- 工作区：dw-plugin
+- 模型：deepseek-account/deepseek-flash
+
+# 会话归档：Mgetbrain / dsh-getbrain 知识管理界面开发
+
+## 1. 用户原始诉求（逐字保留关键句）
+
+- 「界面的样式再方便一些…可以拖动么？可以回退么？相当于一个给getbrain设计的知识管理界面…也可以用他发芽，审问这些能力」
+- 「你深度调研下知识管理的理论，这些都沉淀在文档中，后续进行持续开发，并且技能架构要能够支持上面的要求。持续做我下班了明天看结果。」
+- 后续报障：「每个下面都有 非书本单篇 是默认的么？」「现在选择不能选择父层级」「运行失败了，检查后继续完成工作」
+- 三轮界面缺陷：①「侧边栏很多都是白色底色按钮 看不见上面的字」②「移动的位置，让填知识库还是什么的id，根本做不到，能否选择」③「删除功能还是要（可以加提醒）」
+- 最新：「侧边栏点击进去没有反应」→ 重启后仍「侧边栏 Mgetbrain这个点了是空白的」
+
+## 2. /goal 内容
+
+- Goal id `goal-748b17f1-f068-4611-8db4-5a5ddad8cf27`，revision 3，phase `complete`，maxGoalRounds 40，activation `disarmed`。`resume` 被拒：`cannot resume goal ... from phase "complete"`。
+- Objective（逐字）：「把 Mgetbrain 做成真正的个人知识管理系统：①补齐 Get笔记 的分类与知识管理短板（可拖拽、可回退、目标可选不必填 id、可删除且带提醒）；②支持笔记的拉取/更新/调整/合并全生命周期；③让 AI Agent 能读取并据此创新、理解用户主要工作内容；④沉淀为可多人使用、可按知识库方式发布与便捷检索的知识管理基础设施。交付须为代码实现 + 文档 + 可复现验证，不靠猜。」
+- 交付现状：①②③ 已实现；④ 在用户选定范围「本地全文检索 + 导出静态站点」下完成（v2.9.0，已验证）。**但曾把未完成的 ④ 误标 complete，用户从状态里发现「还有一个任务」，已当面纠正——此为该会话的可信度污点，后续结论须以复核为准。**
+
+## 3. 用户三处关键修正（改变架构，必须遵守）
+
+1. **「多人」= 一个账号三个人，不是多租户**（逐字）：「我是说我这个get笔记是多人用一个账户…有学习的（孩子）也有工作和AI思考的（我的）还有部门会议的（老婆的）…维护（做分类）主要还是我一个，不是这个插件要多人使用做处理。」
+   → 架构改为 **persona/owner 归属轴**（我 / 孩子 / 老婆 / 共用 / 未知），否决账号体系、权限、冲突合并、审批流。
+2. **平台 = Windows DSH App**（逐字）：「我是在win dsh app 不是cli网页版本，首先满足win的应用版本，如果可以兼容则兼容网页。」→ 根因：`dsh-harness-dev-context` 只注入 checkout 路径与 Web GUI URL，**不含 App 版本/发行形态/平台**。已把环境事实表写入 `~/.dsh/AGENTS.md`。
+3. AGENTS.md 机制需官方解释（已写入文档并口头答复）。
+
+## 4. 已确认的技术结论（有实测支撑）
+
+- 三件套热更新语义：`index.js` 新增路由须重启 App 或 `plugin_manager set_plugin enabled:false→true`；`client.js` 刷页即可；`gn.py` 每次请求重拉，改完即生效。
+- 路由判据：已注册的 POST-only 路由对 GET 返回 **405**，缺失路由返回 **404**。
+- 颜色 token：只有 `--dsw-alias-*` 是语义色；asar 内引用 155 个但**实际只定义 138 个**，17 个 used-but-undefined。`var(--x)` 无定义 = 空 → 透明底 + 硬编码 `#fff` = 白底白字。安全前景色 `--dsw-alias-label-primary-foreground`（亮 #fff / 暗 #0f1115，随主题翻转）；填充 `--dsw-alias-state-business-primary`。
+- Get笔记 OpenAPI `https://openapi.biji.com`，前缀 `/open/api/v1`，约 2 QPS，`minInterval 0.55`。
+- 发芽端点为官方只读：`GET /resource/note/sprout?id=` → 200；`POST` → 404；另 13 个 AI 候选端点全 404。
+- 撤销按**状态收敛**实现，不做逆操作（`kb_batch_add` 只加不移，天真 `kb_remove` 会踢掉原有归属）。
+- `runGn` 返回 `code` 是**字符串**（`'OK'/'EXIT_N'/'TIMEOUT'`），只能判 `out.ok`。
+- `detail` 真实结构是 `{"note": {...}}`；`gn.py detail` 取**位置参数** note_id。
+- `inventory` 树只有知识库层带 `id`，`courses/books/lectures` 只有 name/count。
+- 笔记类型实测分布（4321 篇）：ref 3975、audio 66、plain_text 63、meeting 59、link 39、class_audio 37、internal_record 33、img_text 21、recorder_audio 16、local_audio 10、book 1、recorder_flash_audio 1。
+- 中文检索：SQLite FTS5 可用；`unicode61` 把整段 CJK 当一个 token（「高考」0 命中），`trigram` 要求 ≥3 字（两字词失败）→ 方案为**自算相邻 bigram** 入 FTS5，`snippet()` 不可用，另存 `meta.body` 自截片段。无 jieba/thulac/pkuseg。
+- 工作区已改名 `C:\dsh\dshplug` → **`C:\dsh\dw-plugin`**；GUI 端口 49791 → **59439**（每次从 runtime context 读，勿硬编码）。
+
+## 5. 已修缺陷（含理由）
+
+- `renderUndo` 读 `undo.data.list`（实为 `{phase,list}`）→ 恒显「没有可撤销」；改为 `undo.list`。
+- `renderApply` 无计划时 `return section` → 撤销区永不渲染；改返回含 `renderUndo` 的 div。
+- `setUndos` 声明在 `runApply` 之后 → TDZ，真写即崩；前移。
+- 真写成功后不刷新撤销列表 → 加 `setUndos({phase:'idle',list:[]})`。
+- 颜色替换遗留 10 处 `var(--dsw-alias-x))` 多括号 → 清零；改后 **0 处硬编码 #fff/#000**。
+- 关键词抽取三代失败（抽到「整体来讲/的东西/这一块」）→ v3 加标点切句、禁虚词/数词开头、df>15% 剔泛词。
+- `_book_of` 无书名返回 `None`；`cmd_resolve` 用 `[course] + ([book] if book) + [title]` 保证与树逐段对应。
+
+## 6. 涉及文件
+
+- `C:\dsh\dw-plugin\dsh-getbrain\gn.py`（约 3775 行，py_compile 0）：`cmd_undo_snapshot/_infer_delta/cmd_undo`、`cmd_sprout`、`_keywords_of`、`cmd_context_pack`、`DEFAULT_PROMPTS/ACTIONS`、`TRASH` 与 `_save_to_trash`、`cmd_note_delete` 门禁、persona 判定（`PERSONA_MIN_SCORE = 5`）、FTS5 索引与 `find --owner`、`agent-brief`。
+- `...\client.js`（约 2639 行，node --check 0）：`renderUndo`/`renderAI`/`renderApply`、拖拽 drop target、`T(k,fb)` 兜底（230 处调用，0 缺兜底）。
+- `...\index.js` 13 条路由（status/summary/inventory/report/plan/auto-plan/apply/undo/undos/ai/context-pack/sprout/log）。
+- 文档：`docs/PKM-THEORY.md`、`docs/UNDO-DESIGN.md`、`docs/AI-ACTIONS.md`、`docs/PKM-ROADMAP.md`、`docs/HANDOFF-2026-11-18.md`、`README.md`、`SKILL.md`、`package.json`（2.10.0）、`C:\dsh\dw-plugin\list.json`（version 2.10.0）。
+- `~/.dsh/AGENTS.md`（新增环境事实表）。
+
+## 7. 待办 / 未闭合
+
+- **当前阻塞：侧边栏 Mgetbrain 点击后空白（重启后依旧）** — 尚未定位。已掌握线索：`sidebar.panellist` 由平台 `sidebar` slot 声明为子槽（`kind:'list', scope:'root'`），`PanelIcon` 经 `renderSlot('sidebar.panellist',{size,active},{only:id})` 渲染；官方注册范式见 `dsh-client-ui-plugin-manager`。仍需查插件侧 panel 注册/id 是否与 `selectPanel` 匹配、渲染是否抛错。
+- 文档遗留（子代理自报，未处理）：`list.json` description 仍旧文案；`HANDOFF-2026-11-18.md` 与 `docs/PKM-THEORY.md` 仍写 4053（与 4052 冲突）；阈值降为 5 的单关键词过判风险未入文档；`personas`(368) 与 `agent-brief by_owner`(77) 两口径易误读；`find` 会因 `state\index.db` 被占用报 `database is locked` 未写说明；「111 书架 + 约 1836 未归类」未复核；`共用` 实际自己记的为 0 篇。
+- 用户尚未审阅：README §11.14、SKILL.md、PKM-ROADMAP.md 的本轮增补。
