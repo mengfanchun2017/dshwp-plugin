@@ -1388,6 +1388,41 @@ export function apply(ctx, config) {
       },
     }), 'getnote: lecture-notes route')
 
+    // 12c) 笔记正文预览：GET /plugins/getnote/note-preview?noteId=
+    //
+    // 为何不走 note/detail：① 耗读配额；② 本地镜像就是安全网，预览该走本地，
+    // 断网/凭据失效时也能看。纯只读。
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/plugins/getnote/note-preview',
+      handler: async (req, res) => {
+        const send = (code, obj) => {
+          res.writeHead(code, { 'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store' })
+          res.end(JSON.stringify(obj))
+        }
+        if (req.method !== 'GET') return send(405, { ok: false, error: 'GET only' })
+        try {
+          const u = new URL(req.url, 'http://localhost')
+          const noteId = u.searchParams.get('noteId') || ''
+          if (!/^\d{6,}$/.test(noteId)) {
+            return send(400, { ok: false, error: 'noteId 不对（应为数字 id）' })
+          }
+          const out = await runGn(config, resolveCreds(),
+            ['note-preview', '--note-id', noteId], undefined, 60000)
+          const txt = String(out.output || '')
+          const a = txt.indexOf('{')
+          const b = txt.lastIndexOf('}')
+          if (!out.ok || a < 0 || b <= a) {
+            return send(400, { ok: false, error: out.error || txt.slice(0, 300) })
+          }
+          send(200, { ok: true, note: JSON.parse(txt.slice(a, b + 1)) })
+        } catch (error) {
+          send(400, { ok: false, error: String(error && error.message || error) })
+        }
+      },
+    }), 'getnote: note-preview route')
+
     // 13) 合并：POST /plugins/getnote/merge
     //
     // 把多条笔记拼成一条新笔记。**不删任何东西**，删旧另走 /delete。

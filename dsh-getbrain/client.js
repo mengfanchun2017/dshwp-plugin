@@ -186,7 +186,31 @@ const zh = {
   aiPickTitle: '选一条笔记',
   aiPickSub: '这次勾选解析出 {n} 条笔记，点一条填进去。',
   aiPickUse: '用它',
-  // —— 场景导航 ——
+  // —— 导航（一行六项，取代原「场景条 + 页签」两行）——
+  navStructure: '归整笔记',
+  navAuto: '批量归类',
+  navApply: '执行 / 回退',
+  navAI: 'AI 帮我想',
+  navOverview: '笔记现状',
+  navLog: '执行日志',
+  // —— 勾选后直接操作 / 预览 / 拖拽 ——
+  selMerge: '合并',
+  selMergeHint: '把勾选解析成笔记，带进下面的合并区',
+  selDelete: '删除',
+  selDelHint: '只处理一条；多条时请只勾一个「讲」',
+  selPreview: '预览',
+  selPrevHint: '读本地镜像正文，不联网',
+  mgBrought: '已带入 ',
+  mgBroughtUnit: ' 条笔记作为合并源',
+  dragHint: '拖到知识库上＝归类',
+  pvTitle: '笔记预览（本地镜像）',
+  pvLoading: '正在读本地镜像…',
+  pvFail: '读取失败：',
+  pvOpen: '打开原文',
+  pvBtn: '预览',
+  pvMany: '这次勾选解析出 {n} 条笔记，一次只能预览一条。已为你展开第 1 条；要换一条请点开「讲」逐条预览。',
+  pvShowFirst: '看第 1 条',
+  // —— 场景导航（已合入上面的一行导航）——
   scenLabel: '我要：',
   scenStruct: '归整一批笔记',
   scenAuto: '一次归完未归库的',
@@ -575,7 +599,31 @@ const en = {
   aiPickTitle: 'Pick one note',
   aiPickSub: 'That selection resolves to {n} notes — click one to fill the box.',
   aiPickUse: 'Use this',
-  // —— scenario navigation ——
+  // —— navigation (one row of six, replaces the old scenario bar + tabs) ——
+  navStructure: 'organize',
+  navAuto: 'batch file',
+  navApply: 'execute / undo',
+  navAI: 'AI with me',
+  navOverview: 'library status',
+  navLog: 'audit log',
+  // —— pick-from-selection / preview / drag ——
+  selMerge: 'Merge',
+  selMergeHint: 'Resolve the ticked levels into notes and load them into the merge box below',
+  selDelete: 'Delete',
+  selDelHint: 'Handles one note only; tick a single lecture if you have many',
+  selPreview: 'Preview',
+  selPrevHint: 'Reads the local mirror; no network',
+  mgBrought: 'Loaded ',
+  mgBroughtUnit: ' notes as merge source',
+  dragHint: 'Drag onto a knowledge base to file it',
+  pvTitle: 'Note preview (local mirror)',
+  pvLoading: 'Reading the local mirror…',
+  pvFail: 'Failed to read: ',
+  pvOpen: 'Open original',
+  pvBtn: 'Preview',
+  pvMany: 'That selection resolves to {n} notes; only one can be previewed at a time. Showing the first — expand a lecture to preview a different one.',
+  pvShowFirst: 'Show the first',
+  // —— scenario nav (merged into the row above) ——
   scenLabel: 'I want to:',
   scenStruct: 'organize a batch',
   scenAuto: 'file everything unfiled',
@@ -1290,7 +1338,8 @@ window.__ModuleLoader__.load({
       const onDropToKb = React.useCallback((path, kbName) => {
         if (!path || !kbName) return
         // 拖到自己所在的库里 = 无意义，直接忽略（否则会生成一堆「已在目标库」的空动作）
-        if (path.split('\u001f')[0] === kbName) return
+        // 层级键用 \u0000 分段（\u001f 是 gn.py 的路径分隔，两者不同；写错就拦不住）。
+        if (path.split('\u0000')[0] === kbName) return
         onPlan({ kind: 'kb', topicName: kbName, dropPaths: [path] })
       }, [onPlan])
 
@@ -1405,6 +1454,55 @@ window.__ModuleLoader__.load({
         }
       }, [])
 
+      // 从勾选直接点「删除」：展开删除区 + 把勾选解析成 note_id（与删除区原本的行为一致）。
+      const delPickFromSel = React.useCallback(() => {
+        setDelOpen(true)
+        loadFromSel(Array.from(sel))
+      }, [sel, loadFromSel])
+
+      // ── 笔记正文预览（纯本地读镜像，不联网）──────────────
+      const [preview, setPreview] = React.useState({ phase: 'idle', note: null, error: '' })
+      const loadPreview = React.useCallback(async (noteId) => {
+        const id = String(noteId || '').trim()
+        if (!/^\d{6,}$/.test(id)) return
+        setPreview({ phase: 'loading', note: null, error: '' })
+        try {
+          const r = await fetch('/plugins/getnote/note-preview?noteId=' + encodeURIComponent(id),
+            { credentials: 'same-origin' })
+          const d = await r.json()
+          setPreview(d && d.ok
+            ? { phase: 'ready', note: d.note, error: '' }
+            : { phase: 'error', note: null, error: (d && d.error) || ('HTTP ' + r.status) })
+        } catch (e) {
+          setPreview({ phase: 'error', note: null, error: String((e && e.message) || e) })
+        }
+      }, [])
+      // 从勾选预览：能且只能预览一条。多条时先解析，取第一条并说明。
+      const previewFromSel = React.useCallback(async () => {
+        const paths = Array.from(sel)
+        if (!paths.length) return
+        setPreview({ phase: 'loading', note: null, error: '' })
+        try {
+          const r = await fetch('/plugins/getnote/resolve', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            credentials: 'same-origin', body: JSON.stringify({ paths }),
+          })
+          const d = await r.json()
+          const ids = (d && d.noteIds) || []
+          if (!ids.length) {
+            setPreview({ phase: 'error', note: null, error: '选中的层级下没有笔记' })
+            return
+          }
+          if (ids.length > 1) {
+            setPreview({ phase: 'ready', note: null, many: ids.length, firstId: String(ids[0]) })
+            return
+          }
+          await loadPreview(String(ids[0]))
+        } catch (e) {
+          setPreview({ phase: 'error', note: null, error: String((e && e.message) || e) })
+        }
+      }, [sel, loadPreview])
+
       // ── 合并区状态 ──────────────────────────────────────
       // 与删除分开：合并**不删任何东西**，只新建一条。风险点不同（新 note_id 会断旧引用），
       // 所以给的是「我知道会得到新 ID」而不是「不可恢复」。
@@ -1449,6 +1547,9 @@ window.__ModuleLoader__.load({
           setMgResult({ ok: false, error: '没有勾选任何东西' })
           return
         }
+        // 从勾选直接点「合并」：先把合并区展开，否则用户看不到反馈。
+        setMgOpen(true)
+        setMgResult(null)
         fetch('/plugins/getnote/resolve', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -1465,11 +1566,11 @@ window.__ModuleLoader__.load({
           }
           setMgIds(ids.map(String))
           setMgArmed(false)
-          setMgResult({ ok: true, output: '已带入 ' + ids.length + ' 条笔记作为合并源' })
+          setMgResult({ ok: true, output: T('mgBrought', '已带入 ') + ids.length + T('mgBroughtUnit', ' 条笔记作为合并源') })
         }).catch((e) => {
           setMgResult({ ok: false, error: String((e && e.message) || e) })
         })
-      }, [sel])
+      }, [sel, T])
       // 真写成功后、或每次进「确认执行」页，都要刷新可撤销列表：
       // 刚写的批次必须马上出现，否则用户以为无法回退。
       React.useEffect(() => {
@@ -1688,13 +1789,16 @@ window.__ModuleLoader__.load({
 
       // 页签顺序 = 工作流顺序：先造计划（分类调整 / 自动归类），再执行（确认执行）。
       // 两个「造计划」页是二选一，不是两步。
-      const tabs = [
-        { id: 'structure', label: T('tabStructure', '分类调整') },
-        { id: 'auto', label: T('tabAuto', '自动归类') },
-        { id: 'apply', label: T('tabApply', '确认执行') },
-        { id: 'ai', label: T('tabAI', 'AI 动作') },
-        { id: 'overview', label: T('tabOverview', '笔记现状') },
-        { id: 'log', label: T('tabLog', '执行日志') },
+      // 导航只留一行：以前「我要…」场景条 + 页签行是同一份东西列两遍，
+      // 点这边跳那边，用户反馈「重复了、点击会互相切换」。现在一行六项，
+      // 标签写成「我要干什么」，页面本体的大标题仍然写页面名。
+      const nav = [
+        { id: 'structure', label: T('navStructure', '归整笔记') },
+        { id: 'auto', label: T('navAuto', '批量归类') },
+        { id: 'apply', label: T('navApply', '执行 / 回退') },
+        { id: 'ai', label: T('navAI', 'AI 帮我想') },
+        { id: 'overview', label: T('navOverview', '笔记现状') },
+        { id: 'log', label: T('navLog', '执行日志') },
       ]
       const act = { openKb: [openKb, setOpenKb], openCourse: [openCourse, setOpenCourse],
         srch: { set: (patch) => setSrch((x) => ({ ...x, ...patch })), run: runFind },
@@ -1705,6 +1809,8 @@ window.__ModuleLoader__.load({
         // 讲内笔记 / 复制 ID / AI 带入
         lecOpen, lecNotes, toggleLec, copyText, copiedKey,
         aiPick, aiPickFromTree,
+        // 从勾选直达：不用先跳去子区再手动选一次
+        delPickFromSel, preview, loadPreview, previewFromSel,
         drag: [drag, setDrag], dropOn: [dropOn, setDropOn], onDropToKb,
         undo: undos, onUndo, undoResult, undoBusy, undoArmed, setUndoArmed,
         // 「分类调整」页的目标选择器直接读这几个键。
@@ -1736,15 +1842,6 @@ window.__ModuleLoader__.load({
           activeAction, setActiveAction, buildPayload, payload, copyPayload })
       else content = renderLog(T, h, P, log, loadLog)
 
-      // 场景导航：用户打开面板时想的是「我要干什么」，不是「这几个页签叫什么」。
-      // 直接把「我要…」翻译成页签，省掉一次判断。
-      const scen = [
-        { id: 'structure', label: T('scenStruct', '归整一批笔记') },
-        { id: 'auto', label: T('scenAuto', '一次归完未归库的') },
-        { id: 'apply', label: T('scenApply', '执行 / 回退') },
-        { id: 'ai', label: T('scenAI', '让 AI 帮我想') },
-        { id: 'overview', label: T('scenOverview', '看库的情况') },
-      ]
 
 
       return h('div', { style: P.root },
@@ -1756,16 +1853,9 @@ window.__ModuleLoader__.load({
           h('span', { style: P.pill }, T('localFirst', '本地优先'))),
 
         h('div', { style: P.scenBar },
-          h('span', { style: P.scenLabel }, T('scenLabel', '我要：')),
-          scen.map((s) => h('button', {
-            key: 'scen-' + s.id,
-            style: view === s.id ? { ...P.scenChip, ...P.scenChipActive } : P.scenChip,
-            onClick: () => setView(s.id),
-          }, s.label))),
-        h('nav', { style: P.tabs },
-          tabs.map((x) => h('button', {
-            key: x.id,
-            style: x.id === view ? { ...P.tab, ...P.tabActive } : P.tab,
+          nav.map((x) => h('button', {
+            key: 'nav-' + x.id,
+            style: view === x.id ? { ...P.scenChip, ...P.scenChipActive } : P.scenChip,
             onClick: () => setView(x.id),
           }, x.label))),
 
@@ -2353,7 +2443,11 @@ window.__ModuleLoader__.load({
                     h('button', {
                       style: { ...P.btn, padding: '2px 8px', fontSize: 11 },
                       onClick: () => copyText(String(n.note_id), ck),
-                    }, copiedKey === ck ? T('copiedId', '已复制') : T('copyId', '复制 ID')))
+                    }, copiedKey === ck ? T('copiedId', '已复制') : T('copyId', '复制 ID')),
+                    h('button', {
+                      style: { ...P.btn, padding: '2px 8px', fontSize: 11 },
+                      onClick: () => act.loadPreview(String(n.note_id)),
+                    }, T('pvBtn', '预览')))
                 }))
               }
               return h('div', { key: 'ln-' + lk,
@@ -2367,12 +2461,22 @@ window.__ModuleLoader__.load({
               // 传给 lecture-notes 的查询：扁形书（无书名）用空书名
               const query = { kb: kb.name, course: co.name,
                 book: isFlat ? '' : (bk.name || ''), lecture: lc.name }
+              // 讲行也可拖：拖到另一个知识库 = 把这一讲的笔记归过去。
+              // 与「勾选」不冲突：拖拽改变「放到哪」，勾选改变「选中哪」。
               const row = h('div', {
                 key: 'lc-' + lk,
-                style: { ...rowStyle(isFlat ? 2 : 3, picked), cursor: 'pointer' },
+                draggable: true,
+                onDragStart: (e) => {
+                  setDrag(lk)
+                  try { e.dataTransfer.setData('text/plain', lk) } catch { /* 降级：靠 drag 状态 */ }
+                  e.dataTransfer.effectAllowed = 'move'
+                },
+                onDragEnd: () => { setDrag(null); setDropOn(null) },
+                style: { ...rowStyle(isFlat ? 2 : 3, picked), cursor: 'grab' },
                 onClick: () => pick(lk),
                 title: lc.name,
               },
+                h('span', { style: P.treeDrag, title: T('dragHint', '拖到知识库上＝归类') }, '⠿'),
                 h('span', { style: P.treeCheck }, picked ? '☑' : '☐'),
                 h('span', { style: P.treeName }, lc.name || '(无标题)'),
                 h('span', {
@@ -2461,6 +2565,24 @@ window.__ModuleLoader__.load({
               h('span', null, T('selCount', '已选 {n} 项').replace('{n}', totalSel)),
               h('button', { style: P.btn, onClick: () => act.setSel(new Set()) },
                 T('selClear', '清空')),
+              // 勾选完直接给动作，不必先跳去下面的小区再重新选一次。
+              // 按钮本身不做 resolve（那要异步），点击后才由子区去解析；
+              // 不可用时把原因写在 title 里，不静默变灰。
+              h('button', {
+                style: P.btn,
+                title: T('selMergeHint', '把勾选解析成笔记，带进下面的合并区'),
+                onClick: () => act.mg.fromSel && act.mg.fromSel(),
+              }, T('selMerge', '合并')),
+              h('button', {
+                style: P.btn,
+                title: T('selDelHint', '只处理一条；多条时请只勾一个「讲」'),
+                onClick: () => act.delPickFromSel(),
+              }, T('selDelete', '删除')),
+              h('button', {
+                style: P.btn,
+                title: T('selPrevHint', '读本地镜像正文，不联网'),
+                onClick: () => act.previewFromSel(),
+              }, T('selPreview', '预览')),
 
               // 目标选择器：归到哪个知识库 / 加哪个标签
               h('span', { style: { marginLeft: 'auto', fontSize: 11.5 } }, T('targetLabel', '归到：')),
@@ -2503,8 +2625,56 @@ window.__ModuleLoader__.load({
               h('button', { style: { ...P.btn, ...P.primary }, onClick: act.onPlanMenu },
                 T('selToPlan', '生成计划 →')))
           : h('p', { style: P.muted }, T('selHint', '点开层级、勾选「讲」，就能把它整批归到别的知识库或加标签。')),
+        renderPreview(T, h, P, act.preview, act),
         renderMerge(T, h, P, act),
         renderDelete(T, h, P, act))
+    }
+
+    /**
+     * 笔记正文预览（读本地镜像，不联网、不耗配额）。
+     *
+     * 为何不直接调 note/detail：① 会耗读配额；② 本地镜像本来就是安全网，
+     * 预览就该走本地，这样即使断网/凭据失效也能看。
+     */
+    function renderPreview(T, h, P, pv, act) {
+      const p = pv || { phase: 'idle', note: null, error: '' }
+      if (p.phase === 'idle') return null
+      let body = null
+      if (p.phase === 'loading') {
+        body = h('p', { style: P.muted }, T('pvLoading', '正在读本地镜像…'))
+      } else if (p.phase === 'error') {
+        body = h('p', { style: { ...P.muted, color: 'var(--dsw-alias-state-error-primary)' } },
+          T('pvFail', '读取失败：') + String(p.error || ''))
+      } else if (p.note) {
+        const n = p.note
+        body = h('div', null,
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+            h('span', { style: { fontWeight: 600, fontSize: 13 } }, String(n.title || '(无标题)')),
+            n.type ? h('span', { style: P.chip }, String(n.type)) : null,
+            n.topics && n.topics.length
+              ? h('span', { style: P.chip }, String(n.topics.join(' / '))) : null,
+            h('a', {
+              href: 'https://www.biji.com/note/' + encodeURIComponent(String(n.note_id)),
+              target: '_blank', rel: 'noreferrer',
+              style: { color: 'var(--dsw-alias-label-primary)', fontSize: 11 },
+            }, T('pvOpen', '打开原文'))),
+          n.tags && n.tags.length
+            ? h('div', { style: { ...P.chipWrap, marginTop: 6 } },
+                n.tags.map((t, i) => h('span', { key: 'pt' + i, style: P.chip }, String(t))))
+            : null,
+          h('pre', { style: { ...P.logPre, marginTop: 10, maxHeight: 320 } },
+            String(n.body || '').slice(0, 12000)))
+      } else if (p.many) {
+        body = h('div', null,
+          h('p', { style: P.muted },
+            T('pvMany', '这次勾选解析出 {n} 条笔记，一次只能预览一条。已为你展开第 1 条；要换一条请点开「讲」逐条预览。')
+              .replace('{n}', p.many)),
+          h('button', { style: P.btn, onClick: () => act.loadPreview(String(p.firstId)) },
+            T('pvShowFirst', '看第 1 条')))
+      }
+      return h('section', { style: { ...P.card, marginTop: 12 } },
+        h('h2', { style: P.cardTitle }, T('pvTitle', '笔记预览（本地镜像）')),
+        body)
     }
 
     /**
@@ -3412,6 +3582,8 @@ window.__ModuleLoader__.load({
           flex: '0 0 auto', fontSize: 11, color: txt2,
           fontVariantNumeric: 'tabular-nums',
         },
+        // 拖拽手柄：让用户看到「这行能拖」——之前只有 cursor:grab，几乎没人发现。
+        treeDrag: { flex: '0 0 12px', fontSize: 11, color: txt2, opacity: 0.55, cursor: 'grab' },
         selBar: {
           display: 'flex', alignItems: 'center', gap: 8,
           marginTop: 10, padding: '8px 10px', borderRadius: 8,

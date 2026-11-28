@@ -3073,6 +3073,44 @@ def cmd_lecture_notes(args):
     return 0
 
 
+def cmd_note_preview(args):
+    """读一条笔记的正文（本地镜像，不联网、不耗配额），供界面预览。
+
+    为何不直接调 note/detail：① 会耗读配额；② 本地镜像本来就是安全网，
+    预览更该走本地——断网/凭据失效时也能看。
+    """
+    base = (DATA_DIR / args.into) if getattr(args, "into", "") else (DATA_DIR / "current")
+    if not base.is_dir():
+        raise ApiError(f"镜像目录不存在：{base}")
+    nid = str(args.note_id or "")
+    if not nid:
+        raise ApiError("缺少 note_id")
+    for f in sorted(base.glob("*.md")):
+        h = _parse_md_head(f)
+        if str(h.get("note_id") or "") != nid:
+            continue
+        try:
+            txt = f.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            txt = ""
+        # 只取正文部分（跳过元数据头与 AI 总结尾巴）
+        i = txt.find("## 原文")
+        if i >= 0:
+            txt = txt[i:]
+        print(jdump({
+            "note_id": nid,
+            "title": h.get("title") or "",
+            "type": h.get("type"),
+            "topics": h.get("topics") or [],
+            "tags": [n for _, n in (h.get("tag_pairs") or [])] or h.get("tags") or [],
+            "url": h.get("url") or ("https://www.biji.com/note/" + nid),
+            "body": txt,
+            "file": f.name,
+        }))
+        return 0
+    raise ApiError(f"镜像里没有笔记 {nid}（先跑一次 download）")
+
+
 # ── AI 动作的默认提示词 ──────────────────────────────────
 #
 # 为何放在代码里而又是「默认」：首次使用时写一份到 <dataDir>/prompts，
@@ -4643,6 +4681,11 @@ def build_parser():
     ln.add_argument("--lecture", required=True, help="讲名（= 文章标题）")
     ln.add_argument("--into", default="current", help="镜像子目录（相对数据目录），默认 current")
     ln.set_defaults(func=cmd_lecture_notes)
+    np = sub.add_parser("note-preview",
+                         help="读一条笔记的正文（本地镜像，不联网、不耗配额，供界面预览）")
+    np.add_argument("--note-id", required=True, help="笔记 id")
+    np.add_argument("--into", default="current", help="镜像子目录（相对数据目录），默认 current")
+    np.set_defaults(func=cmd_note_preview)
     mc = sub.add_parser("mirror-check", help="本地镜像 vs 线上列表 对账（只读，耗读配额）")
     mc.add_argument("--into", default="current", help="镜像子目录（相对数据目录），默认 current")
     mc.add_argument("--strict", action="store_true", help="不一致时退出码 1（供自动化用）")
