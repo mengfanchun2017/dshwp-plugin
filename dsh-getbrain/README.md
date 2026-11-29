@@ -2098,7 +2098,7 @@ GET /open/api/v1/resource/knowledge/list
 | 东西 | 状态 | 说明 |
 |---|---|---|
 | 官方 API 文档 | 已对账 | [doc.biji.com API 文档](https://doc.biji.com/docs/WOxgwObNNiyMHWk1dl0cJqSxnEd) |
-| 官方 MCP `@getnote/mcp` | **不用** | v1.3.1，只有 9 个工具（save/get/list/search/update/delete/share note、list/add topic），**无审计、无干跑、无批量**；我们直连同一 OpenAPI 是刻意的 |
+| 官方 MCP `@getnote/mcp` | **不用** | npm 实际已到 **v1.13.0**（2026-11-26 发布，26 个版本），但工具集仍只有 9 个（save/get/list/search/update/delete/share note、list/add topic），**无审计、无干跑、无批量**；我们直连同一 OpenAPI 是刻意的 |
 | 官方 Skill | 不存在 | 官方只有「Skill 使用指南」介绍页，没有可装的 `SKILL.md`；本插件的 `SKILL.md` 是自写的整理纪律 |
 
 对账发现的一处**文档与行为冲突**（已有结论，不改代码）：
@@ -2111,3 +2111,24 @@ GET /open/api/v1/resource/knowledge/list
 
 文档里我们**未使用**但存在的能力：`note/sharing`（生成分享链接，幂等）、`knowledge/notes`（服务端库内笔记列表）、
 博主/直播接口。列在这里供后续参考，不是待办。
+
+**（j）「要不要定期更新」的实证答案：要，但只限文档层**
+
+两条实际测到的腐坏（就是你需要定期对账的理由）：
+
+1. **官方文档页写 MCP 版本 = 1.3.1，npm 上实际是 1.13.0**（差一个大版本，文档没跟）。
+   所以「照文档说的版本号」不可信，必须去 npm registry 现查。
+2. 文档说删除进回收站，App 行为不是（见上）。
+
+我们这边**不需要跟版**，因为插件只用 REST OpenAPI（不用 MCP 包，也不用官方 Skill），
+而 OpenAPI 的路径/错误码在文档里是稳定章节。**真正需要定期确认的只有两件**：
+
+| 什么时候对账 | 查什么 | 怎么查 |
+|---|---|---|
+| 升级 App / 发现接口报错时 | 端点路径、错误码表、配额字段有没有变 | 拉一遍 [API 文档](https://doc.biji.com/docs/WOxgwObNNiyMHWk1dl0cJqSxnEd) 对照 `gn.py` 里调用的端点 |
+| 想用新能力时 | 有没有新增写接口（如批量移动、真正建文件夹） | 同样看文档的端点表 |
+
+端点清单（全部在文档的权限表内，共 13 个）：
+`resource/note/list`、`/detail`、`/save`、`/update`、`/delete`、`/sprout`、
+`resource/note/tags/add`、`/delete`、`resource/knowledge/list`、`/create`、`/note/batch-add`、
+`/note/remove`、`resource/recall`、`resource/rate-limit/quota`。
