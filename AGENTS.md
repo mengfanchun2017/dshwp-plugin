@@ -47,7 +47,7 @@
 |---|---|---|---|
 | `@deepseek-ai/dsh-llm-deepseek` | `config.retryPolicy`（**顶层**） | ✅ 能 | `resolveRetryPolicy(config.retryPolicy, "llm-deepseek: retryPolicy")` |
 | `@deepseek-ai/dsh-llm-pi-ai` | `config.providers.<name>.retryPolicy` | ✅ 能 | `profile` schema 含 `retryPolicy: RetryPolicySchema` |
-| `dsh-connect-workbuddy` | —— | ❌ **写死** | `retryPolicy: resolveRetryPolicy(void 0, ...)`，且 `Config` 里没有 `retryPolicy` 字段 |
+| `dsh-connect-workbuddy` | —— | ❌ **写死**（已本地 patch） | 原 `retryPolicy: resolveRetryPolicy(void 0, ...)`，且 `Config` 里没有 `retryPolicy` 字段 |
 | `dsh-connect-trae` | —— | ❌ **写死** | 同上 |
 
 **`void 0` = 一律用默认值**（`maxRetries: 5`，`retryableCodes` 不含 `MALFORMED_RESPONSE`）。
@@ -56,18 +56,23 @@
 > 差点以为那是全局重试开关。它只是 qoder 自己的账号池配置，跟模型调用重试无关。
 > **看 `retry`/`retryPolicy` 必须先确认它属于哪个插件、哪个层级。**
 
-### 本机现值（2026-11-29）
+### 本机现值（2026-11-29 定稿）：按当前 provider 改，不提前改别的
 
-默认 provider = `workbuddy`（`agent-default-model`），而 workbuddy **不可配**。
-已给 `llm-deepseek`、`llm-pi-ai/office`、`llm-pi-ai/home` 三处加上
-`MALFORMED_RESPONSE` 重试（`maxRetries: 2`），**但对当前这条路由不生效**。
+**原则：当前用哪个 provider，就只改那一个。** 不要去给不用的 provider 预先配置——
+那只是看上去做完了，实际一行都不生效。
 
-想让重试真正作用于当前会话，只有两条路：
+`agent-default-model.provider = workbuddy`（当前在用）→ 重试只能改它的源码：
 
-1. 把 `agent-default-model` 切到 `deepseek`（`llm-deepseek`，已配好）；
-2. 给 `dsh-connect-workbuddy` 提 issue / 本地 patch 它的 `profileFor`。
+- 文件：`~/.dsh/profiles/desktop/node_modules/dsh-connect-workbuddy/lib/index.js`
+- 备份：`index.js.bak-20261129-retry`
+- 改法：把 `resolveRetryPolicy(void 0, ...)` 换成显式对象，**只**在 `retryableCodes`
+  里多加一个 `MALFORMED_RESPONSE`，`maxRetries: 5` 与退避全部保持原值
+- 生效：**需完全退出并重开 App**（它在 profile `node_modules`，不在 `hmr.root` 里）
+- 升级插件会覆盖该文件 → 升级后要重新打或放弃
 
-⚠️ 切 provider 会改变模型行为与计费，**必须用户明确同意**，不要自行切。
+> 之前曾在 `llm-deepseek` / `pi-ai.office` / `pi-ai.home` 三处配好过，但
+> 当前 provider 是 `workbuddy`，而且 `office`(18080) / `home`(8898) 本机端口不通，
+> 留着只是噪音，**已全部回滚成注释**（需要时取消注释即可）。
 
 ---
 
