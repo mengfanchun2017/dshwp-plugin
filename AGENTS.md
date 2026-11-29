@@ -135,3 +135,23 @@ $env:ELECTRON_RUN_AS_NODE=1
 - 一次 `edit` 里放多个 `edits` 项（原子提交，任一失败全回滚）
 - 改完立刻 `node --check` / 编译验证，不要攒到最后
 - 报 `E_STALE_ANCHOR` 就重新 `read` 拿新锚点，不要凭记忆重试
+
+---
+
+## 7. 搜「重复文案键」（locale 对象不报错，很容易藏着）
+
+`client.js` 的 `zh` / `en` 对象里同一个键写两次时，**JS 不报错，后者默默覆盖前者**。
+功能看着正常，但改文案时可能改到被覆盖的那条，以为没生效。
+
+检查指令（PowerShell，注意 `$k + ':'` 拼接，直接写 `$k:` 会解析失败）：
+
+```powershell
+$content = Get-Content dsh-getbrain\client.js -Raw
+foreach ($k in @('键名1','键名2')) {
+  $pat = '(?m)^\s+' + $k + ':'
+  "$k = " + ([regex]::Matches($content, $pat)).Count
+}
+```
+
+正常值：`zh` 与 `en` **各 1 次**。看到 3、4 就是重复插入。
+结构体检的「`zh` / `en` 键集相等」只比**集合**，比不出同侧重复，所以必须单独查。
