@@ -2927,7 +2927,12 @@ def cmd_inventory(args):
                 carriers[t] = carriers.get(t, 0) + 1
         rec = {"note_id": h["note_id"], "type": h["type"],
                "article": h.get("title") or "", "file": f.name}
-        course = _course_of(h)
+        # 「标签层」的取法：默认只取第一个内容标签（树小、不重复）；
+        # --all-tags 则把这条笔记挂到它的每个内容标签下（一条笔记会在多个分支里重复，
+        # 但实测 26% 的笔记有 2 个以上内容标签，只取第一个会把它们藏掉）。
+        courses = _content_tags(h) if getattr(args, "all_tags", False) else []
+        if not courses:
+            courses = [_course_of(h)]
         book = _book_of(h)
         kbs = h.get("topics") or []
         if not kbs:
@@ -2945,11 +2950,11 @@ def cmd_inventory(args):
                 if nm == kname:
                     kb_ids.setdefault(kname, tid)
                     break
-            (tree.setdefault(kname, {})
-                 .setdefault(course, {})
-                 .setdefault(bkey, [])
-                 ).append(rec)
-
+            for course in courses:
+                (tree.setdefault(kname, {})
+                     .setdefault(course, {})
+                     .setdefault(bkey, [])
+                     ).append(rec)
     def build(kb_node):
         """把嵌套 dict 转成可排序的列表（大的在前），并给出每层 count。
 
@@ -4597,6 +4602,8 @@ def build_parser():
     # 全量清单 577KB，侧边栏不需要每条笔记的 id。--summary 只到「讲」这一层，
     # 体积降到几十 KB；要具体笔记时再单个展开拉。
     iv.add_argument("--summary", action="store_true", help="不输出每条笔记的 id/文件名（体积小，给界面用）")
+    iv.add_argument("--all-tags", action="store_true",
+                     help="标签层显示每条笔记的全部内容标签（默认只取第一个；笔记会在多个分支重复出现）")
     iv.set_defaults(func=cmd_inventory)
 
     # 唯一 ID 表：把「名字 → id」沉淀下来，并查名字/ID 错位。

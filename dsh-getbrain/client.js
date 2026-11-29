@@ -138,8 +138,10 @@ const zh = {
   autoStatKeepHint: '零碎目录，保留原样',
   autoStatActions: '动作数',
   autoStatActionsHint: '干跑后再真写',
-  autoGroupsTitle: '会建成这些知识库',
+  autoSkipOne: 'The remaining tiny folders (1.7 notes on average) are left alone — no new knowledge bases for them.',
+  autoSkipWhy: 'These folders are too small (1.7 notes on average); a knowledge base each would only produce empty shells. Run the dry-run for the full list.',
   autoSkipTitle: '不动的（保持原样）',
+  autoSkipOne: '其余零碎目录（平均 1.7 条）保持原样，不建库。',
   autoSkipWhy: '这些目录太小（平均 1.7 条），单独建库只会得到一堆空库。想看完整清单点下面的干跑。',
   autoNextTitle: '下一步',
   autoNext: '先干跑：不发任何请求，只把每批 20 条的完整清单打出来。确认无误再回「确认执行」页真写。',
@@ -1064,10 +1066,15 @@ window.__ModuleLoader__.load({
       }, [])
 
       // 层级清单：只在第一次进「分类调整」时拉（扫描 4000+ 文件，不便宜）
-      const loadInv = React.useCallback(async () => {
+      // allTags：标签层是只取第一个内容标签（默认），还是取全部。
+      // 实测 26% 的笔记有 2 个以上内容标签，只取第一个会把它们藏起来。
+      const [allTags, setAllTags] = React.useState(false)
+      const loadInv = React.useCallback(async (opts) => {
+        const wantAll = !!(opts && opts.allTags)
         setInv({ phase: 'loading' })
         try {
-          const r = await fetch('/plugins/getnote/inventory', { credentials: 'same-origin' })
+          const qs = wantAll ? '?allTags=1&refresh=1' : '?refresh=1'
+          const r = await fetch('/plugins/getnote/inventory' + qs, { credentials: 'same-origin' })
           const d = await r.json()
           setInv(d && d.ok ? { phase: 'ready', data: d } : { phase: 'error', error: (d && d.error) || ('HTTP ' + r.status) })
         } catch (e) {
@@ -3305,25 +3312,23 @@ window.__ModuleLoader__.load({
         h('span', { style: { ...P.muted, fontSize: 11.5 } },
           T('autoSub', '按作者 / 训练营 / 大课程成批归库，只生成计划')))
 
+      // 说明只留一句：规则细节不是首次要看的，真要查有 README/ROADMAP。
       const explain = h('section', { style: { ...P.card, marginBottom: 12 } },
         h('p', { style: P.muted }, T('autoWhy',
-          '规则一共四条，每条都能解释：① 作者系列（如「万维钢·精英日课6」→ 万维钢）；② 训练营；③ 单目录 ≥ 30 条；④ 其余不动。')),
-        h('p', { style: P.muted }, T('autoWhy2',
-          '为什么不全自动：零碎目录平均只有 1.7 条笔记，强行归一起只会造出新的垃圾库。')),
-        h('div', { style: { marginTop: 10 } },
+          '按作者系列 / 训练营 / 大课程，把未归库的笔记成批归库。只算、不写；生成后去「确认执行」干跑再真写。')),
+        h('div', { style: { marginTop: 10, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
           h('button', {
             style: { ...P.btn, ...P.primary },
             disabled: ap.phase === 'building',
             onClick: () => ctl.onAutoPlan(),
           }, ap.phase === 'building'
             ? T('autoBuilding', '正在生成计划…')
-            : T('autoBuild', '生成归类计划（只算，不写）'))),
-        ctl.inv && ctl.inv.data
-          ? h('p', { style: P.dirLine },
-              T('autoScope', '当前可归类：{n} 条未归库。')
-                .replace('{n}', ctl.inv.data.untopiced))
-          : null)
-
+            : T('autoBuild', '生成归类计划')),
+          ctl.inv && ctl.inv.data
+            ? h('span', { style: { ...P.muted, fontSize: 11 } },
+                T('autoScope', '当前可归类：{n} 条未归库。')
+                  .replace('{n}', ctl.inv.data.untopiced))
+            : null))
       if (ap.phase === 'idle') {
         return h('div', null, head, explain,
           h('section', { style: P.card },
@@ -3365,28 +3370,22 @@ window.__ModuleLoader__.load({
               Object.entries(g.courses || {}).slice(0, 4)
                 .map(([k, v]) => k + ' ' + v).join('　·　'))))),
 
+        // 不动的不再单独一大卡：一句话交代即可，想看清单去干跑。
         Object.keys(d.skipped_sample || {}).length
-          ? h('section', { style: { ...P.card, marginTop: 14 } },
-              h('h2', { style: P.cardTitle }, T('autoSkipTitle', '不动的（保持原样）')),
-              h('p', { style: P.muted }, T('autoSkipWhy',
-                '这些目录太小（平均 1.7 条），单独建库只会得到一堆空库。想看完整清单点下面的干跑。')),
-              h('div', { style: P.chipWrap },
-                Object.entries(d.skipped_sample || {}).slice(0, 12).map(([k, v]) =>
-                  h('span', { key: k, style: P.chip }, k + ' ' + v))))
+          ? h('p', { style: { ...P.muted, marginTop: 10, fontSize: 11.5 } },
+              T('autoSkipOne', '其余零碎目录（平均 1.7 条）保持原样，不建库。'))
           : null,
 
         h('section', { style: { ...P.card, marginTop: 14 } },
           h('h2', { style: P.cardTitle }, T('autoNextTitle', '下一步')),
           h('p', { style: P.muted }, T('autoNext',
-            '计划已生成（只算了，没写）。执行统一去「确认执行」页：先干跑看清单，再真写，写完可撤销。')),
+            '计划已生成（只算了，没写）。去「确认执行」：先干跑看清单，再真写，写完可撤销。')),
           h('p', { style: P.dirLine }, d.planPath || ''),
-          h('div', { style: { display: 'flex', gap: 8, marginTop: 10, alignItems: 'center' } },
+          h('div', { style: { marginTop: 10 } },
             h('button', {
               style: { ...P.btn, ...P.primary },
               onClick: () => ctl.goApply(),
-            }, T('autoGoApply', '去「确认执行」干跑 →')),
-            h('span', { style: { ...P.muted, fontSize: 11 } },
-              T('autoGoApplyHint', '干跑/真写只在那一页，避免两边都能写、不知道刚点的是哪个。')))))
+            }, T('autoGoApply', '去「确认执行」干跑 →'))))
     }
 
     /** 「执行日志」页。 */

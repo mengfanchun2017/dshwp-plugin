@@ -686,17 +686,25 @@ export function apply(ctx, config) {
     // 启动 Python；而面板需要的是“知识库 → 目录 → 书 → 讲”这棵真实的树。
     //
     // 缓存 60s：扫 4000+ 个 Markdown 头部大约 1–3s，面板多次渲染不应反复扫。
-    const invCache = { at: 0, data: null }
+    // 缓存 60s：扫 4000+ 个 Markdown 头部大约 1–3s，面板多次渲染不应反复扫。
+    // first/all 两份：标签层取法不同，树就不一样，不能共用一份；plan 是手工计划草稿。
+    const invCache = {}
     webCtx.effect(() => webCtx.webServer.register({
       kind: 'exact',
       path: '/plugins/getnote/inventory',
       handler: async (req, res) => {
         const url = new URL(req.url || '/', 'http://127.0.0.1')
         const force = url.searchParams.get('refresh') === '1'
+        // 标签层：默认只取第一个内容标签；allTags=1 取全部（会让笔记在多个分支重复）。
+        const allTags = url.searchParams.get('allTags') === '1'
         const now = Date.now()
         try {
-          if (force || !invCache.data || now - invCache.at > 60000) {
-            const out = await runGn(config, resolveCreds(), ['inventory', '--summary'], undefined, 60000)
+          // 缓存分两个键：标签层取法不同，树就不一样，不能共用一份。
+          const cacheKey = allTags ? 'all' : 'first'
+          if (force || !invCache[cacheKey] || now - invCache[cacheKey].at > 60000) {
+            const out = await runGn(config, resolveCreds(),
+              ['inventory', '--summary'].concat(allTags ? ['--all-tags'] : []),
+              undefined, 60000)
             const txt = String(out.output || '')
             // 注意：jdump 输出的是**缩进美化**的 JSON（indent=2），不是单行。
             // 第一版的写法是「找第一个以 { 开头的行再 JSON.parse 它」，
@@ -707,12 +715,12 @@ export function apply(ctx, config) {
             if (start < 0 || end <= start) {
               throw new Error(out.error || ('inventory 没有返回 JSON：' + txt.slice(0, 200)))
             }
-            invCache.data = JSON.parse(txt.slice(start, end + 1))
-            invCache.at = now
+            invCache[cacheKey] = { data: JSON.parse(txt.slice(start, end + 1)), at: now }
           }
+          const inv = invCache[cacheKey].data
           res.writeHead(200, { 'content-type': 'application/json; charset=utf-8',
             'cache-control': 'no-store' })
-          res.end(JSON.stringify({ ok: true, ...invCache.data }))
+          res.end(JSON.stringify({ ok: true, ...inv, allTags }))
         } catch (error) {
           res.writeHead(500, { 'content-type': 'application/json; charset=utf-8' })
           res.end(JSON.stringify({ ok: false, error: String(error && error.message || error) }))
