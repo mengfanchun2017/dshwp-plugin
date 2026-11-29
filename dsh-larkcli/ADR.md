@@ -599,3 +599,56 @@ writeFileAtomic(file, JSON.stringify(buildCliConfig(account, secretFile)))
   无法在调用时指定用哪个；且卡片的「描述/标签」无法同时描述身份与范围。
 - **同 configDir 放多个 profile 当多账户**：能跑通，但会让 N 个应用的 token 挤在一个
   `config.json` 里，任一次写坏就全丢；现有「一账户一目录」隔离更强，不动。
+---
+
+## ADR-020：面板的授权状态只信一个地方；pending 必须被清理
+
+**结论**：三件一起改。
+
+1. **按钮显隐以 `acc.user`（status）与 `ident`（实时拉取）取或**，不再只看 `ident`。
+2. **默认账户的身份在面板挂载时自动确认一次**，横幅据此标「已确认 / 未确认」。
+3. **残留的 `login-pending.json` 由 `snapshot` 顺手清掉**（过期或 user 已授权）。
+
+**理由**（全部来自本轮真实现场）：
+
+用户重启后反馈「手签 user 通过了，不过之后刷新显示有点奇怪」。现场实测：
+`auth status` 里 `user.status=ready`、`tokenStatus=valid`、`openId=ou_2ff5e6…`，
+即**授权确实成功且已持久化**（ADR-018 的修复生效了）。但面板上同时出现：
+
+- 卡片头部绿徽标「user 已授权」
+- 同一张卡片上还摆着「授权 user 身份」和「我已完成授权」两个按钮
+
+根因是显隐条件用了 `ident && ident.user.available`，而 `ident` 是**组件 state**，
+只有用户手动点过「查看接入的飞书应用信息」才有值；Ctrl+R 之后 `ident=null`，
+条件为 false → 按钮照显。**显示状态与真实状态脱钩**。
+
+顺带发现第二个：手动在终端跑 `lark-cli auth login` 完成的授权**不会**经过本插件的
+`loginFinish`，所以 `login-pending.json` 一直留在盘上（实测：授权成功后文件还在，
+`expiresAt` 已过期）。它的 `verificationUrl` 已被服务端消费，下一次拿二维码就会
+拿到死链接，用户看到「扫了没反应」。
+
+**做法**：
+
+- `effIdent = ident || autoIdent`：手动拉的优先，否则用自动确认的；
+  `autoIdent` 由主面板挂载时对**默认账户**拉一次 `/identity` 填充。
+  只拉默认账户的理由：`/identity` 每账户 2-3 次服务端调用且无缓存，
+  全账户自动拉会把打开面板变成一串 API 请求。
+- 横幅明确区分「已确认 / 未确认」，未确认时说明「这里显示的是你给账户起的名字，
+  不是飞书后台里的名字」，不拿用户自起的 label 冒充应用名。
+- `cleanStalePending(ap, {userAuthorized})`：过期或 user 已授权即删；
+  `readPending` 复用同一套过期判定，`loginQrcode` 也改走它（此前它会直接给死链接）。
+- `loginFinish` 里**过期判断必须在取 `device_code` 之前**：`readPending` 会删文件并
+  返回 null，若先取 code 就报成「没有 device_code」，而用户真正要做的是「重新拿一条」。
+
+**反面代价**：
+
+- 面板打开多 2-3 次 API 调用（仅默认账户，每会话一次）。换来的是「面板说的和真的一样」，
+  这个交换是值的；但多账户场景下其余账户仍需手动点，行为不一致是**有意**的（省调用）。
+- 自动确认失败是静默的（横幅退回「未确认」），不阻断面板。
+- `pendingCleaned` 字段进了 `/status` 响应，属实现细节外泄，但便于排查。
+
+**已否决**：
+
+- 全账户自动拉身份（API 调用数随账户线性增长，打开面板就有一串请求）。
+- 面板启动即自动发起 `auth login`（用户没要求授权时不应弹授权页）。
+- 只靠 `ident` 判断显隐（就是本 bug 的成因）。

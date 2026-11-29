@@ -91,6 +91,7 @@ cd C:\dsh\dw-plugin\dsh-larkcli
 & $node test/v2.mjs       # 76 项：scopes / resolver / install + 故障回归
 & $node test/activate.mjs  # apply() 在 5 种 ctx 下都不崩（无 webServer / config 缺失 / 垃圾 config）
 & $node test/sync-merge.mjs # 14 项：config.json 只能合并 —— user token / 未知字段 / currentApp 不得被抹
+& $node test/pending-clean.mjs # 6 项：残留 pending 必须清掉（过期 / user 已授权），不能变死链接
 ```
 
 全绿再往下。当前实测：**38 + 27 + 76 + client + smoke + activate 全通过**。

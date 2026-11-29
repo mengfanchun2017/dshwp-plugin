@@ -824,6 +824,32 @@ export class LarkService {
     return pending
   }
 
+  /**
+   * 清掉残留的 login-pending.json。
+   *
+   * 两种情况都该清：① 已过期；② user 已授权（此时 pending 已无意义，
+   * 且它的链接一定已被服务端消费）。返回是否真的删了文件。
+   */
+  cleanStalePending(ap, { userAuthorized = false } = {}) {
+    const pendingFile = path.join(ap.dir, 'login-pending.json')
+    const pending = readJson(pendingFile, null)
+    if (!pending) return false
+    let stale = false
+    if (pending.expiresAt) {
+      const exp = Date.parse(pending.expiresAt)
+      if (Number.isFinite(exp) && Date.now() > exp) stale = true
+    }
+    if (userAuthorized) stale = true
+    if (!stale) return false
+    try {
+      fs.unlinkSync(pendingFile)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+
   async loginFinish({ account, deviceCode, timeoutMs = 30000 } = {}) {
     const acc = this.resolveAccount(account)
     if (!acc) throw new Error('尚未配置账户')
@@ -840,15 +866,21 @@ export class LarkService {
      *   ② 用户根本不知道真正要做的是重新发起授权。
      */
     const pending = this.readPending(ap)
+    /*
+     * 过期判断必须在取 code **之前**：readPending 会把死文件删掉并返回 null，
+     * 若先取 code 就会得到空值，报成「没有 device_code」——
+     * 而用户真正要做的是「重新拿一条新的」，两句指引完全不同。
+     */
+    if (!deviceCode && !pending) {
+      throw new Error('上次的授权链接已过期，请重新点「授权 user 身份」拿一条新的。')
+    }
     const code = String(deviceCode || pending?.deviceCode || '').trim()
     if (!code) {
       throw new Error(
         '没有可用的 device_code：先调 lark_login_start 拿授权链接，或在用户确认授权后用 deviceCode 参数传入。',
       )
     }
-    if (!deviceCode && !pending) {
-      throw new Error('上次的授权链接已过期，请重新点「授权 user 身份」拿一条新的。')
-    }
+
     const r = await this.run(['auth', 'login', '--device-code', code], {
       accountId: acc.id,
       timeoutMs: Number(timeoutMs) > 0 ? Number(timeoutMs) : 30000,
@@ -962,6 +994,14 @@ export class LarkService {
         dir: ap.dir,
         bot: st?.identities?.bot?.available ?? false,
         user: st?.identities?.user?.available ?? false,
+        /*
+         * 已授权就清掉残留的 pending。
+         * 手动在终端跑 `lark-cli auth login` 完成的授权不会经过本插件的 loginFinish，
+         * 于是 login-pending.json 会一直留在盘上（实测已发生）。它本身无害，
+         * 但会让下一次拿二维码/发起授权时用到一条**已被服务端消费的死链接**，
+         * 用户看到的是“扫了没反应”，不知道真正要做的是重新发起。
+         */
+        pendingCleaned: this.cleanStalePending(ap, { userAuthorized: st?.identities?.user?.available === true }),
         identityStatus: st?.identities ?? null,
         error: err || (st && st.ok === false ? st.error?.message : null),
         identity: null,

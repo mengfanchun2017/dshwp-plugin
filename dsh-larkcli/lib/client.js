@@ -1323,6 +1323,8 @@ window.__ModuleLoader__.load({
     function LarkSection() {
       const [data, setData] = useState(null);
       const [loading, setLoading] = useState(true);
+      // 自动确认的身份（默认账户，每会话一次）：刷新后不用手点也能看到飞书后台里的真名
+      const [autoIdent, setAutoIdent] = useState({});
       const [err, setErr] = useState(null);
       const alive = useRef(true);
 
@@ -1401,8 +1403,9 @@ window.__ModuleLoader__.load({
         react.createElement(
           'p',
           { style: S.sub },
-          'Windows 原生驱动官方 lark-cli：不靠 WSL、不装系统 Node。每个账户用自己的 App 凭据与 user 授权，' +
-            '描述与标签决定 AI 按任务选哪个账户（省调用、省 token）。密钥只存在仓库外的数据目录，面板不接收、界面不回显。',
+          'Windows 原生驱动官方 lark-cli：不靠 WSL、不装系统 Node。每个账户 = 一个飞书应用（appId + secret），' +
+            '各自持有自己的 user 授权、全部长期有效、可同时使用。卡片上「接入的飞书应用」写的就是你拿去开放平台后台能对上的 appId。' +
+            '新增账户只需一个名字，然后点一下去浏览器完成，不用手填任何 ID。',
         ),
 
         react.createElement(
@@ -1453,16 +1456,25 @@ window.__ModuleLoader__.load({
               react.createElement(
                 'p',
                 { style: { ...S.hint, margin: 0 } },
-                '一个账户 = 一个飞书应用（appId + secret）。要用几个飞书应用就建几个账户，它们相互独立。',
+                '一个账户 = 一个飞书应用。要用几个飞书应用就建几个，它们相互独立、可同时使用。',
                 react.createElement('br'),
-                '建完后在会话里让 AI 调 ',
-                react.createElement('code', { style: { fontSize: 11.5 } }, 'lark_account_set_secret'),
-                ' 写入 App Secret（只报长度，不回显）。bot 身份配好 secret 即可用；要读私人文档/日历/邮件再点卡片上的「授权 user 身份」。',
+                '点下面的「新增账户」：只填一个名字，然后点「建账户并接飞书应用」，去浏览器里点几下就完事 —— ',
+                react.createElement('strong', null, '不用手填 appId / App Secret'),
+                '（浏览器里登着哪个飞书账号，接的就是那个）。',
+                react.createElement('br'),
+                '要读私人文档/日历/邮件，再点卡片上的「授权 user 身份」（一次申请全部业务域权限）。',
               ),
             )
           : null,
 
-        accounts.map((a) => react.createElement(AccountCard, { key: a.id, acc: a, onChanged: () => load(true), alive })),
+        accounts.map((a) =>
+          react.createElement(AccountCard, {
+            key: a.id,
+            acc: a,
+            autoIdent: autoIdent[a.id] || null,
+            onChanged: () => load(true),
+            alive,
+          })),
 
         react.createElement(NewAccount, { onChanged: () => load(true), alive }),
 
