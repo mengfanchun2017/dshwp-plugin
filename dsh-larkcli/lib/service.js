@@ -797,36 +797,57 @@ export class LarkService {
    * 用户以为死了。所以默认只等 30s，超时就直接说「还没确认，请重新发起」。
    * device_code 在 expires_in（通常 10 分钟）内仍然有效，被中途 kill 不影响后面兑换。
    */
+  /**
+   * 读 pending 并校验是否已过期。过期则删除并返回 null（调用方据此报错）。
+   *
+   * 为什么单独抽出来：pending 的消费者不止 loginFinish 一个。
+   * 手动在终端跑 `lark-cli auth login` 完成的授权**不会**经过本插件的 loginFinish，
+   * 于是 pending 会残留（实测：授权已成功，文件还在）。此后若再点「授权 user 身份」
+   * 或刷新二维码，就会拿到一条**已被服务端消费掉的死链接** ——
+   * 用户只会看到“扫了没反应”，完全不知道真正要做的是重新发起。
+   * 所以所有读 pending 的地方都要先过这道校验。
+   */
+  readPending(ap) {
+    const pendingFile = path.join(ap.dir, 'login-pending.json')
+    const pending = readJson(pendingFile, null)
+    if (pending?.expiresAt) {
+      const exp = Date.parse(pending.expiresAt)
+      if (Number.isFinite(exp) && Date.now() > exp) {
+        try {
+          fs.unlinkSync(pendingFile)
+        } catch {
+          /* ignore */
+        }
+        return null
+      }
+    }
+    return pending
+  }
+
   async loginFinish({ account, deviceCode, timeoutMs = 30000 } = {}) {
     const acc = this.resolveAccount(account)
     if (!acc) throw new Error('尚未配置账户')
     const ap = accountPaths(this.dataDir, acc.id)
     const pendingFile = path.join(ap.dir, 'login-pending.json')
-    const pending = readJson(pendingFile, null)
+
+    /*
+     * 先校过期（readPending 会顺手删掉死文件），再取 device_code。
+     * 顺序要紧：若先读 pending 再校验，过期文件已删但变量还拿着旧值。
+     *
+     * 过期的 pending 必须当成“没有”。实测踩坑：账户目录里留着一份过期 6 分钟的
+     * login-pending.json，面板轮询就一直拿一个死掉的 device_code 去兑换：
+     *   ① 每次只能拿到“还没确认”，看起来永远没反应；
+     *   ② 用户根本不知道真正要做的是重新发起授权。
+     */
+    const pending = this.readPending(ap)
     const code = String(deviceCode || pending?.deviceCode || '').trim()
     if (!code) {
       throw new Error(
         '没有可用的 device_code：先调 lark_login_start 拿授权链接，或在用户确认授权后用 deviceCode 参数传入。',
       )
     }
-    /*
-     * 过期的 pending 必须当成“没有”。
-     * 实测踩坑：账户目录里留着一份过期 6 分钟的 login-pending.json，
-     * 面板轮询就一直在用一个死掉（已被服务端消费）的 device_code 去兑换：
-     *   ① 每次只能拿到“还没确认”，看起来永远没反应；
-     *   ② 用户根本不知道真正要做的是重新发起授权。
-     * 所以过期就直说“需要重新拿链接”，并把死文件清掉，不继续拿它空转。
-     */
-    if (pending?.expiresAt) {
-      const exp = Date.parse(pending.expiresAt)
-      if (Number.isFinite(exp) && Date.now() > exp && !deviceCode) {
-        try {
-          fs.unlinkSync(pendingFile)
-        } catch {
-          /* ignore */
-        }
-        throw new Error('上次的授权链接已过期，请重新点「授权 user 身份」拿一条新的。')
-      }
+    if (!deviceCode && !pending) {
+      throw new Error('上次的授权链接已过期，请重新点「授权 user 身份」拿一条新的。')
     }
     const r = await this.run(['auth', 'login', '--device-code', code], {
       accountId: acc.id,
@@ -861,7 +882,7 @@ export class LarkService {
     const ap = accountPaths(this.dataDir, acc.id)
     let target = url
     if (!target) {
-      const pending = readJson(path.join(ap.dir, 'login-pending.json'), null)
+      const pending = this.readPending(ap)
       target = pending?.verificationUrl
     }
     if (!target) throw new Error('没有 verification_url：先调 lark_login_start')

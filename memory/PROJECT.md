@@ -217,3 +217,80 @@ DSH `0.2.2-rc.5`（ProductVersion 0.2.2.0），profile `desktop`，Windows。
 - **当前阻塞：侧边栏 Mgetbrain 点击后空白（重启后依旧）** — 尚未定位。已掌握线索：`sidebar.panellist` 由平台 `sidebar` slot 声明为子槽（`kind:'list', scope:'root'`），`PanelIcon` 经 `renderSlot('sidebar.panellist',{size,active},{only:id})` 渲染；官方注册范式见 `dsh-client-ui-plugin-manager`。仍需查插件侧 panel 注册/id 是否与 `selectPanel` 匹配、渲染是否抛错。
 - 文档遗留（子代理自报，未处理）：`list.json` description 仍旧文案；`HANDOFF-2026-11-18.md` 与 `docs/PKM-THEORY.md` 仍写 4053（与 4052 冲突）；阈值降为 5 的单关键词过判风险未入文档；`personas`(368) 与 `agent-brief by_owner`(77) 两口径易误读；`find` 会因 `state\index.db` 被占用报 `database is locked` 未写说明；「111 书架 + 约 1836 未归类」未复核；`共用` 实际自己记的为 0 篇。
 - 用户尚未审阅：README §11.14、SKILL.md、PKM-ROADMAP.md 的本轮增补。
+## 2026-11-29 归档：session-f8f47699-1a49-4596-bdb3-e51bdb1d559e
+
+- 工作区：dw-plugin
+- 模型：deepseek-account/deepseek-flash
+
+# 会话归档：dsh-getbrain（Mgetbrain）插件开发
+
+## 一、结论（已确定的事实）
+
+**本次交付的两份文档**
+
+1. `docs/AGENT-BRIEF-SCHEMA.md`（约 200 行，12 节）— 记录 agent brief 提纯包的全部 **12 个顶层字段**：`ok` / `generated_at` / `scope` / `todos_total` / `todos_by_owner` / `todos` / `work_sources` / `recent_own_records` / `type_counts` / `own_topics` / `by_owner` / `reading_hint`。
+   - 另单列「路由信封」（`ok`/`data`/`output`），并注明它**不是**提纯包字段。
+   - HTTP 参数默认值：`days` 0、`top` 12（≤50）、`recent` 10（≤50）；路由的 `ok` 是进程退出码，不等于 `brief.ok`。
+2. `docs/REDUNDANCY-REPORT.md`（28,362 字节）— 知识库同名标签核查：
+   - 重复名 **110** 组；**109 组纯冗余**、**1 组需保留**（「系统思维」）、待人工确认 0。
+   - 110 组**全部落在 `BOOKSPACE`（得到电子书书架）**：122 个库中 111 个书架、11 个自建库；11 个自建库无一重复。
+   - 109 组两边的 `note_id` 集合完全相等（标签类型均为 `system`）；覆盖 2162 篇，110 组合计 2163 篇（并集 = 求和，无重叠）。
+   - 「系统思维」：书架 `0PX8ko40`（1 篇）⊂ 标签 `36129721`（4 篇，`ai` 类型），多出 3 篇来自其它来源 → 两边都要保留。
+   - 相邻发现：标签「AI」有两个 ID（`36117013` ai/21 篇、`36111209` manual/5 篇，交集 0）；`id_renamed` 为空。
+
+**已修复/已补充（此前会话记录）**
+- `client.js` 补齐 36 个缺失 locale key（zh/en 双份），修复空白面板根因（错位未闭合的 `React.useEffect` 吞掉 17 个 hook）。
+- `README.md` 修正 §0 路径（`dshplug`→`dw-plugin`、"3 个 HTTP 路由"→22）、§11.14(l) `persona_mtime`→`persona_sig`，新增 §11.15。
+
+## 二、决策与理由
+
+| 决策 | 理由 |
+|---|---|
+| 合并 = 读旧正文 → **写一条新笔记**，旧笔记一条不删 | 平台**没有合并接口**；代价是新笔记为全新 ID，指向旧 ID 的引用会断 |
+| 110 组重复**不要直接合并** | 平台无合并接口、书架/system 标签很可能不可删、删除不可逆 → 只能「择一保留 + 另一方停用/隐藏」 |
+| 合并前置条件 | 先备份；一律按 ID 操作；先验证「不可删」；小批量试点 |
+| owner 由**本地计算** | 平台无此字段。枚举 `我/孩子/老婆/共用/未知`；4 级信号：手动钉死 999 > 知识库 +12 > 标题 +5×≤3 > 正文 +1×≤5；阈值 5，且须**严格大于**第二名 |
+| 推论：`by_owner` 中的 `共用` 只能来自 personas.json 手动钉死 | `by_owner` 只遍历「自己记的」笔记，摘录的「共用」不进 `by_owner` |
+| 重启语义 | `client.js` 改动 → App 窗口 Ctrl+R；`index.js` / `cordis.patch.yml` / 新 HTTP 路由 → **必须重启 App** |
+| 数据目录独立 | `C:\dsh\data-getbrain` 与仓库同级、自动创建、**不进 Git** |
+| CLI 独立跑写测试必失败（401） | 凭证由宿主注入（`~/.dsh/.credentials.yaml` + env），`gn.py` 本身只读 env/settings/config.local.json |
+
+**已写入文档的诚实边界**：待办只认 `### 待办事项` 小节的列表行；`--days` 会漏掉解析不出创建时间的笔记；`untagged`/`no_content_tag`/`no_kb` 口径不同不可相加；`todos_total` ≠ `todos` 长度属正常；路由不暴露 `--into` / `--top-todos`。
+
+**数据不足（未实测）**：`type_counts` 中 `type` 为 `null` 时的键形态；`cmd_agent_brief()` 镜像目录不存在时 `raise ApiError` 的路由层表现；`why_samples[].why` 类型（据 `'；'.join` 反推为数组）；`--into` 传绝对路径的实际行为；`todos[].type` 缺 `or ""` 兜底是否有意为之；system 标签/书架是否真不可删；标签外部引用；镜像时效（`ids.json` 2026-11-22、`kb_scopes` 2026-11-18）。
+
+## 三、待办
+
+**A. 交互与信息架构（用户明确要求）**
+1. **ID 获取**：素材包 / 「查平台发芽」菜单需手填 ID 且用户不知 ID → 笔记页加「点击复制 ID」。
+2. **菜单整合**：当前菜单与下方面板重复、点击互相切换 → 统一为一个入口，按场景组织为：归整一批笔记 / 一次归完未归库的 / 执行·回退 / 让 AI 帮我想 / 看库的情况 / 分类调整 / 自动归类 / 确认执行 / AI 动作 / 笔记现状 / 执行日志。
+3. **浏览与操作合一**：在树上勾选笔记后**直接**出现合并、删除、预览等操作，取消「选中→再传给合并/删除」的二次传递。
+4. **笔记预览**：选中笔记可预览正文（知识库原文已下载到本地镜像）。
+5. **知识库结构**：当前「按知识库」分割展示的其实是每条笔记的第一个标签，并非库自身结构 → 先调研能否取到真实知识库结构，再定结合方式。
+6. **拖动调整**：目前无拖动排序/移动能力 → 调研可行性。
+
+**B. 功能归并与文案**
+7. 分析「自动归类」与「AI 动作」能否合并。
+8. 自动归类：精简展示与反馈；重写干跑（dry-run）的引导与说明（当前难理解）；「确认执行」与「自动归类」的关系需讲清（先干跑后确认）。
+9. 设置页：把「更新」相关重点内容写入，便于用户自查。
+
+**C. 平台接入**
+10. 评估 getbiji OpenAPI 的 skill / MCP 使用说明是否已用到、是否需要定期更新。
+
+**D. 当前阻塞**
+11. 用户已在 `session-c611cff5-d49a-4e69-b94f-f8a896b4b4e7` 修复运行失败 → **需先核验该修复**，再继续完成上述开发任务。
+
+## 四、涉及文件路径
+
+- `C:\dsh\dw-plugin\dsh-getbrain\docs\AGENT-BRIEF-SCHEMA.md`（新建）
+- `C:\dsh\dw-plugin\dsh-getbrain\docs\REDUNDANCY-REPORT.md`（新建）
+- `C:\dsh\dw-plugin\dsh-getbrain\README.md`（§0、§11.14(l)、§11.15）
+- `C:\dsh\dw-plugin\dsh-getbrain\client.js`（locale key、空白面板修复）
+- `C:\dsh\dw-plugin\dsh-getbrain\index.js`（宿主半、HTTP 路由）
+- `C:\dsh\dw-plugin\dsh-getbrain\cordis.patch.yml`、`package.json`
+- `C:\dsh\dw-plugin\dsh-getbrain\gn.py`（CLI）
+- `C:\dsh\data-getbrain\current\`（本地镜像，4321 篇 `.md`，`source_dir` 即 `ids.json`）
+- `C:\Users\franc\.dsh\.credentials.yaml`
+- 会话源：`C:\Users\franc\.dsh\sessions\--C-dsh-dw-plugin--\session-4337429b-e34b-48f4-abde-d4993aa1b1e0\session.v4.jsonl.zstd`
+
+**运行环境（重要）**：node `%USERPROFILE%\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe`（v24.21.0）；python 同目录 `dependencies\python\python.exe`（3.12，含 numpy 2.3.5）。沙箱下 python **不能写入** `dsh-getbrain\` 子目录与临时目录、**不能**管道 stdio（EPERM）→ 语法检查用内存 `compile(src,p,'exec')`，文件操作走 harness 的 read/write/edit。

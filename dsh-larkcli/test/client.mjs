@@ -319,6 +319,34 @@ assert.ok(btnLabels.some((t) => /验证 token/.test(t)), `「验证 token」按�
 assert.ok(!btnLabels.some((t) => /我已完成授权/.test(t)), `user 已授权时不该再显示「我已完成授权」（现有：${btnLabels.join(' / ')}）`)
 console.log('按钮：OK（验证 token 存在；user 已授权时「我已完成授权」正确隐藏）')
 
+/*
+ * 回归：**刷新后**（ident 尚未拉取）也不许自相矛盾。
+ *
+ * 用户反馈：「手签 user 通过了，不过之后刷新显示有点奇怪」。
+ * 现场：status 里 acc.user=true，但 ident 还是 null（Ctrl+R 把 state 清了）。
+ * 旧代码用 `ident && ident.user.available` 判断显隐 → ident 为 null 时按钮照显，
+ * 于是同一张卡上绿徒标「user 已授权」与「我已完成授权」按钮并存。
+ * 现在两个来源取或，任一为真即隐藏。
+ */
+const accAuthed = { ...fullAcc, user: true }
+hookState.length = 0
+hookIdx = 0
+hookState[6] = null // 刷新后：还没拉过身份
+const treeRefresh = cardFn({ acc: accAuthed, onChanged: () => {}, alive: { current: true } })
+const btnRefresh = flat(treeRefresh)
+  .filter((n) => n.type === 'button')
+  .map((n) => (n.children || []).filter((c) => typeof c === 'string').join(''))
+assert.ok(
+  !btnRefresh.some((t) => /我已完成授权/.test(t)),
+  `刷新后（ident 未拉取）不该再显示「我已完成授权」（现有：${btnRefresh.join(' / ')}）`,
+)
+assert.ok(
+  !btnRefresh.some((t) => /授权 user 身份/.test(t)),
+  `acc.user=true 时不该再显示「授权 user 身份」（现有：${btnRefresh.join(' / ')}）`,
+)
+console.log('刷新一致性：OK（status 已授权时，即使 ident 未拉取也不显示授权类按钮）')
+
+
 // 缺权限分支：user.missingScopes 有值时得把“缺什么 + 去哪点”摆出来
 const identMissing = { ...seededIdent, user: { available: false, status: 'missing' }, userProfile: null }
 identMissing.user.missingScopes = ['docs:read', 'drive:read', 'sheets:read']
@@ -394,10 +422,14 @@ console.log('授权契约：OK（domain all / 自动轮询 / 短超时 / 手动�
 assert.ok(/这个账户接入的飞书应用/.test(srcClient), '面板缺少“接入的是哪个飞书应用”身份横幅')
 assert.ok(/connBox/.test(srcClient), '身份横幅样式（connBox）不在了')
 assert.ok(
-  /拿这个 appId 去飞书开放平台/.test(srcClient),
+  /拿 appId 去后台能对上/.test(srcClient),
   '横幅未说明 appId 可以拿去开放平台后台对照',
 )
 assert.ok(/appLabelOf/.test(srcClient), '缺少应用名解析（appLabelOf）')
+assert.ok(/名字未向飞书确认/.test(srcClient), '横幅未区分“名字是否已向飞书确认”')
+assert.ok(/已确认|未确认/.test(srcClient), '横幅标题未标明确认状态')
+assert.ok(/autoIdent/.test(srcClient), '缺少自动确认身份（autoIdent）机制')
+assert.ok(/identity\?account=/.test(srcClient), '自动确认未走 /identity 接口')
 assert.ok(/\/plugins\/larkcli\/app-init/.test(srcClient), '面板没有接浏览器建应用的接口（app-init）')
 assert.ok(/建账户并接飞书应用/.test(srcClient), '新增账户按钮未改为浏览器一步完成')
 assert.ok(/用浏览器新建应用/.test(srcClient), '已有账户缺 appId/secret 时没有浏览器接入入口')

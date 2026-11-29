@@ -380,7 +380,7 @@ window.__ModuleLoader__.load({
     }
 
     // ── 单个账户卡片 ─────────────────────────────────────────────────────────
-    function AccountCard({ acc, onChanged, alive }) {
+    function AccountCard({ acc, autoIdent, onChanged, alive }) {
       const [editing, setEditing] = useState(false);
       const [label, setLabel] = useState(acc.label || '');
       const [desc, setDesc] = useState(acc.description || '');
@@ -389,6 +389,12 @@ window.__ModuleLoader__.load({
       const [msg, setMsg] = useState(null);
       const [ident, setIdent] = useState(null);
       const [showScopes, setShowScopes] = useState(false);
+      /*
+       * 有效身份 = 用户手动拉的 ident 优先，否则用主面板自动确认的 autoIdent。
+       * 两者都没有时才算“未拉取”。
+       * 这解决的是「刷新后看到的名字是用户自己起的，不是飞书后台里的」。
+       */
+      const effIdent = ident || autoIdent || null;
 
       useEffect(() => {
         setLabel(acc.label || '');
@@ -651,11 +657,17 @@ window.__ModuleLoader__.load({
         react.createElement(
           'div',
           { style: S.connBox },
-          react.createElement('div', { style: { ...S.hint, margin: '0 0 4px' } }, '这个账户接入的飞书应用'),
+          react.createElement('div', { style: { ...S.hint, margin: '0 0 4px' } },
+            effIdent && effIdent.app
+              ? '这个账户接入的飞书应用（已确认）'
+              : '这个账户接入的飞书应用（未确认）'),
           react.createElement(
             'div',
             { style: { display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' } },
-            react.createElement('strong', { style: { fontSize: 13 } }, appLabelOf(acc, ident)),
+            react.createElement('strong', { style: { fontSize: 13 } }, appLabelOf(acc, effIdent)),
+            !effIdent
+              ? react.createElement('span', { style: { ...S.badge('warn') } }, '名字未向飞书确认')
+              : null,
             acc.appId
               ? react.createElement('span', { style: { ...S.hint, fontFamily: mono } }, acc.appId)
               : react.createElement('span', { style: { ...S.hint, color: C.warn } }, '还没有 appId'),
@@ -666,9 +678,11 @@ window.__ModuleLoader__.load({
           react.createElement(
             'div',
             { style: { ...S.hint, margin: '4px 0 0' } },
-            acc.appId
-              ? '拿这个 appId 去飞书开放平台（开发者后台）就能找到它，可在那里改名或加备注。'
-              : '还没有 appId：点下面的「用浏览器新建应用」，不用手填任何 ID。',
+            effIdent && effIdent.app
+              ? '应用名来自飞书开放平台；拿 appId 去后台能对上，可在那里改名或加备注。'
+              : acc.appId
+                ? '这里显示的是你给账户起的名字，不是飞书后台里的名字。点「查看接入的飞书应用信息」即可确认。'
+                : '还没有 appId：点下面的「用浏览器新建应用」，不用手填任何 ID。',
           ),
         ),
 
@@ -676,14 +690,14 @@ window.__ModuleLoader__.load({
          * 身份块。用户原话是「信息展示包括接入的飞书 app，用户名等详细内容」。
          * 未拉之前显示按钮而不显示占位行 —— 一屏「未知」比一个按钮更让人焦虑。
          */
-        ident
+        effIdent
           ? react.createElement(
               'div',
               { style: { display: 'flex', gap: 10, alignItems: 'flex-start', marginBottom: 8 } },
-              ident.app && ident.app.avatarUrl
-                ? react.createElement('img', { src: ident.app.avatarUrl, style: S.avatar, alt: '' })
+              effIdent.app && effIdent.app.avatarUrl
+                ? react.createElement('img', { src: effIdent.app.avatarUrl, style: S.avatar, alt: '' })
                 : react.createElement('span', { style: S.avatarFallback },
-                    (ident.app && ident.app.appName ? ident.app.appName : acc.id || '?').slice(0, 1).toUpperCase()),
+                    (effIdent.app && effIdent.app.appName ? effIdent.app.appName : acc.id || '?').slice(0, 1).toUpperCase()),
               react.createElement(
                 'div',
                 { style: { flex: 1, minWidth: 0 } },
@@ -691,22 +705,22 @@ window.__ModuleLoader__.load({
                   'div',
                   { style: { display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' } },
                   react.createElement('strong', { style: { fontSize: 13 } },
-                    (ident.app && ident.app.appName) || acc.label || acc.id),
-                  ident.app && ident.app.activateStatus === 2
+                    (effIdent.app && effIdent.app.appName) || acc.label || acc.id),
+                  effIdent.app && effIdent.app.activateStatus === 2
                     ? react.createElement('span', { style: S.badge('ok') }, '应用已发布')
-                    : ident.app && ident.app.activateStatus !== undefined
+                    : effIdent.app && effIdent.app.activateStatus !== undefined
                       ? react.createElement('span', { style: S.badge('warn') }, '应用未发布')
                       : null,
                 ),
-                ident.app && ident.app.description
-                  ? react.createElement('div', { style: { ...S.hint, margin: '2px 0 0' } }, ident.app.description)
+                effIdent.app && effIdent.app.description
+                  ? react.createElement('div', { style: { ...S.hint, margin: '2px 0 0' } }, effIdent.app.description)
                   : null,
                 /* 用户名：user 未授权时不可能知道，直说原因而不是空一行 */
                 react.createElement(
                   'div',
                   { style: { ...S.hint, margin: '2px 0 0' } },
-                  ident.user && ident.user.available
-                    ? '用户：' + (ident.userProfile && ident.userProfile.name ? ident.userProfile.name : ident.user.status || '已授权')
+                  effIdent.user && effIdent.user.available
+                    ? '用户：' + (effIdent.userProfile && effIdent.userProfile.name ? effIdent.userProfile.name : effIdent.user.status || '已授权')
                     : '用户：未知（user 身份尚未授权，无法读取自己的资料）',
                 ),
               ),
@@ -725,7 +739,7 @@ window.__ModuleLoader__.load({
         react.createElement(
           'div',
           { style: { display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 } },
-          ident
+          effIdent
             ? react.createElement('button', { style: S.btnLink, disabled: !!busy, onClick: () => loadIdentity(true) }, '验证 token')
             : null,
           /*
@@ -757,11 +771,17 @@ window.__ModuleLoader__.load({
             '刷新状态',
           ),
           /*
-           * 「我已完成授权」必须**任何时候都留着**。
-           * 自动轮询只在本次会话发起过授权时才会跑；如果用户是之前在别处发起的授权、
-           * 或者轮询刚好超时放弃了，那就只剩这一个手动入口能兑换 device_code。
+           * 「我已完成授权」的显隐必须与卡片头部的「user 已授权」徒标**同源**。
+           *
+           * 原条件 `ident && ident.user.available`：ident 只在用户**手动点过
+           * 「查看接入的飞书应用信息」**后才有值，于是刷新后（ident=null）会出现
+           * 头部绿徒标写「user 已授权」、下面却还摆着「我已完成授权」的自相矛盾画面
+           * —— 用户原话「刷新之后显示有点奇怪」就是这一条。
+           *
+           * 现在两个来源**取或**：status（acc.user，缓存 60s）与 ident（实时拉取）。
+           * 任一为真即隐藏；两者都说未授权时才显示。
            */
-          ident && ident.user && ident.user.available
+          acc.user || (effIdent && effIdent.user && effIdent.user.available)
             ? null
             : react.createElement(
                 'button',
@@ -788,84 +808,84 @@ window.__ModuleLoader__.load({
                 },
                 '我已完成授权',
               ),
-          ident ? react.createElement('button', { style: S.btnLink, disabled: !!busy, onClick: () => setIdent(null) }, '收起') : null,
+          effIdent ? react.createElement('button', { style: S.btnLink, disabled: !!busy, onClick: () => setIdent(null) }, '收起') : null,
         ),
 
-        ident ? react.createElement(Row, { k: '应用名', v: (ident.app && ident.app.appName) || '（读不到）' }) : null,
-        ident && ident.appId ? react.createElement(Row, { k: 'appId', v: ident.appId }) : null,
-        ident && ident.app && ident.app.botOpenId
-          ? react.createElement(Row, { k: 'bot open_id', v: ident.app.botOpenId })
+        effIdent ? react.createElement(Row, { k: '应用名', v: (effIdent.app && effIdent.app.appName) || '（读不到）' }) : null,
+        effIdent && effIdent.appId ? react.createElement(Row, { k: 'appId', v: effIdent.appId }) : null,
+        effIdent && effIdent.app && effIdent.app.botOpenId
+          ? react.createElement(Row, { k: 'bot open_id', v: effIdent.app.botOpenId })
           : null,
         /*
          * 用户侧：目标②要求「用户姓名/头像/open_id」。user 未授权时这三项**根本不存在**，
          * 所以要么显示真实值，要么明确说“拿不到及为什么”，不显示空白行。
          */
-        ident && ident.user && ident.user.available
-          ? react.createElement(Row, { k: '用户', v: (ident.userProfile && ident.userProfile.name) || '（已授权，读不到姓名）' })
+        effIdent && effIdent.user && effIdent.user.available
+          ? react.createElement(Row, { k: '用户', v: (effIdent.userProfile && effIdent.userProfile.name) || '（已授权，读不到姓名）' })
           : null,
-        ident && ident.userProfile && ident.userProfile.openId
-          ? react.createElement(Row, { k: '用户 open_id', v: ident.userProfile.openId })
+        effIdent && effIdent.userProfile && effIdent.userProfile.openId
+          ? react.createElement(Row, { k: '用户 open_id', v: effIdent.userProfile.openId })
           : null,
-        ident && ident.userProfile && ident.userProfile.email
-          ? react.createElement(Row, { k: '邮箱', v: ident.userProfile.email })
+        effIdent && effIdent.userProfile && effIdent.userProfile.email
+          ? react.createElement(Row, { k: '邮箱', v: effIdent.userProfile.email })
           : null,
-        ident && ident.userProfile && ident.userProfile.avatarUrl
+        effIdent && effIdent.userProfile && effIdent.userProfile.avatarUrl
           ? react.createElement(
               'div',
               { style: { display: 'flex', gap: 8, alignItems: 'center', margin: '4px 0' } },
-              react.createElement('img', { src: ident.userProfile.avatarUrl, style: S.avatar, alt: '' }),
+              react.createElement('img', { src: effIdent.userProfile.avatarUrl, style: S.avatar, alt: '' }),
               react.createElement('span', { style: S.hint }, '这是你（user 身份）的头像'),
             )
           : null,
         // token 状态：可验证真伪（--verify 会真的打一次服务端）
-        ident && ident.bot
+        effIdent && effIdent.bot
           ? react.createElement(Row, {
               k: 'bot token',
-              v: ident.bot.available
-                ? ident.bot.verified === true
+              v: effIdent.bot.available
+                ? effIdent.bot.verified === true
                   ? '有效（已向服务端验证）'
                   : '存在（未验证，点「验证 token」实测）'
-                : '不可用：' + (ident.bot.status || 'unknown'),
+                : '不可用：' + (effIdent.bot.status || 'unknown'),
             })
           : null,
-        ident && ident.user
+        effIdent && effIdent.user
           ? react.createElement(Row, {
               k: 'user token',
-              v: ident.user.available
-                ? ident.user.verified === true
+              v: effIdent.user.available
+                ? effIdent.user.verified === true
                   ? '有效（已向服务端验证）'
                   : '存在（未验证）'
-                : '未授权：' + (ident.user.status || 'missing'),
+                : '未授权：' + (effIdent.user.status || 'missing'),
             })
           : null,
         /*
          * 用户侧缺权限：这是 target④ 的“清晰全面”部分。
          * 只说“user 未授权”对用户没价值，得告诉他**缺什么、去哪点**。
          */
-        ident && ident.user && ident.user.missingScopes && ident.user.missingScopes.length
+        effIdent && effIdent.user && effIdent.user.missingScopes && effIdent.user.missingScopes.length
           ? react.createElement(
               'div',
               { style: { ...S.hint, color: C.warn, margin: '4px 0' } },
-              'user 身份缺 ' + ident.user.missingScopes.length + ' 项权限：' + ident.user.missingScopes.slice(0, 6).join('、'),
-              ident.user.missingScopes.length > 6 ? ' 等' : '',
-              ident.user.consoleUrl
+              'user 身份缺 ' + effIdent.user.missingScopes.length + ' 项权限：' + effIdent.user.missingScopes.slice(0, 6).join('、'),
+              effIdent.user.missingScopes.length > 6 ? ' 等' : '',
+              effIdent.user.consoleUrl
                 ? react.createElement(
                     'div',
                     { style: { marginTop: 4 } },
                     react.createElement(
                       'button',
-                      { style: S.btnLink, onClick: () => window.open(ident.user.consoleUrl, '_blank', 'noopener,noreferrer') },
+                      { style: S.btnLink, onClick: () => window.open(effIdent.user.consoleUrl, '_blank', 'noopener,noreferrer') },
                       '打开开放平台权限页',
                     ),
                   )
                 : null,
             )
           : null,
-        ident && ident.appScopes
-          ? react.createElement(Row, { k: '应用已开通权限', v: Object.keys(ident.appScopes).length + ' 条' })
+        effIdent && effIdent.appScopes
+          ? react.createElement(Row, { k: '应用已开通权限', v: Object.keys(effIdent.appScopes).length + ' 条' })
           : null,
-        ident && ident.errors && ident.errors.length
-          ? react.createElement('p', { style: { ...S.hint, color: C.warn } }, '部分信息读不到：' + ident.errors.join('；'))
+        effIdent && effIdent.errors && effIdent.errors.length
+          ? react.createElement('p', { style: { ...S.hint, color: C.warn } }, '部分信息读不到：' + effIdent.errors.join('；'))
           : null,
 
         editing
@@ -1335,6 +1355,39 @@ window.__ModuleLoader__.load({
           alive.current = false;
         };
       }, [load]);
+
+      /*
+       * 自动确认**默认账户**的身份（每会话一次）。
+       *
+       * 为什么只拉默认账户：/identity 每账户要 2-3 次服务端调用（无缓存），
+       * 全账户自动拉会把面板打开变成一串 API 请求；而默认账户恰恰是
+       * 「省略 account 参数时用的那个」，是用户最关心的。其余账户保留手动按钮。
+       *
+       * 这解决的是「刷新后看到的名字是用户自己起的，不是飞书后台里的」——
+       * 横幅标着「未确认」时，用户无从判断到底是不是接对了应用。
+       */
+      useEffect(() => {
+        if (!data || !data.snapshot) return undefined;
+        const def = data.snapshot.accounts.find((a) => a.id === data.snapshot.defaultId);
+        if (!def) return undefined;
+        let stopped = false;
+        ;(async () => {
+          try {
+            const r = await fetch('/plugins/larkcli/identity?account=' + encodeURIComponent(def.id), {
+              headers: { accept: 'application/json' },
+            });
+            if (stopped || !r.ok) return;
+            const j = await r.json();
+            const one = j && j.accounts && j.accounts[0];
+            if (!stopped && one) setAutoIdent((m) => ({ ...m, [def.id]: one }));
+          } catch {
+            /* 静默：自动确认失败不影响面板可用，用户仍可手动点 */
+          }
+        })();
+        return () => {
+          stopped = true;
+        };
+      }, [data && data.snapshot && data.snapshot.defaultId, data && data.snapshot && data.snapshot.accounts.length]);
 
       const snap = data && data.snapshot;
       const layout = data && data.layout;

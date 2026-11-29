@@ -105,8 +105,8 @@ const zh = {
   typesTitle: '笔记类型分布',
   dirLabel: '镜像目录：',
   applyGuard: '先干跑预览，确认后才发写请求。',
-  invIntro: '知识库是官方的（平的，没有文件夹）；下面那层「目录」不是平台结构，是本地从笔记内容标签（或其来源）聚合出来的。所以这棵树 = 平台知识库 + 本地标签层。',
-  invDirOnly: '结构口径：知识库 → 目录（每条笔记只归入它的第一个内容标签，唯一）→ 书 → 讲。',
+  invIntro: '平台只有两样扁平的东西：知识库（你建的）和标签（笔记上的），都没有父子层级。界面里的「系列」不是标签的层级，而是本地按「每条笔记的第一个内容标签」分组的结果；「书」「讲」是本地从标题/文章聚合的。得到大脑里的「目录」是另一回事——指笔记内的目次（AI 整理结果的小节）。',
+  invDirOnly: '结构口径：知识库（平台·扁平）→ 系列（本地按第一个内容标签分组，唯一）→ 书（本地从标题提取）→ 讲（本地按文章聚合）。',
   invStat: '共 {t} 条笔记，未归知识库 {u} 条，无来源 {s} 条。',
   // —— 顶层分三类（自建库 / 待归类 / 电子书书架）——
   secOwnKb: '我的知识库',
@@ -330,9 +330,9 @@ const zh = {
   selCount: '已选 {n} 讲',
   selClear: '清空',
   selMove: '移动 / 生成计划 →',
-  selHint: '每一层都能勾：选知识库 = 整个库，选目录 = 整个系列，选讲 = 单篇。',
+  selHint: '每一层都能勾：选知识库 = 整个库，选系列 = 整个标签组，选讲 = 单篇。',
   selHintKb: '选中整个知识库',
-  selHintCourse: '选中整个目录',
+  selHintCourse: '选中整个系列',
   selHintBook: '选中整本书',
   applyEmpty: '还没有待执行的计划。去「分类调整」勾选要动的笔记，或去「自动归类」一次归完。',
   applyBuilding: '正在把选中的层级解析成具体笔记，并生成计划（不联网）…',
@@ -546,8 +546,8 @@ const en = {
   typesTitle: 'Note types',
   dirLabel: 'Mirror dir: ',
   applyGuard: 'Dry-run first; nothing is sent until you confirm.',
-  invIntro: 'Knowledge bases come from the platform (flat, no folders). The "series" level below is NOT a platform structure — it is derived locally from each note\'s content tags (or its source). So this tree = platform knowledge bases + a local tag layer.',
-  invDirOnly: 'Structure: knowledge base → series (each note goes under its first content tag only — unique) → book → lecture.',
+  invIntro: 'The platform has only two flat things: knowledge bases (the ones you create) and tags (on notes). Neither has a parent/child hierarchy. The "series" level is NOT a tag hierarchy — it is a local grouping by each note\'s first content tag; "book" and "lecture" are derived locally from the title / article. The "目录" in 得到大脑 means something else: the table of contents inside a note (the AI summary sections).',
+  invDirOnly: 'Structure: knowledge base (platform, flat) → series (grouped by first content tag, unique) → book (from title) → lecture (by article).',
   invStat: '{t} notes total, {u} not in any knowledge base, {s} without a source.',
   // —— top level is split into three kinds ——
   secOwnKb: 'My knowledge bases',
@@ -771,7 +771,7 @@ const en = {
   selCount: '{n} lecture(s) selected',
   selClear: 'Clear',
   selMove: 'Move / build plan →',
-  selHint: 'Every level is selectable: a knowledge base = the whole KB, a series = the whole course, a lecture = one note.',
+  selHint: 'Every level is selectable: a knowledge base = the whole KB, a series = the whole tag group, a lecture = one note.',
   selHintKb: 'Select the whole knowledge base',
   selHintCourse: 'Select the whole series',
   selHintBook: 'Select the whole book',
@@ -2273,8 +2273,7 @@ window.__ModuleLoader__.load({
     //  「分类调整」页：真实层级浏览 + 可执行动作
     //
     //  为什么做成树而不是列表：官方 API 里 topics 是平的（只有 id/name/scope），
-    //  一个人的真实结构是「知识库 → 目录 → 书 → 讲 → 划线」。这棵树不在服务器上，
-    //  而是由 Host 侧的 gn.py inventory 从本地镜像重建。
+    //  一个人的真实结构是「知识库 → 系列 → 书 → 讲 → 划线」。这棵树不在服务器上，
     //
     //  交互约定：先选中（不写线上），再生成计划，最后显式确认才发写请求。
     //  删除一律走双重闸门（勾选 + 输入词），与 gn.py 的 CLI 保持一致。
