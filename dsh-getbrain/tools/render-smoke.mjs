@@ -216,10 +216,14 @@ run('structure + 勾选 + 动作栏')
 
 // 7) 预览：就绪 / 多条 / 失败 / 加载中
 seed()
-state[SLOT.preview] = { phase: 'ready', note: { note_id: '1', title: '一条', type: 'ref', topics: ['库'], tags: ['a'], body: '## 标题\n\n**粗体** 与 *斜体* 与 `代码`\n\n- 列表一\n- 列表二\n\n> 引用\n\n![图](https://x.com/a.png)\n\n[链接](https://x.com)' } }
+const md = '## 标题\n\n**粗体** 与 *斜体* 与 `代码`\n\n- 列表一\n- 列表二\n\n> 引用\n\n![图](https://x.com/a.png)\n\n[链接](https://x.com)'
+state[SLOT.preview] = { phase: 'ready', notes: [
+  { note_id: '1', title: '一条', type: 'ref', topics: ['库'], tags: ['a'], body: md },
+  { note_id: '2', title: '二条', type: 'plain_text', topics: [], tags: [], body: md },
+] }
 run('structure + 预览就绪')
 seed()
-state[SLOT.preview] = { phase: 'ready', note: null, many: 5, firstId: '1' }
+state[SLOT.preview] = { phase: 'ready', notes: [], error: '只预览前 20 条（共 57 条）' }
 run('structure + 预览多条')
 seed(); state[SLOT.preview] = { phase: 'error', error: 'x' }; run('structure + 预览失败')
 seed(); state[SLOT.preview] = { phase: 'loading' }; run('structure + 预览加载中')

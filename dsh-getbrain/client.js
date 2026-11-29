@@ -73,7 +73,7 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.13.3'
+const VER = '2.13.4'
 const VER_DATE = '2026-11-29'
 
 const zh = {
@@ -212,13 +212,13 @@ const zh = {
   selPrevHint: '读本地镜像正文，不联网',
   mgBrought: '已带入 ',
   mgBroughtUnit: ' 条笔记作为合并源',
+  pvClear: '清掉预览',
   pvTitle: '笔记预览（本地镜像）',
+  pvEmpty: '没有可预览的笔记。',
   pvLoading: '正在读本地镜像…',
   pvFail: '读取失败：',
   pvOpen: '打开原文',
   pvBtn: '预览',
-  pvMany: '这次勾选解析出 {n} 条笔记，一次只能预览一条。已为你展开第 1 条；要换一条请点开「讲」逐条预览。',
-  pvShowFirst: '看第 1 条',
   // —— 场景导航（已合入上面的一行导航）——
   scenLabel: '我要：',
   scenStruct: '归整一批笔记',
@@ -654,12 +654,12 @@ const en = {
   mgBrought: 'Loaded ',
   mgBroughtUnit: ' notes as merge source',
   pvTitle: 'Note preview (local mirror)',
+  pvClear: 'Clear preview',
+  pvEmpty: 'No notes to preview.',
   pvLoading: 'Reading the local mirror…',
   pvFail: 'Failed to read: ',
   pvOpen: 'Open original',
   pvBtn: 'Preview',
-  pvMany: 'That selection resolves to {n} notes; only one can be previewed at a time. Showing the first — expand a lecture to preview a different one.',
-  pvShowFirst: 'Show the first',
   // —— scenario nav (merged into the row above) ——
   scenLabel: 'I want to:',
   scenStruct: 'organize a batch',
@@ -1519,27 +1519,46 @@ window.__ModuleLoader__.load({
       }, [sel, loadFromSel])
 
       // ── 笔记正文预览（纯本地读镜像，不联网）──────────────
-      const [preview, setPreview] = React.useState({ phase: 'idle', note: null, error: '' })
-      const loadPreview = React.useCallback(async (noteId) => {
+      // ── 笔记正文预览（纯本地读镜像，不联网）──────────────
+      // notes：已加载的笔记数组（勾几个就预览几个）。
+      // 为何不用单条：用户要求「勾选多个就预览多个」，一条条卡片列出来。
+      const [preview, setPreview] = React.useState({ phase: 'idle', notes: [], error: '' })
+      const loadPreviewInto = React.useCallback(async (noteId, list) => {
         const id = String(noteId || '').trim()
-        if (!/^\d{6,}$/.test(id)) return
-        setPreview({ phase: 'loading', note: null, error: '' })
+        if (!/^\d{6,}$/.test(id)) return list || []
         try {
           const r = await fetch('/plugins/getnote/note-preview?noteId=' + encodeURIComponent(id),
             { credentials: 'same-origin' })
           const d = await r.json()
-          setPreview(d && d.ok
-            ? { phase: 'ready', note: d.note, error: '' }
-            : { phase: 'error', note: null, error: (d && d.error) || ('HTTP ' + r.status) })
-        } catch (e) {
-          setPreview({ phase: 'error', note: null, error: String((e && e.message) || e) })
+          if (d && d.ok) {
+            const arr = list || []
+            // 同一个 id 不重复加（取消再勾回来时会重现）
+            return arr.some((x) => String(x.note_id) === id) ? arr : arr.concat([d.note])
+          }
+          return list || []
+        } catch {
+          return list || []
         }
       }, [])
-      // 从勾选预览：能且只能预览一条。多条时先解析，取第一条并说明。
+      // 清掉预览（不碰勾选，只关预览区）。
+      const clearPreview = React.useCallback(() => {
+        setPreview({ phase: 'idle', notes: [], error: '' })
+      }, [])
+      // 加载一条（供「讲」行里的预览按钮用）：追加到现有列表。
+      const loadPreview = React.useCallback(async (noteId) => {
+        const id = String(noteId || '').trim()
+        if (!/^\d{6,}$/.test(id)) return
+        setPreview((p) => ({ phase: 'loading', notes: p.notes || [], error: '' }))
+        const arr = await loadPreviewInto(id, [])
+        setPreview(arr.length
+          ? { phase: 'ready', notes: arr, error: '' }
+          : { phase: 'error', notes: [], error: '镜像里没有笔记 ' + id })
+      }, [loadPreviewInto])
+      // 从勾选预览：勾了几个就预览几条。
       const previewFromSel = React.useCallback(async () => {
         const paths = Array.from(sel)
         if (!paths.length) return
-        setPreview({ phase: 'loading', note: null, error: '' })
+        setPreview((p) => ({ phase: 'loading', notes: p.notes || [], error: '' }))
         try {
           const r = await fetch('/plugins/getnote/resolve', {
             method: 'POST', headers: { 'content-type': 'application/json' },
@@ -1548,24 +1567,29 @@ window.__ModuleLoader__.load({
           const d = await r.json()
           const ids = (d && d.noteIds) || []
           if (!ids.length) {
-            setPreview({ phase: 'error', note: null, error: '选中的层级下没有笔记' })
+            setPreview({ phase: 'error', notes: [], error: '选中的层级下没有笔记' })
             return
           }
-          if (ids.length > 1) {
-            setPreview({ phase: 'ready', note: null, many: ids.length, firstId: String(ids[0]) })
-            return
+          // 勾几个就预览几个：逐条读本地镜像，全部读完再一次性展示。
+          // 上限 20 条：勾整个库时会解析出上千条，全读会把界面卡死。
+          const want = ids.slice(0, 20)
+          let arr = []
+          for (const id of want) {
+            arr = await loadPreviewInto(String(id), arr)
           }
-          await loadPreview(String(ids[0]))
+          setPreview(arr.length
+            ? { phase: 'ready', notes: arr,
+                error: ids.length > want.length ? ('只预览前 20 条（共 ' + ids.length + ' 条）') : '' }
+            : { phase: 'error', notes: [], error: '这些层级下都没读到笔记' })
         } catch (e) {
-          setPreview({ phase: 'error', note: null, error: String((e && e.message) || e) })
+          setPreview({ phase: 'error', notes: [], error: String((e && e.message) || e) })
         }
-      }, [sel, loadPreview])
+      }, [sel, loadPreviewInto])
 
-      // 勾了单个层级就直接预览它的第一条笔记（不用先点「预览」）。
-      // 与 previewFromSel 同逻辑，只是入口是一个层级键。
+      // 勾选后直接预览这一层下的笔记（不用先点「预览」）。
       const previewKey = React.useCallback(async (key) => {
         if (!key) return
-        setPreview({ phase: 'loading', note: null, error: '' })
+        setPreview((p) => ({ phase: 'loading', notes: p.notes || [], error: '' }))
         try {
           const r = await fetch('/plugins/getnote/resolve', {
             method: 'POST', headers: { 'content-type': 'application/json' },
@@ -1574,14 +1598,48 @@ window.__ModuleLoader__.load({
           const d = await r.json()
           const ids = (d && d.noteIds) || []
           if (!ids.length) {
-            setPreview({ phase: 'error', note: null, error: '这一层下没有笔记' })
+            setPreview({ phase: 'error', notes: [], error: '这一层下没有笔记' })
             return
           }
-          await loadPreview(String(ids[0]))
+          const want = ids.slice(0, 20)
+          let arr = []
+          for (const id of want) {
+            arr = await loadPreviewInto(String(id), arr)
+          }
+          setPreview(arr.length
+            ? { phase: 'ready', notes: arr, error: '' }
+            : { phase: 'error', notes: [], error: '这一层下都没读到笔记' })
         } catch (e) {
-          setPreview({ phase: 'error', note: null, error: String((e && e.message) || e) })
+          setPreview({ phase: 'error', notes: [], error: String((e && e.message) || e) })
         }
-      }, [loadPreview])
+      }, [loadPreviewInto])
+
+      // 一次多个层级（勾选即预览）：把所有勾选的层级一起 resolve，
+      // 逐条读本地镜像后合并到现有列表（已加载的不重复请求）。
+      const previewKeys = React.useCallback(async (keys) => {
+        if (!keys || !keys.length) return
+        setPreview((p) => ({ phase: 'loading', notes: p.notes || [], error: '' }))
+        try {
+          const r = await fetch('/plugins/getnote/resolve', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            credentials: 'same-origin', body: JSON.stringify({ paths: keys }),
+          })
+          const d = await r.json()
+          const ids = (d && d.noteIds) || []
+          const prev = preview.notes || []
+          const want = ids.slice(0, 20)
+          let arr = prev
+          for (const id of want) {
+            arr = await loadPreviewInto(String(id), arr)
+          }
+          setPreview(arr.length
+            ? { phase: 'ready', notes: arr,
+                error: ids.length > want.length ? ('只预览前 20 条（共 ' + ids.length + ' 条）') : '' }
+            : { phase: 'error', notes: [], error: '这些层级下都没读到笔记' })
+        } catch (e) {
+          setPreview({ phase: 'error', notes: [], error: String((e && e.message) || e) })
+        }
+      }, [loadPreviewInto, preview.notes])
 
       // ── 合并区状态 ──────────────────────────────────────
       // 与删除分开：合并**不删任何东西**，只新建一条。风险点不同（新 note_id 会断旧引用），
@@ -1890,7 +1948,7 @@ window.__ModuleLoader__.load({
         lecOpen, lecNotes, toggleLec, copyText, copiedKey,
         aiPick, aiPickFromTree,
         // 从勾选直达：不用先跳去子区再手动选一次
-        delPickFromSel, preview, loadPreview, previewFromSel, previewKey,
+        delPickFromSel, preview, loadPreview, previewFromSel, previewKey, previewKeys, clearPreview,
         undo: undos, onUndo, undoResult, undoBusy, undoArmed, setUndoArmed,
         // 「分类调整」页的目标选择器直接读这几个键。
         // act 是 renderXxx 的唯一入参：新增 render 用到的键必须在这里同步，
@@ -2353,11 +2411,11 @@ window.__ModuleLoader__.load({
         const next = new Set(sel)
         if (next.has(key)) next.delete(key); else next.add(key)
         act.setSel(next)
-        // 选中后立刻预览：只勾了一个「讲」时自动读它的第一条笔记，
-        // 省掉「还要再点一下预览」。多个时不自动（不知道你想看哪条）。
-        if (next.size === 1) {
-          const only = Array.from(next)[0]
-          if (only.indexOf('\u0000') >= 0) act.previewKey && act.previewKey(only)
+        // 勾选即预览：勾了几个就预览几条（新增的层级展开成它的笔记）。
+        // 不自动移除已加载的笔记——取消一个勾选就重算全部会让界面闪。
+        if (next.size) {
+          const keys = Array.from(next).filter((k) => k.indexOf('\u0000') >= 0)
+          if (keys.length) act.previewKeys && act.previewKeys(keys)
         }
       }
       const chev = (on) => on ? '▾' : '▸'
@@ -2789,18 +2847,24 @@ window.__ModuleLoader__.load({
     }
 
     function renderPreview(T, h, P, pv, act) {
-      const p = pv || { phase: 'idle', note: null, error: '' }
+      const p = pv || { phase: 'idle', notes: [], error: '' }
       if (p.phase === 'idle') return null
+      const list = p.notes || []
       let body = null
-      if (p.phase === 'loading') {
+      if (p.phase === 'loading' && !list.length) {
         body = h('p', { style: P.muted }, T('pvLoading', '正在读本地镜像…'))
-      } else if (p.phase === 'error') {
+      } else if (p.phase === 'error' && !list.length) {
         body = h('p', { style: { ...P.muted, color: 'var(--dsw-alias-state-error-primary)' } },
           T('pvFail', '读取失败：') + String(p.error || ''))
-      } else if (p.note) {
-        const n = p.note
-        body = h('div', null,
+      } else if (list.length) {
+        // 勾几个就预览几个：一条笔记一张卡片，按勾选顺序排。
+        body = list.map((n, idx) => h('article', {
+          key: 'pv-' + String(n.note_id || idx),
+          style: { borderBottom: '1px solid var(--dsw-alias-border-l2)', paddingBottom: 10, marginBottom: 14 },
+        },
           h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+            h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary)' } },
+              String(idx + 1) + '/' + list.length),
             h('span', { style: { fontWeight: 600, fontSize: 13 } }, String(n.title || '(无标题)')),
             n.type ? h('span', { style: P.chip }, String(n.type)) : null,
             n.topics && n.topics.length
@@ -2814,18 +2878,24 @@ window.__ModuleLoader__.load({
             ? h('div', { style: { ...P.chipWrap, marginTop: 6 } },
                 n.tags.map((t, i) => h('span', { key: 'pt' + i, style: P.chip }, String(t))))
             : null,
-          h('div', { style: { marginTop: 10, maxHeight: 360, overflow: 'auto' } },
-            renderMarkdown(String(n.body || '').slice(0, 12000), h, P)))
-      } else if (p.many) {
-        body = h('div', null,
-          h('p', { style: P.muted },
-            T('pvMany', '这次勾选解析出 {n} 条笔记，一次只能预览一条。已为你展开第 1 条；要换一条请点开「讲」逐条预览。')
-              .replace('{n}', p.many)),
-          h('button', { style: P.btn, onClick: () => act.loadPreview(String(p.firstId)) },
-            T('pvShowFirst', '看第 1 条')))
+          h('div', { style: { marginTop: 8 } },
+            renderMarkdown(String(n.body || '').slice(0, 12000), h, P))))
+      } else {
+        body = h('p', { style: P.muted }, T('pvEmpty', '没有可预览的笔记。'))
       }
+      // 条数过多时给个交代，不默默截断。
+      const over = p.error && list.length ? h('p', { style: { ...P.muted, fontSize: 11 } }, String(p.error)) : null
+      const clearBtn = list.length
+        ? h('button', { style: { ...P.btn, marginLeft: 'auto' },
+            onClick: () => act.clearPreview && act.clearPreview() }, T('pvClear', '清掉预览'))
+        : null
       return h('section', { style: { ...P.card, marginTop: 12 } },
-        h('h2', { style: P.cardTitle }, T('pvTitle', '笔记预览（本地镜像）')),
+        h('div', { style: { display: 'flex', alignItems: 'center' } },
+          h('h2', { style: { ...P.cardTitle, margin: 0 } },
+            T('pvTitle', '笔记预览（本地镜像）')
+              + (list.length ? ' · ' + list.length + ' 条' : '')),
+          clearBtn),
+        over,
         body)
     }
 
