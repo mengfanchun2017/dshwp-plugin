@@ -216,7 +216,7 @@ run('structure + 勾选 + 动作栏')
 
 // 7) 预览：就绪 / 多条 / 失败 / 加载中
 seed()
-state[SLOT.preview] = { phase: 'ready', note: { note_id: '1', title: '一条', type: 'ref', topics: ['库'], tags: ['a'], body: '正文' } }
+state[SLOT.preview] = { phase: 'ready', note: { note_id: '1', title: '一条', type: 'ref', topics: ['库'], tags: ['a'], body: '## 标题\n\n**粗体** 与 *斜体* 与 `代码`\n\n- 列表一\n- 列表二\n\n> 引用\n\n![图](https://x.com/a.png)\n\n[链接](https://x.com)' } }
 run('structure + 预览就绪')
 seed()
 state[SLOT.preview] = { phase: 'ready', note: null, many: 5, firstId: '1' }

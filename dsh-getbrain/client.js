@@ -73,7 +73,7 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.13.2'
+const VER = '2.13.3'
 const VER_DATE = '2026-11-29'
 
 const zh = {
@@ -1561,6 +1561,28 @@ window.__ModuleLoader__.load({
         }
       }, [sel, loadPreview])
 
+      // 勾了单个层级就直接预览它的第一条笔记（不用先点「预览」）。
+      // 与 previewFromSel 同逻辑，只是入口是一个层级键。
+      const previewKey = React.useCallback(async (key) => {
+        if (!key) return
+        setPreview({ phase: 'loading', note: null, error: '' })
+        try {
+          const r = await fetch('/plugins/getnote/resolve', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            credentials: 'same-origin', body: JSON.stringify({ paths: [key] }),
+          })
+          const d = await r.json()
+          const ids = (d && d.noteIds) || []
+          if (!ids.length) {
+            setPreview({ phase: 'error', note: null, error: '这一层下没有笔记' })
+            return
+          }
+          await loadPreview(String(ids[0]))
+        } catch (e) {
+          setPreview({ phase: 'error', note: null, error: String((e && e.message) || e) })
+        }
+      }, [loadPreview])
+
       // ── 合并区状态 ──────────────────────────────────────
       // 与删除分开：合并**不删任何东西**，只新建一条。风险点不同（新 note_id 会断旧引用），
       // 所以给的是「我知道会得到新 ID」而不是「不可恢复」。
@@ -1868,7 +1890,7 @@ window.__ModuleLoader__.load({
         lecOpen, lecNotes, toggleLec, copyText, copiedKey,
         aiPick, aiPickFromTree,
         // 从勾选直达：不用先跳去子区再手动选一次
-        delPickFromSel, preview, loadPreview, previewFromSel,
+        delPickFromSel, preview, loadPreview, previewFromSel, previewKey,
         undo: undos, onUndo, undoResult, undoBusy, undoArmed, setUndoArmed,
         // 「分类调整」页的目标选择器直接读这几个键。
         // act 是 renderXxx 的唯一入参：新增 render 用到的键必须在这里同步，
@@ -2331,6 +2353,12 @@ window.__ModuleLoader__.load({
         const next = new Set(sel)
         if (next.has(key)) next.delete(key); else next.add(key)
         act.setSel(next)
+        // 选中后立刻预览：只勾了一个「讲」时自动读它的第一条笔记，
+        // 省掉「还要再点一下预览」。多个时不自动（不知道你想看哪条）。
+        if (next.size === 1) {
+          const only = Array.from(next)[0]
+          if (only.indexOf('\u0000') >= 0) act.previewKey && act.previewKey(only)
+        }
       }
       const chev = (on) => on ? '▾' : '▸'
 
@@ -2569,7 +2597,9 @@ window.__ModuleLoader__.load({
         // 下面这层「目录」是本地从笔记的第一个内容标签（没标签则用来源）聚合出来的。
         // 不搞「取全部标签」：实测 26% 的笔记有 2 个以上内容标签，
         // 挂到全部标签会让同一条笔记出现在多个分支，反而看不准。
-        h('p', { style: { ...P.muted, fontSize: 11.5 } }, T('invDirOnly', '结构口径：知识库 → 目录（每条笔记只归入它的第一个内容标签，唯一）→ 书 → 讲。')),
+        h('p', { style: { ...P.muted, fontSize: 11.5 } }, T('invDirOnly', '结构口径：知识库（平台·扁平）→ 系列（本地按第一个内容标签分组，唯一）→ 书（本地从标题提取）→ 讲（本地按文章聚合）。')),
+        // 预览放最上面：选中后立刻可见，不用先滚过整棵树
+        renderPreview(T, h, P, act.preview, act),
         h('div', { style: P.treeBox }, kbNodes),
         h('p', { style: P.dirLine },
           T('invStat', '共 {t} 条笔记，未归知识库 {u} 条，无来源 {s} 条。')
@@ -2640,7 +2670,6 @@ window.__ModuleLoader__.load({
                 T('selMove', '移动 / 生成计划 →')))
           : h('p', { style: P.muted },
               T('selHint', '勾选笔记（可多选）后，在下方选「移动到」哪个知识库，再生成计划。')),
-        renderPreview(T, h, P, act.preview, act),
         renderMerge(T, h, P, act),
         renderDelete(T, h, P, act))
     }
@@ -2651,6 +2680,114 @@ window.__ModuleLoader__.load({
      * 为何不直接调 note/detail：① 会耗读配额；② 本地镜像本来就是安全网，
      * 预览就该走本地，这样即使断网/凭据失效也能看。
      */
+    /**
+     * 极简 Markdown 渲染：只处理笔记里真实出现的东西——
+     * 标题、列表、引用、粗体/斜体、行内代码、链接、图片、分隔线。
+     *
+     * 为何不引第三方库：插件是 Cordis bundle，不装 npm 包（装了就得多一个依赖要跟着升级）；
+     * 而笔记正文 95% 是上面这几种语法，够用。不支持的语法就按原文显示，不报错。
+     */
+    function renderMarkdown(src, h, P) {
+      const lines = String(src || '').split('\n')
+      const out = []
+      let i = 0
+      let key = 0
+      const kid = () => 'md' + (key++)
+
+      // 行内：**粗体**、*斜体*、`代码`、[文字](url)
+      const inline = (text) => {
+        const nodes = []
+        let rest = String(text)
+        let guard = 0
+        while (rest.length && guard++ < 200) {
+          const m = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/.exec(rest)
+          if (!m) { nodes.push(rest); break }
+          if (m.index > 0) nodes.push(rest.slice(0, m.index))
+          const tok = m[0]
+          if (tok.startsWith('**')) {
+            nodes.push(h('strong', { key: kid() }, tok.slice(2, -2)))
+          } else if (tok.startsWith('`')) {
+            nodes.push(h('code', { key: kid(), style: { background: 'var(--dsw-alias-bg-layer-3)', padding: '0 3px', borderRadius: 3 } }, tok.slice(1, -1)))
+          } else if (tok.startsWith('[')) {
+            const lm = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(tok)
+            nodes.push(h('a', { key: kid(), href: lm[2], target: '_blank', rel: 'noreferrer' }, lm[1]))
+          } else {
+            nodes.push(h('em', { key: kid() }, tok.slice(1, -1)))
+          }
+          rest = rest.slice(m.index + tok.length)
+        }
+        return nodes
+      }
+
+      while (i < lines.length) {
+        const ln = lines[i]
+        const t = ln.trim()
+        if (!t) { i++; continue }
+        // 代码块
+        if (t.startsWith('```')) {
+          const buf = []
+          i++
+          while (i < lines.length && !lines[i].trim().startsWith('```')) { buf.push(lines[i]); i++ }
+          i++
+          out.push(h('pre', { key: kid(), style: P.logPre }, buf.join('\n')))
+          continue
+        }
+        // 标题
+        const hm = /^(#{1,6})\s+(.*)$/.exec(t)
+        if (hm) {
+          const lv = hm[1].length
+          out.push(h('h' + lv, { key: kid(), style: { margin: '10px 0 4px', fontSize: 15 - (lv - 1) } }, ...inline(hm[2])))
+          i++; continue
+        }
+        // 分隔线
+        if (/^(-{3,}|\*{3,})$/.test(t)) { out.push(h('hr', { key: kid(), style: { border: 'none', borderTop: '1px solid var(--dsw-alias-border-l2)', margin: '8px 0' } })); i++; continue }
+        // 图片（单独一行）
+        const im = /^!\[([^\]]*)\]\(([^)]+)\)$/.exec(t)
+        if (im) {
+          out.push(h('img', { key: kid(), src: im[2], alt: im[1], style: { maxWidth: '100%', borderRadius: 6, margin: '6px 0' } }))
+          i++; continue
+        }
+        // 无序列表（连续行合并）
+        if (/^[-*]\s+/.test(t)) {
+          const items = []
+          while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
+            items.push(h('li', { key: kid() }, inline(lines[i].trim().replace(/^[-*]\s+/, ''))))
+            i++
+          }
+          out.push(h('ul', { key: kid(), style: { margin: '4px 0', paddingLeft: 20 } }, ...items))
+          continue
+        }
+        // 有序列表
+        if (/^\d+[.、]\s+/.test(t)) {
+          const items = []
+          while (i < lines.length && /^\d+[.、]\s+/.test(lines[i].trim())) {
+            items.push(h('li', { key: kid() }, inline(lines[i].trim().replace(/^\d+[.、]\s+/, ''))))
+            i++
+          }
+          out.push(h('ol', { key: kid(), style: { margin: '4px 0', paddingLeft: 20 } }, ...items))
+          continue
+        }
+        // 引用
+        if (t.startsWith('>')) {
+          const buf = []
+          while (i < lines.length && lines[i].trim().startsWith('>')) {
+            buf.push(lines[i].trim().replace(/^>\s?/, '')); i++
+          }
+          out.push(h('blockquote', { key: kid(), style: { borderLeft: '3px solid var(--dsw-alias-border-l2)', paddingLeft: 10, margin: '6px 0', color: 'var(--dsw-alias-label-secondary)' } }, ...inline(buf.join(' '))))
+          continue
+        }
+        // 普通段落（合并相邻非空行）
+        const para = [ln]
+        i++
+        while (i < lines.length && lines[i].trim()
+          && !/^(#{1,6}\s|[-*]\s|\d+[.、]\s|>|```|!\[)/.test(lines[i].trim())) {
+          para.push(lines[i]); i++
+        }
+        out.push(h('p', { key: kid(), style: { margin: '6px 0', lineHeight: 1.7 } }, ...inline(para.join('\n'))))
+      }
+      return out
+    }
+
     function renderPreview(T, h, P, pv, act) {
       const p = pv || { phase: 'idle', note: null, error: '' }
       if (p.phase === 'idle') return null
@@ -2677,8 +2814,8 @@ window.__ModuleLoader__.load({
             ? h('div', { style: { ...P.chipWrap, marginTop: 6 } },
                 n.tags.map((t, i) => h('span', { key: 'pt' + i, style: P.chip }, String(t))))
             : null,
-          h('pre', { style: { ...P.logPre, marginTop: 10, maxHeight: 320 } },
-            String(n.body || '').slice(0, 12000)))
+          h('div', { style: { marginTop: 10, maxHeight: 360, overflow: 'auto' } },
+            renderMarkdown(String(n.body || '').slice(0, 12000), h, P)))
       } else if (p.many) {
         body = h('div', null,
           h('p', { style: P.muted },
