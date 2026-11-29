@@ -73,7 +73,7 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.13.1'
+const VER = '2.13.2'
 const VER_DATE = '2026-11-29'
 
 const zh = {
@@ -106,13 +106,7 @@ const zh = {
   dirLabel: '镜像目录：',
   applyGuard: '先干跑预览，确认后才发写请求。',
   invIntro: '知识库是官方的（平的，没有文件夹）；下面那层「目录」不是平台结构，是本地从笔记内容标签（或其来源）聚合出来的。所以这棵树 = 平台知识库 + 本地标签层。',
-  invTagLayer: '标签层：',
-  invTagFirst: '只取第一个',
-  invTagAll: '取全部',
-  invTagFirstHint: '默认。每条笔记只挂在它的第一个内容标签下，树小、不重复。',
-  invTagAllHint: '把每条笔记挂到它的所有内容标签下。约 26% 的笔记有 2 个以上标签，取全部才能找得到，但一条笔记会在多个分支重复出现。',
-  invTagAllOn: '当前：一条笔记挂在它所有内容标签下，因此会在多个分支重复出现。',
-  invTagFirstOn: '当前：一条笔记只挂在第一个内容标签下；想看全标签的笔记，切到「取全部」。',
+  invDirOnly: '结构口径：知识库 → 目录（每条笔记只归入它的第一个内容标签，唯一）→ 书 → 讲。',
   invStat: '共 {t} 条笔记，未归知识库 {u} 条，无来源 {s} 条。',
   // —— 顶层分三类（自建库 / 待归类 / 电子书书架）——
   secOwnKb: '我的知识库',
@@ -218,7 +212,6 @@ const zh = {
   selPrevHint: '读本地镜像正文，不联网',
   mgBrought: '已带入 ',
   mgBroughtUnit: ' 条笔记作为合并源',
-  dragHint: '拖到知识库上＝归类',
   pvTitle: '笔记预览（本地镜像）',
   pvLoading: '正在读本地镜像…',
   pvFail: '读取失败：',
@@ -336,7 +329,7 @@ const zh = {
   unitNotes: ' 条',
   selCount: '已选 {n} 讲',
   selClear: '清空',
-  selToPlan: '生成调整计划 →',
+  selMove: '移动 / 生成计划 →',
   selHint: '每一层都能勾：选知识库 = 整个库，选目录 = 整个系列，选讲 = 单篇。',
   selHintKb: '选中整个知识库',
   selHintCourse: '选中整个目录',
@@ -356,7 +349,7 @@ const zh = {
   targetKb: '知识库 ',
   moreRows: '…还有 {n} 个动作未展开',
   planFile: '计划文件：',
-  targetLabel: '归到：',
+  targetLabel: '移动到：',
   targetKbOpt: '知识库',
   targetTagOpt: '标签',
   topicIdPh: 'topic_id',
@@ -462,14 +455,23 @@ const zh = {
   quotaLabel: '配额',
   quotaNone: '官方未在响应头下发（只能靠 429 判断）',
   quotaNeedLive: '点「测试连接」后才有（doctor --live 会真发一次请求）',
-  copyUsage: '复制说明',
+  copyUsage: '复制给 AI',
   copied: '已复制 ✓',
   copiedManual: '浏览器不允许直接写剪贴板；已帮你选中下方文字，按 Ctrl+C 复制。',
   noStatus: '本地自检（doctor）还没回来——刷新页面重试。',
 
   // —— 怎么用 ——
-  usageTitle: '怎么用',
-  usageIntro: '认证通过后，在任意会话里直接对我说下面这些，我会调对应工具。',
+  usageTitle: '给 AI 的指令示例',
+  usageIntro: '下面这些话可以直接粘到对话里问 AI（AI 看不到你的界面，得靠这些指令）。点右侧按钮可整段复制。',
+  usageForAI: '复制后粘贴到对话，AI 就知道怎么操作这个插件；不复制也不影响你自己用面板。',
+  // —— 版本与接口 ——
+  verTitle: '版本与接口',
+  verApiLabel: 'API 文档',
+  verApiVal: 'doc.biji.com（上次核对 2026-11-29）',
+  verMcpLabel: '官方 MCP',
+  verMcpVal: '@getnote/mcp v1.13.0（2026-11-26 发布；本插件未使用，直连同一 OpenAPI）',
+  verCliLabel: '本插件 / CLI',
+  verCliVal: 'v{ver}（{date}）',
   // locale 的 t() 只返回字符串，不能给数组。用法逐条平铺。
   usage1: '「先跑一下 getnote_doctor」— 本地自检，确认目录与限速',
   usage2: '「用 getnote_download 把笔记全量下载下来」— 只拉全文字，默认不拉音视频',
@@ -545,13 +547,7 @@ const en = {
   dirLabel: 'Mirror dir: ',
   applyGuard: 'Dry-run first; nothing is sent until you confirm.',
   invIntro: 'Knowledge bases come from the platform (flat, no folders). The "series" level below is NOT a platform structure — it is derived locally from each note\'s content tags (or its source). So this tree = platform knowledge bases + a local tag layer.',
-  invTagLayer: 'Tag layer: ',
-  invTagFirst: 'first tag only',
-  invTagAll: 'all tags',
-  invTagFirstHint: 'Default. Each note appears only under its first content tag, keeping the tree small and duplicate-free.',
-  invTagAllHint: 'Shows each note under every one of its content tags. About 26% of notes carry 2+ tags, so this is the only way to find them — but a note then appears in several branches.',
-  invTagAllOn: 'Now: each note sits under all of its content tags, so it repeats across branches.',
-  invTagFirstOn: 'Now: each note sits only under its first content tag. Switch to “all tags” to surface the rest.',
+  invDirOnly: 'Structure: knowledge base → series (each note goes under its first content tag only — unique) → book → lecture.',
   invStat: '{t} notes total, {u} not in any knowledge base, {s} without a source.',
   // —— top level is split into three kinds ——
   secOwnKb: 'My knowledge bases',
@@ -648,7 +644,7 @@ const en = {
   navAI: 'AI with me',
   navOverview: 'library status',
   navLog: 'audit log',
-  // —— pick-from-selection / preview / drag ——
+  // —— pick-from-selection / preview / move ——
   selMerge: 'Merge',
   selMergeHint: 'Resolve the ticked levels into notes and load them into the merge box below',
   selDelete: 'Delete',
@@ -657,7 +653,6 @@ const en = {
   selPrevHint: 'Reads the local mirror; no network',
   mgBrought: 'Loaded ',
   mgBroughtUnit: ' notes as merge source',
-  dragHint: 'Drag onto a knowledge base to file it',
   pvTitle: 'Note preview (local mirror)',
   pvLoading: 'Reading the local mirror…',
   pvFail: 'Failed to read: ',
@@ -775,7 +770,7 @@ const en = {
   unitNotes: ' notes',
   selCount: '{n} lecture(s) selected',
   selClear: 'Clear',
-  selToPlan: 'Build change plan →',
+  selMove: 'Move / build plan →',
   selHint: 'Every level is selectable: a knowledge base = the whole KB, a series = the whole course, a lecture = one note.',
   selHintKb: 'Select the whole knowledge base',
   selHintCourse: 'Select the whole series',
@@ -898,13 +893,22 @@ const en = {
   quotaLabel: 'Quota',
   quotaNone: 'not sent by the API (only 429 reveals it)',
   quotaNeedLive: 'only after "Test connection" (doctor --live sends a real request)',
-  copyUsage: 'Copy instructions',
+  copyUsage: 'Copy for AI',
   copied: 'Copied ✓',
   copiedManual: 'The browser blocked clipboard access; the text below is selected — press Ctrl+C to copy.',
   noStatus: 'Local self-check (doctor) has not returned yet — refresh the page.',
 
-  usageTitle: 'How to use',
-  usageIntro: 'Once authenticated, just ask me in any session and I will call the matching tool.',
+  usageTitle: 'Example prompts for the AI',
+  usageIntro: 'Paste any of these into the chat to ask the AI (it cannot see your UI, so it needs these prompts). The button on the right copies the whole block.',
+  usageForAI: 'Paste it into the conversation and the AI knows how to drive this plugin. Not copying it does not affect using the panel yourself.',
+  // —— version & API ——
+  verTitle: 'Version & API',
+  verApiLabel: 'API docs',
+  verApiVal: 'doc.biji.com (last checked 2026-11-29)',
+  verMcpLabel: 'Official MCP',
+  verMcpVal: '@getnote/mcp v1.13.0 (released 2026-11-26; not used here — this plugin calls the same OpenAPI directly)',
+  verCliLabel: 'This plugin / CLI',
+  verCliVal: 'v{ver} ({date})',
   usage1: '"Run getnote_doctor" — local self-check of directories and rate limit',
   usage2: '"Use getnote_download to fetch all notes" — full text only, no audio/video',
   usage3: '"Take a getnote_backup snapshot" — required before any write',
@@ -1098,11 +1102,8 @@ window.__ModuleLoader__.load({
       const [openCourse, setOpenCourse] = React.useState(new Set())
       const [openBook, setOpenBook] = React.useState(new Set())
       const [sel, setSel] = React.useState(new Set())
-      // 拖拽状态：drag = 正在拖的层级路径；dropOn = 当前悬停的知识库名。
-      // 为何用拖拽而不是只靠勾选：勾选要「展开→找→勾」三步，拖拽是一步；
-      // 而且拖拽能看见「放到哪」，勾选看不见目标。两种都留，不是取代关系。
-      const [drag, setDrag] = React.useState(null)
-      const [dropOn, setDropOn] = React.useState(null)
+      // 不再提供拖拽（见 renderStructure 的说明）：移动统一走勾选栏的「移动」。
+
       // 电子书书架默认收起：111 个自动生成的架子把真知识库（11 个）埋了
       const [showShelf, setShowShelf] = React.useState(false)
       const [showUnknown, setShowUnknown] = React.useState(false)
@@ -1128,14 +1129,13 @@ window.__ModuleLoader__.load({
       }, [])
 
       // 层级清单：只在第一次进「分类调整」时拉（扫描 4000+ 文件，不便宜）
-      // allTags：标签层是只取第一个内容标签（默认），还是取全部。
-      // 实测 26% 的笔记有 2 个以上内容标签，只取第一个会把它们藏起来。
-      const [allTags, setAllTags] = React.useState(false)
-      const loadInv = React.useCallback(async (opts) => {
-        const wantAll = !!(opts && opts.allTags)
+      // 层级清单：只在第一次进「分类调整」时拉（扫描 4000+ 文件，不便宜）
+      // 目录层口径固定为「每条笔记只归第一个内容标签」（唯一），不再提供「取全部标签」：
+      // 实测 26% 的笔记有 2 个以上内容标签，挂全部会让同一条笔记出现在多个分支，反而看不准。
+      const loadInv = React.useCallback(async () => {
         setInv({ phase: 'loading' })
         try {
-          const qs = wantAll ? '?allTags=1&refresh=1' : '?refresh=1'
+          const qs = '?refresh=1'
           const r = await fetch('/plugins/getnote/inventory' + qs, { credentials: 'same-origin' })
           const d = await r.json()
           setInv(d && d.ok ? { phase: 'ready', data: d } : { phase: 'error', error: (d && d.error) || ('HTTP ' + r.status) })
@@ -1293,10 +1293,10 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         if (view === 'structure' && inv.phase === 'loading' && !inv.__tried) {
           setInv((x) => ({ ...x, __tried: true }))
-          loadInv({ allTags })
+          loadInv()
         }
         if (view === 'log' && log.phase === undefined) loadLog()
-      }, [view, allTags, loadInv])
+      }, [view, loadInv])
 
       // 勾选「讲」→ 生成计划（纯本地，不发写请求）
       // 勾选「讲」→ 交给 Host 解析成 note_id 并生成计划（只写计划文件，不执行）
@@ -1400,17 +1400,6 @@ window.__ModuleLoader__.load({
         }
         onPlan(target)
       }, [targetKind, topicId, tagName, newKbName, onPlan])
-      // 拖拽落点：把一个层级拖到另一个知识库上 → 直接生成计划（不写）。
-      //
-      // 为何走 onPlan 而不直接调 /apply：拖拽只是一个「意图」，
-      // 用户可能拖错。必须先在「确认执行」页看到「把 N 条归到 X」才能决定。
-      const onDropToKb = React.useCallback((path, kbName) => {
-        if (!path || !kbName) return
-        // 拖到自己所在的库里 = 无意义，直接忽略（否则会生成一堆「已在目标库」的空动作）
-        // 层级键用 \u0000 分段（\u001f 是 gn.py 的路径分隔，两者不同；写错就拦不住）。
-        if (path.split('\u0000')[0] === kbName) return
-        onPlan({ kind: 'kb', topicName: kbName, dropPaths: [path] })
-      }, [onPlan])
 
       // 撤销批次列表
       const [undoResult, setUndoResult] = React.useState(null)
@@ -1880,9 +1869,6 @@ window.__ModuleLoader__.load({
         aiPick, aiPickFromTree,
         // 从勾选直达：不用先跳去子区再手动选一次
         delPickFromSel, preview, loadPreview, previewFromSel,
-        // 标签层取法（默认只取第一个；切全部会重复）
-        allTags, setAllTags,
-        drag: [drag, setDrag], dropOn: [dropOn, setDropOn], onDropToKb,
         undo: undos, onUndo, undoResult, undoBusy, undoArmed, setUndoArmed,
         // 「分类调整」页的目标选择器直接读这几个键。
         // act 是 renderXxx 的唯一入参：新增 render 用到的键必须在这里同步，
@@ -2298,10 +2284,6 @@ window.__ModuleLoader__.load({
       const [openCourse, setOpenCourse] = act.openCourse
       const [openBook, setOpenBook] = act.openBook
       const sel = act.sel[0]
-      const drag = act.drag[0]
-      const dropOn = act.dropOn[0]
-      const setDrag = act.drag[1]
-      const setDropOn = act.dropOn[1]
       // 讲内笔记展开（懒加载）：默认全收起，不看不动。
       const lecOpen = act.lecOpen || new Set()
       const lecNotes = act.lecNotes || {}
@@ -2360,7 +2342,7 @@ window.__ModuleLoader__.load({
       })
 
       // 把一组知识库节点渲染成树（三类主体逻辑一样，只是颜色/前缀不同）
-      const renderKbGroup = (list, opts) => list.map((kb) => {
+      const renderKbGroup = (list, opts = {}) => list.map((kb) => {
         const kbOpen = openKb.has(kb.name)
         // 每一层都要能选：勾「知识库」= 整个库一次性归到别处。
         // 之前只有最底的「讲」能勾，4321 条笔记等于要勾几百次——这不是「整理笔记」，
@@ -2369,30 +2351,9 @@ window.__ModuleLoader__.load({
         const kbPath = kb.name
         const kbPicked = sel.has(kbPath)
         // 拖拽放置目标：只有「真自建库」能作为目标。
-        // 为何排除电子书书架：书架是平台按书自动建的，往里拖笔记会造出双重归属，
-        // 而且用户无法删除书架，放错了很难收拾。
-        const canDrop = opts.canDrop === true
-        const isDropOver = dropOn === kb.name && canDrop
         const kbHdr = h('div', {
           key: 'kb-' + (opts.tag || '') + kb.name,
-          style: { ...rowStyle(0, kbPicked || isDropOver),
-            ...(isDropOver ? { outline: '2px dashed var(--dsw-alias-brand-primary)',
-              borderRadius: 6 } : null) },
-          onDragOver: canDrop ? ((e) => {
-            if (!drag) return
-            e.preventDefault()   // 不 preventDefault 浏览器不认这里是合法落点
-            if (dropOn !== kb.name) setDropOn(kb.name)
-          }) : undefined,
-          onDragLeave: canDrop ? (() => {
-            if (dropOn === kb.name) setDropOn(null)
-          }) : undefined,
-          onDrop: canDrop ? ((e) => {
-            e.preventDefault()
-            const path = drag || e.dataTransfer.getData('text/plain')
-            setDropOn(null)
-            setDrag(null)
-            if (path) act.onDropToKb(path, kb.name)
-          }) : undefined,
+          style: rowStyle(0, kbPicked),
         },
           h('span', {
             style: P.treeCheck,
@@ -2418,18 +2379,11 @@ window.__ModuleLoader__.load({
           const ck = kb.name + '\u0000' + co.name
           const coOpen = openCourse.has(ck)
           const coPicked = sel.has(ck)
-          // 目录行可拖：拖着整个系列去另一个库，是最高频的批量操作。
-          // 拖拽时勾选框仍可用；两者不冲突（拖拽改的是「放到哪」，勾选改的是「选中哪」）。
+          // 不再提供拖拽：实测「选中后拖动」在树里不可靠（嵌套层 + 勾选框抢事件），
+          // 改为在下方勾选栏里显式选目标库（见 selBar 的「移动」）。
           const coHdr = h('div', {
             key: 'co-' + ck,
-            draggable: true,
-            onDragStart: (e) => {
-              setDrag(ck)
-              try { e.dataTransfer.setData('text/plain', ck) } catch { /* 有些浏览器限制 */ }
-              e.dataTransfer.effectAllowed = 'move'
-            },
-            onDragEnd: () => { setDrag(null); setDropOn(null) },
-            style: { ...rowStyle(1, coPicked), cursor: 'grab' },
+            style: { ...rowStyle(1, coPicked), cursor: 'pointer' },
           },
             h('span', {
               style: P.treeCheck,
@@ -2457,14 +2411,7 @@ window.__ModuleLoader__.load({
             const bkPicked2 = sel.has(bKey)
             const bkHdr = h('div', {
               key: 'bk-' + bKey,
-              draggable: !isFlat,
-              onDragStart: isFlat ? undefined : ((e) => {
-                setDrag(bKey)
-                try { e.dataTransfer.setData('text/plain', bKey) } catch { /* 降级：靠 drag 状态 */ }
-                e.dataTransfer.effectAllowed = 'move'
-              }),
-              onDragEnd: isFlat ? undefined : (() => { setDrag(null); setDropOn(null) }),
-              style: { ...rowStyle(2, bkPicked2), cursor: isFlat ? 'default' : 'grab' },
+              style: { ...rowStyle(2, bkPicked2), cursor: 'pointer' },
             },
               h('span', {
                 style: P.treeCheck,
@@ -2532,22 +2479,14 @@ window.__ModuleLoader__.load({
               // 传给 lecture-notes 的查询：扁形书（无书名）用空书名
               const query = { kb: kb.name, course: co.name,
                 book: isFlat ? '' : (bk.name || ''), lecture: lc.name }
-              // 讲行也可拖：拖到另一个知识库 = 把这一讲的笔记归过去。
-              // 与「勾选」不冲突：拖拽改变「放到哪」，勾选改变「选中哪」。
+              // 不再拖拽：改为在下方勾选栏里显式选目标库（「移动」）。
               const row = h('div', {
                 key: 'lc-' + lk,
-                draggable: true,
-                onDragStart: (e) => {
-                  setDrag(lk)
-                  try { e.dataTransfer.setData('text/plain', lk) } catch { /* 降级：靠 drag 状态 */ }
-                  e.dataTransfer.effectAllowed = 'move'
-                },
-                onDragEnd: () => { setDrag(null); setDropOn(null) },
-                style: { ...rowStyle(isFlat ? 2 : 3, picked), cursor: 'grab' },
+                style: { ...rowStyle(isFlat ? 2 : 3, picked), cursor: 'pointer' },
                 onClick: () => pick(lk),
                 title: lc.name,
               },
-                h('span', { style: P.treeDrag, title: T('dragHint', '拖到知识库上＝归类') }, '⠿'),
+
                 h('span', { style: P.treeCheck }, picked ? '☑' : '☐'),
                 h('span', { style: P.treeName }, lc.name || '(无标题)'),
                 h('span', {
@@ -2578,7 +2517,7 @@ window.__ModuleLoader__.load({
         sectionLabel(T('secOwnKb', '我的知识库'),
           T('secOwnKbHint', '{n} 个').replace('{n}', ownKb.length)),
         ownKb.length
-          ? renderKbGroup(ownKb, { canDrop: true })
+          ? renderKbGroup(ownKb)
           : [h('p', { key: 'noown', style: { ...P.muted, paddingLeft: 26 } },
               T('secOwnKbEmpty', '还没有自建知识库。'))],
 
@@ -2627,23 +2566,11 @@ window.__ModuleLoader__.load({
       return h('div', null,
         h('p', { style: { ...P.muted, marginBottom: 10 } },
           T('invIntro', '层级分三类，语义不同：我的知识库（我自己建的）、待归类（还没归库的笔记）、电子书书架（得到买书自动生成，不是我的分类）。\n官方 API 里知识库是平的，目录/书/讲 只存在于本地重建。')),
-        // 标签层取法：直接说明「目录不是平台结构」，并给一个切回全标签的开关。
-        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 } },
-          h('span', { style: { ...P.muted, fontSize: 11.5 } }, T('invTagLayer', '标签层：')),
-          h('button', {
-            style: { ...P.btn, ...(act.allTags ? {} : P.primary) },
-            title: T('invTagFirstHint', '默认。每条笔记只挂在它的第一个内容标签下。'),
-            onClick: () => act.setAllTags(false),
-          }, T('invTagFirst', '只取第一个')),
-          h('button', {
-            style: { ...P.btn, ...(act.allTags ? P.primary : {}) },
-            title: T('invTagAllHint', '挂到所有内容标签下，笔记会在多个分支重复出现。'),
-            onClick: () => act.setAllTags(true),
-          }, T('invTagAll', '取全部')),
-          h('span', { style: { ...P.muted, fontSize: 11 } },
-            act.allTags
-              ? T('invTagAllOn', '当前：一条笔记挂在它所有内容标签下，因此会在多个分支重复出现。')
-              : T('invTagFirstOn', '当前：一条笔记只挂在第一个内容标签下；想看全标签的笔记，切到「取全部」。'))),
+        // 目录层是唯一的结构口径：平台知识库是平的（没有文件夹），
+        // 下面这层「目录」是本地从笔记的第一个内容标签（没标签则用来源）聚合出来的。
+        // 不搞「取全部标签」：实测 26% 的笔记有 2 个以上内容标签，
+        // 挂到全部标签会让同一条笔记出现在多个分支，反而看不准。
+        h('p', { style: { ...P.muted, fontSize: 11.5 } }, T('invDirOnly', '结构口径：知识库 → 目录（每条笔记只归入它的第一个内容标签，唯一）→ 书 → 讲。')),
         h('div', { style: P.treeBox }, kbNodes),
         h('p', { style: P.dirLine },
           T('invStat', '共 {t} 条笔记，未归知识库 {u} 条，无来源 {s} 条。')
@@ -2672,8 +2599,8 @@ window.__ModuleLoader__.load({
                 onClick: () => act.previewFromSel(),
               }, T('selPreview', '预览')),
 
-              // 目标选择器：归到哪个知识库 / 加哪个标签
-              h('span', { style: { marginLeft: 'auto', fontSize: 11.5 } }, T('targetLabel', '归到：')),
+              // 移动目标选择器：勾选后可一次性移到某个知识库（也可只加标签）。
+              h('span', { style: { marginLeft: 'auto', fontSize: 11.5 } }, T('targetLabel', '移动到：')),
               h('select', {
                 style: P.input,
                 value: act.targetKind,
@@ -2690,7 +2617,7 @@ window.__ModuleLoader__.load({
                     value: act.topicId,
                     onChange: (e) => act.setTopicId(e.target.value),
                   },
-                    h('option', { value: '' }, T('kbPickPh', '选择知识库…')),
+                    h('option', { value: '' }, T('kbPickPh', '选择目标知识库…')),
                     ownKb.map((k) => h('option', { key: k.id || k.name, value: k.id || ('name:' + k.name) },
                       `${k.name}（${k.count}）`)),
                     h('option', { value: '__new__' },
@@ -2711,8 +2638,9 @@ window.__ModuleLoader__.load({
                   })
                 : null,
               h('button', { style: { ...P.btn, ...P.primary }, onClick: act.onPlanMenu },
-                T('selToPlan', '生成计划 →')))
-          : h('p', { style: P.muted }, T('selHint', '点开层级、勾选「讲」，就能把它整批归到别的知识库或加标签。')),
+                T('selMove', '移动 / 生成计划 →')))
+          : h('p', { style: P.muted },
+              T('selHint', '勾选笔记（可多选）后，在下方选「移动到」哪个知识库，再生成计划。')),
         renderPreview(T, h, P, act.preview, act),
         renderMerge(T, h, P, act),
         renderDelete(T, h, P, act))
@@ -3673,8 +3601,6 @@ window.__ModuleLoader__.load({
           flex: '0 0 auto', fontSize: 11, color: txt2,
           fontVariantNumeric: 'tabular-nums',
         },
-        // 拖拽手柄：让用户看到「这行能拖」——之前只有 cursor:grab，几乎没人发现。
-        treeDrag: { flex: '0 0 12px', fontSize: 11, color: txt2, opacity: 0.55, cursor: 'grab' },
         selBar: {
           display: 'flex', alignItems: 'center', gap: 8,
           marginTop: 10, padding: '8px 10px', borderRadius: 8,
@@ -4117,6 +4043,19 @@ window.__ModuleLoader__.load({
           h('span', { style: S.dirK }, t('dirWhen')),
           h('span', { style: S.dirV }, t('dirWhenVal'))))
 
+      // 版本与接口：把「后台连的是什么、什么时候核过」写在面板里，不用去翻 README。
+      const versionBlock = h('div', { style: S.group },
+        h('h3', { style: S.groupTitle }, t('verTitle')),
+        h('div', { style: S.card },
+          h('div', { style: S.kv },
+            h('span', { style: S.k }, t('verApiLabel')),
+            h('span', { style: S.v }, t('verApiVal')),
+            h('span', { style: S.k }, t('verMcpLabel')),
+            h('span', { style: S.v }, t('verMcpVal')),
+            h('span', { style: S.k }, t('verCliLabel')),
+            h('span', { style: S.v },
+              t('verCliVal').replace('{ver}', VER).replace('{date}', VER_DATE)))))
+
       const usageBlock = h('div', { style: S.group },
         h('div', { style: { display: 'flex', alignItems: 'center', gap: 10 } },
           h('h3', { style: { ...S.groupTitle, flex: 1 } }, t('usageTitle')),
@@ -4127,7 +4066,8 @@ window.__ModuleLoader__.load({
           h('p', { style: S.hint }, t('usageIntro')),
           h('ul', { style: S.ul },
             ...[1, 2, 3, 4, 5, 6].map((n) => h('li', { key: n }, t(`usage${n}`)))),
-          h('p', { style: S.note }, t('usageSafety'))))
+          h('p', { style: S.note }, t('usageSafety')),
+          h('p', { style: S.hint }, t('usageForAI'))))
 
       // —— 重点速览（放最上面）——
       // 设置页原来一上来就是一堆字段，没人知道哪些是必须的。
@@ -4197,7 +4137,9 @@ window.__ModuleLoader__.load({
         statusBlock,
         // 3.5) 本地镜像现状（降级入口：侧边栏工作台没能显示时，这里也能看到数字）
         h(MirrorSummary, { t }),
-        // 4) 怎么用
+        // 4) 版本与接口（后台连的是什么、什么时候核过）
+        versionBlock,
+        // 5) 给 AI 的指令示例
         usageBlock,
         h('p', { style: S.note }, t('restartHint')),
         h('p', { style: S.note }, t('guideHint')))

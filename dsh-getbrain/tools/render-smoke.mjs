@@ -224,9 +224,13 @@ run('structure + 预览多条')
 seed(); state[SLOT.preview] = { phase: 'error', error: 'x' }; run('structure + 预览失败')
 seed(); state[SLOT.preview] = { phase: 'loading' }; run('structure + 预览加载中')
 
-// 8) 标签层：只取第一个 / 取全部
-seed(); state[SLOT.allTags] = true; run('structure + 标签层取全部')
-seed(); state[SLOT.allTags] = false; run('structure + 标签层只取第一个')
+// 8) 目录口径说明已渲染（不再有标签层开关）
+seed(); run('structure + 目录口径说明')
+// 9) 移动目标选择器出现（勾选后）
+seed(); state[SLOT.sel] = new Set(['我的库\u0000课程A\u0000书1\u0000讲1'])
+state[SLOT.openKb] = new Set(['我的库']); state[SLOT.openCourse] = new Set(['我的库\u0000课程A'])
+state[SLOT.openBook] = new Set(['我的库\u0000课程A\u0000书1'])
+run('structure + 移动目标选择器')
 
 console.log(`\n${pass} 项通过，${fail} 项失败`)
 process.exit(fail ? 1 : 0)
