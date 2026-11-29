@@ -2938,7 +2938,8 @@ def cmd_inventory(args):
         if not kbs:
             untopiced += 1
             kbs = ["(未归知识库)"]
-        if course == "(无来源)":
+        # 无来源判断看「第一个内容标签」（列表层可能多个，但语义只看默认那个）。
+        if _course_of(h) == "(无来源)":
             no_source += 1
         # book 为 None 表示「没有书名」：这类笔记直接挂在目录下，
         # 不再经过一层「非书本／单篇」伪节点。用空串作内部 key，

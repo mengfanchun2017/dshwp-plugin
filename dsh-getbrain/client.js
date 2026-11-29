@@ -101,7 +101,14 @@ const zh = {
   typesTitle: '笔记类型分布',
   dirLabel: '镜像目录：',
   applyGuard: '先干跑预览，确认后才发写请求。',
-  invIntro: '这棵树是从本地镜像重建的真实结构：知识库 → 目录（专栏/课程）→ 书 → 讲 → 划线。官方 API 里知识库是平的、没有文件夹，所以层级只存在于这里。',
+  invIntro: '知识库是官方的（平的，没有文件夹）；下面那层「目录」不是平台结构，是本地从笔记内容标签（或其来源）聚合出来的。所以这棵树 = 平台知识库 + 本地标签层。',
+  invTagLayer: '标签层：',
+  invTagFirst: '只取第一个',
+  invTagAll: '取全部',
+  invTagFirstHint: '默认。每条笔记只挂在它的第一个内容标签下，树小、不重复。',
+  invTagAllHint: '把每条笔记挂到它的所有内容标签下。约 26% 的笔记有 2 个以上标签，取全部才能找得到，但一条笔记会在多个分支重复出现。',
+  invTagAllOn: '当前：一条笔记挂在它所有内容标签下，因此会在多个分支重复出现。',
+  invTagFirstOn: '当前：一条笔记只挂在第一个内容标签下；想看全标签的笔记，切到「取全部」。',
   invStat: '共 {t} 条笔记，未归知识库 {u} 条，无来源 {s} 条。',
   // —— 顶层分三类（自建库 / 待归类 / 电子书书架）——
   secOwnKb: '我的知识库',
@@ -138,8 +145,7 @@ const zh = {
   autoStatKeepHint: '零碎目录，保留原样',
   autoStatActions: '动作数',
   autoStatActionsHint: '干跑后再真写',
-  autoSkipOne: 'The remaining tiny folders (1.7 notes on average) are left alone — no new knowledge bases for them.',
-  autoSkipWhy: 'These folders are too small (1.7 notes on average); a knowledge base each would only produce empty shells. Run the dry-run for the full list.',
+  autoGroupsTitle: '会建成这些知识库',
   autoSkipTitle: '不动的（保持原样）',
   autoSkipOne: '其余零碎目录（平均 1.7 条）保持原样，不建库。',
   autoSkipWhy: '这些目录太小（平均 1.7 条），单独建库只会得到一堆空库。想看完整清单点下面的干跑。',
@@ -360,6 +366,17 @@ const zh = {
   logTitle: '执行日志',
   title: 'Mgetbrain · 得到大脑笔记整理',
   intro: '通过官方 OpenAPI 整理得到大脑（原 Get笔记）。这里填写账号凭据与统一数据目录，保存即生效、无需重启。',
+  // —— 重点速览（设置页最上面三句）——
+  kpTitle: '重点：三件事就够了',
+  kp1Head: '要什么：',
+  kp1Body: '一个「API Key」+ 一个「Client ID」，在 biji.com/openapi 创建应用后拿到。只填这两个就能用，其余都有默认值。',
+  kp2Head: '去哪用：',
+  kp2Body: '左侧边栏「Mgetbrain」工作台：归整笔记、批量归类、执行与回退都在那里。这个设置页只管接入与开关。',
+  kp3Head: '注意：',
+  kp3Body: '所有写操作都要你手动确认（先干跑再真写），每次真写前会自动存一份本地快照，可回退。',
+  kpGoCred: '去填凭据',
+  kpGoTest: '测试连接',
+  kpGoUsage: '看怎么用',
   groupCredentials: '账号凭据',
   groupData: '下载与目录',
   groupAdvanced: '高级',
@@ -516,7 +533,14 @@ const en = {
   typesTitle: 'Note types',
   dirLabel: 'Mirror dir: ',
   applyGuard: 'Dry-run first; nothing is sent until you confirm.',
-  invIntro: 'This tree is rebuilt from the local mirror: knowledge base → series (course/column) → book → lecture → highlight. The official API has flat topics with no folders, so the hierarchy exists only here.',
+  invIntro: 'Knowledge bases come from the platform (flat, no folders). The "series" level below is NOT a platform structure — it is derived locally from each note\'s content tags (or its source). So this tree = platform knowledge bases + a local tag layer.',
+  invTagLayer: 'Tag layer: ',
+  invTagFirst: 'first tag only',
+  invTagAll: 'all tags',
+  invTagFirstHint: 'Default. Each note appears only under its first content tag, keeping the tree small and duplicate-free.',
+  invTagAllHint: 'Shows each note under every one of its content tags. About 26% of notes carry 2+ tags, so this is the only way to find them — but a note then appears in several branches.',
+  invTagAllOn: 'Now: each note sits under all of its content tags, so it repeats across branches.',
+  invTagFirstOn: 'Now: each note sits only under its first content tag. Switch to “all tags” to surface the rest.',
   invStat: '{t} notes total, {u} not in any knowledge base, {s} without a source.',
   // —— top level is split into three kinds ——
   secOwnKb: 'My knowledge bases',
@@ -555,6 +579,7 @@ const en = {
   autoStatActionsHint: 'dry-run before writing',
   autoGroupsTitle: 'These knowledge bases will be created',
   autoSkipTitle: 'Left as is',
+  autoSkipOne: 'The remaining tiny folders (1.7 notes on average) are left alone — no new knowledge bases for them.',
   autoSkipWhy: 'These series are too small (1.7 notes on average); creating a KB for each yields a pile of empty shells. Hit dry-run below for the full list.',
   autoNextTitle: 'Next step',
   autoNext: 'Dry-run first: no requests sent, it just prints each 20-note batch. Once that looks right, go to "Apply" and write for real.',
@@ -773,6 +798,17 @@ const en = {
   logTitle: 'Activity log',
   title: 'Mgetbrain · Notes Organizer',
   intro: 'Organize 得到大脑/Get笔记 via official OpenAPI. Set credentials and the unified data directory here — saving applies immediately, no restart needed.',
+  // —— key points (top of the settings page) ——
+  kpTitle: 'In short: three things',
+  kp1Head: 'What you need:',
+  kp1Body: 'An API Key plus a Client ID, both from creating an app at biji.com/openapi. Those two are enough — everything else has a default.',
+  kp2Head: 'Where to work:',
+  kp2Body: 'The Mgetbrain workbench in the left sidebar: filing, batch classification, apply and undo all live there. This page only covers the connection and switches.',
+  kp3Head: 'Heads up:',
+  kp3Body: 'Every write needs your explicit confirmation (dry-run first), and a local snapshot is taken before each real write so you can roll back.',
+  kpGoCred: 'Fill in credentials',
+  kpGoTest: 'Test connection',
+  kpGoUsage: 'How to use',
   groupCredentials: 'Credentials',
   groupData: 'Download & directories',
   groupAdvanced: 'Advanced',
@@ -965,6 +1001,14 @@ function styles() {
       marginTop: 8, padding: '10px 12px', borderRadius: 6,
       border: `1px solid ${border}`, background: bg,
     },
+    // 重点速览框（设置页最顶部）
+    keyBox: {
+      marginTop: 4, marginBottom: 14, padding: '12px 14px', borderRadius: 8,
+      border: `1px solid ${border}`, background: bg,
+    },
+    keyHead: { fontSize: 13, fontWeight: 700, color: c, margin: '0 0 8px' },
+    keyList: { margin: 0, paddingLeft: 18 },
+    keyItem: { fontSize: 12.5, color: c, lineHeight: 1.7, marginBottom: 4 },
     dirHead: { fontSize: 12, fontWeight: 600, color: c, margin: '0 0 6px' },
     dirLine: { display: 'flex', gap: 8, fontSize: 12, margin: '3px 0', alignItems: 'baseline' },
     dirK: { color: c3, flexShrink: 0, minWidth: 68 },
@@ -1231,10 +1275,10 @@ window.__ModuleLoader__.load({
       React.useEffect(() => {
         if (view === 'structure' && inv.phase === 'loading' && !inv.__tried) {
           setInv((x) => ({ ...x, __tried: true }))
-          loadInv()
+          loadInv({ allTags })
         }
         if (view === 'log' && log.phase === undefined) loadLog()
-      }, [view])
+      }, [view, allTags, loadInv])
 
       // 勾选「讲」→ 生成计划（纯本地，不发写请求）
       // 勾选「讲」→ 交给 Host 解析成 note_id 并生成计划（只写计划文件，不执行）
@@ -1818,6 +1862,8 @@ window.__ModuleLoader__.load({
         aiPick, aiPickFromTree,
         // 从勾选直达：不用先跳去子区再手动选一次
         delPickFromSel, preview, loadPreview, previewFromSel,
+        // 标签层取法（默认只取第一个；切全部会重复）
+        allTags, setAllTags,
         drag: [drag, setDrag], dropOn: [dropOn, setDropOn], onDropToKb,
         undo: undos, onUndo, undoResult, undoBusy, undoArmed, setUndoArmed,
         // 「分类调整」页的目标选择器直接读这几个键。
@@ -2563,6 +2609,23 @@ window.__ModuleLoader__.load({
       return h('div', null,
         h('p', { style: { ...P.muted, marginBottom: 10 } },
           T('invIntro', '层级分三类，语义不同：我的知识库（我自己建的）、待归类（还没归库的笔记）、电子书书架（得到买书自动生成，不是我的分类）。\n官方 API 里知识库是平的，目录/书/讲 只存在于本地重建。')),
+        // 标签层取法：直接说明「目录不是平台结构」，并给一个切回全标签的开关。
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 10 } },
+          h('span', { style: { ...P.muted, fontSize: 11.5 } }, T('invTagLayer', '标签层：')),
+          h('button', {
+            style: { ...P.btn, ...(act.allTags ? {} : P.primary) },
+            title: T('invTagFirstHint', '默认。每条笔记只挂在它的第一个内容标签下。'),
+            onClick: () => act.setAllTags(false),
+          }, T('invTagFirst', '只取第一个')),
+          h('button', {
+            style: { ...P.btn, ...(act.allTags ? P.primary : {}) },
+            title: T('invTagAllHint', '挂到所有内容标签下，笔记会在多个分支重复出现。'),
+            onClick: () => act.setAllTags(true),
+          }, T('invTagAll', '取全部')),
+          h('span', { style: { ...P.muted, fontSize: 11 } },
+            act.allTags
+              ? T('invTagAllOn', '当前：一条笔记挂在它所有内容标签下，因此会在多个分支重复出现。')
+              : T('invTagFirstOn', '当前：一条笔记只挂在第一个内容标签下；想看全标签的笔记，切到「取全部」。'))),
         h('div', { style: P.treeBox }, kbNodes),
         h('p', { style: P.dirLine },
           T('invStat', '共 {t} 条笔记，未归知识库 {u} 条，无来源 {s} 条。')
@@ -3385,7 +3448,7 @@ window.__ModuleLoader__.load({
             h('button', {
               style: { ...P.btn, ...P.primary },
               onClick: () => ctl.goApply(),
-            }, T('autoGoApply', '去「确认执行」干跑 →'))))
+            }, T('autoGoApply', '去「确认执行」干跑 →')))))
     }
 
     /** 「执行日志」页。 */
@@ -3894,7 +3957,7 @@ window.__ModuleLoader__.load({
             ? h('p', { style: S.hint }, `${t('originLabel')}: ${state.source || 'file'}`)
             : null)
 
-      const credBlock = h('div', { style: S.group },
+      const credBlock = h('div', { style: S.group, id: 'gn-cred' },
         h('h3', { style: S.groupTitle }, t('credTitle')),
         h('p', { style: S.hint }, t('credExplain')),
         credField('apiKey', 'apiKeyHint2', keyDraft, setKeyDraft, credState.apiKey),
@@ -4037,9 +4100,43 @@ window.__ModuleLoader__.load({
             ...[1, 2, 3, 4, 5, 6].map((n) => h('li', { key: n }, t(`usage${n}`)))),
           h('p', { style: S.note }, t('usageSafety'))))
 
+      // —— 重点速览（放最上面）——
+      // 设置页原来一上来就是一堆字段，没人知道哪些是必须的。
+      // 这里就三句：①能不能用②去哪用③要注意什么，每条后面带一个跳转锚。
+      const keyPoints = h('div', { style: S.keyBox },
+        h('p', { style: S.keyHead }, t('kpTitle')),
+        h('ul', { style: S.keyList },
+          h('li', { style: S.keyItem },
+            h('b', null, t('kp1Head')), ' ', t('kp1Body')),
+          h('li', { style: S.keyItem },
+            h('b', null, t('kp2Head')), ' ', t('kp2Body')),
+          h('li', { style: S.keyItem },
+            h('b', null, t('kp3Head')), ' ', t('kp3Body'))),
+        h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 } },
+          h('button', {
+            style: { ...S.btn, ...S.primary },
+            onClick: () => {
+              const el = document.getElementById('gn-cred')
+              if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' })
+            },
+          }, t('kpGoCred')),
+          h('button', {
+            style: S.btn,
+            onClick: () => { if (onTest) onTest() },
+            disabled: testing,
+          }, testing ? t('testing') : t('kpGoTest')),
+          h('button', {
+            style: S.btn,
+            onClick: () => {
+              const el = document.getElementById('gn-usage')
+              if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' })
+            },
+          }, t('kpGoUsage'))))
+
       return h('div', { style: S.section },
         h('h2', { style: S.h2 }, t('title')),
         h('p', { style: S.p }, t('intro')),
+        keyPoints,
         !ready ? h('p', { style: S.status },
           snap.status === 'loading' ? t('loading') : t('unavailable')) : null,
         ready && !snap.writable ? h('p', { style: S.status }, t('readonly')) : null,
