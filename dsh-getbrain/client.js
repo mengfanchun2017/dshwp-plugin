@@ -73,7 +73,7 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.13.4'
+const VER = '2.13.5'
 const VER_DATE = '2026-11-29'
 
 const zh = {
@@ -208,13 +208,15 @@ const zh = {
   selMergeHint: '把勾选解析成笔记，带进下面的合并区',
   selDelete: '删除',
   selDelHint: '只处理一条；多条时请只勾一个「讲」',
-  selPreview: '预览',
-  selPrevHint: '读本地镜像正文，不联网',
+  selPreview: '预览勾选',
+  selPrevHint: '把勾选的层级解析成笔记预览（也可直接点左侧行）',
   mgBrought: '已带入 ',
   mgBroughtUnit: ' 条笔记作为合并源',
   pvClear: '清掉预览',
   pvTitle: '笔记预览（本地镜像）',
+  pvHint: '点左侧任意一行（系列 / 书 / 讲）就在这里看它的第一条笔记。勾选是另一回事：勾左侧框=选中，用于合并与移动。',
   pvEmpty: '没有可预览的笔记。',
+  rowPrevHint: '点击预览第一条笔记；勾左侧框=选中',
   pvLoading: '正在读本地镜像…',
   pvFail: '读取失败：',
   pvOpen: '打开原文',
@@ -649,13 +651,15 @@ const en = {
   selMergeHint: 'Resolve the ticked levels into notes and load them into the merge box below',
   selDelete: 'Delete',
   selDelHint: 'Handles one note only; tick a single lecture if you have many',
-  selPreview: 'Preview',
-  selPrevHint: 'Reads the local mirror; no network',
+  selPreview: 'Preview ticks',
+  selPrevHint: 'Resolve the ticked levels into notes and preview them (or just click a row on the left)',
   mgBrought: 'Loaded ',
   mgBroughtUnit: ' notes as merge source',
   pvTitle: 'Note preview (local mirror)',
   pvClear: 'Clear preview',
+  pvHint: 'Click any row on the left (series / book / lecture) to see its first note here. Ticking is a separate thing: tick the box on the left to select, for merging and moving.',
   pvEmpty: 'No notes to preview.',
+  rowPrevHint: 'Click to preview the first note; tick the box to select',
   pvLoading: 'Reading the local mirror…',
   pvFail: 'Failed to read: ',
   pvOpen: 'Open original',
@@ -1589,7 +1593,7 @@ window.__ModuleLoader__.load({
       // 勾选后直接预览这一层下的笔记（不用先点「预览」）。
       const previewKey = React.useCallback(async (key) => {
         if (!key) return
-        setPreview((p) => ({ phase: 'loading', notes: p.notes || [], error: '' }))
+        setPreview({ phase: 'loading', notes: [], error: '' })
         try {
           const r = await fetch('/plugins/getnote/resolve', {
             method: 'POST', headers: { 'content-type': 'application/json' },
@@ -1601,11 +1605,8 @@ window.__ModuleLoader__.load({
             setPreview({ phase: 'error', notes: [], error: '这一层下没有笔记' })
             return
           }
-          const want = ids.slice(0, 20)
-          let arr = []
-          for (const id of want) {
-            arr = await loadPreviewInto(String(id), arr)
-          }
+          // 点哪个看哪个：只取这一层的第一条。
+          const arr = await loadPreviewInto(String(ids[0]), [])
           setPreview(arr.length
             ? { phase: 'ready', notes: arr, error: '' }
             : { phase: 'error', notes: [], error: '这一层下都没读到笔记' })
@@ -1614,32 +1615,6 @@ window.__ModuleLoader__.load({
         }
       }, [loadPreviewInto])
 
-      // 一次多个层级（勾选即预览）：把所有勾选的层级一起 resolve，
-      // 逐条读本地镜像后合并到现有列表（已加载的不重复请求）。
-      const previewKeys = React.useCallback(async (keys) => {
-        if (!keys || !keys.length) return
-        setPreview((p) => ({ phase: 'loading', notes: p.notes || [], error: '' }))
-        try {
-          const r = await fetch('/plugins/getnote/resolve', {
-            method: 'POST', headers: { 'content-type': 'application/json' },
-            credentials: 'same-origin', body: JSON.stringify({ paths: keys }),
-          })
-          const d = await r.json()
-          const ids = (d && d.noteIds) || []
-          const prev = preview.notes || []
-          const want = ids.slice(0, 20)
-          let arr = prev
-          for (const id of want) {
-            arr = await loadPreviewInto(String(id), arr)
-          }
-          setPreview(arr.length
-            ? { phase: 'ready', notes: arr,
-                error: ids.length > want.length ? ('只预览前 20 条（共 ' + ids.length + ' 条）') : '' }
-            : { phase: 'error', notes: [], error: '这些层级下都没读到笔记' })
-        } catch (e) {
-          setPreview({ phase: 'error', notes: [], error: String((e && e.message) || e) })
-        }
-      }, [loadPreviewInto, preview.notes])
 
       // ── 合并区状态 ──────────────────────────────────────
       // 与删除分开：合并**不删任何东西**，只新建一条。风险点不同（新 note_id 会断旧引用），
@@ -1948,7 +1923,7 @@ window.__ModuleLoader__.load({
         lecOpen, lecNotes, toggleLec, copyText, copiedKey,
         aiPick, aiPickFromTree,
         // 从勾选直达：不用先跳去子区再手动选一次
-        delPickFromSel, preview, loadPreview, previewFromSel, previewKey, previewKeys, clearPreview,
+        delPickFromSel, preview, loadPreview, previewFromSel, previewKey, clearPreview,
         undo: undos, onUndo, undoResult, undoBusy, undoArmed, setUndoArmed,
         // 「分类调整」页的目标选择器直接读这几个键。
         // act 是 renderXxx 的唯一入参：新增 render 用到的键必须在这里同步，
@@ -2407,16 +2382,11 @@ window.__ModuleLoader__.load({
         setter(next)
       }
       // 勾选/取消一个层级（任意层）。setSel 直接传值，不走 setter。
+      // 勾选只负责「选中」（用于合并/移动）；预览走行点击，两者独立。
       const pick = (key) => {
         const next = new Set(sel)
         if (next.has(key)) next.delete(key); else next.add(key)
         act.setSel(next)
-        // 勾选即预览：勾了几个就预览几条（新增的层级展开成它的笔记）。
-        // 不自动移除已加载的笔记——取消一个勾选就重算全部会让界面闪。
-        if (next.size) {
-          const keys = Array.from(next).filter((k) => k.indexOf('\u0000') >= 0)
-          if (keys.length) act.previewKeys && act.previewKeys(keys)
-        }
       }
       const chev = (on) => on ? '▾' : '▸'
 
@@ -2469,19 +2439,21 @@ window.__ModuleLoader__.load({
           const coHdr = h('div', {
             key: 'co-' + ck,
             style: { ...rowStyle(1, coPicked), cursor: 'pointer' },
+            onClick: () => act.previewKey(ck),
+            title: T('rowPrevHint', '点击预览这个系列的第一条笔记；勾左侧框=选中'),
           },
             h('span', {
               style: P.treeCheck,
-              title: T('selHintCourse', '选中整个目录'),
+              title: T('selHintCourse', '选中整个系列'),
               onClick: (e) => { e.stopPropagation(); pick(ck) },
             }, coPicked ? '☑' : '☐'),
             h('span', {
               style: { ...P.treeChev, cursor: 'pointer' },
-              onClick: toggle(setOpenCourse, openCourse, ck),
+              onClick: (e) => { e.stopPropagation(); toggle(setOpenCourse, openCourse, ck)(e) },
             }, chev(coOpen)),
             h('span', {
               style: { ...P.treeName, cursor: 'pointer' }, title: co.name,
-              onClick: toggle(setOpenCourse, openCourse, ck),
+              onClick: (e) => { e.stopPropagation(); toggle(setOpenCourse, openCourse, ck)(e) },
             }, co.name),
             h('span', { style: P.treeCount }, String(co.count)))
 
@@ -2497,6 +2469,8 @@ window.__ModuleLoader__.load({
             const bkHdr = h('div', {
               key: 'bk-' + bKey,
               style: { ...rowStyle(2, bkPicked2), cursor: 'pointer' },
+              onClick: () => act.previewKey(bKey),
+              title: T('rowPrevHint', '点击预览这本书的第一条笔记；勾左侧框=选中'),
             },
               h('span', {
                 style: P.treeCheck,
@@ -2505,11 +2479,11 @@ window.__ModuleLoader__.load({
               }, bkPicked2 ? '☑' : '☐'),
               h('span', {
                 style: { ...P.treeChev, cursor: 'pointer' },
-                onClick: toggle(setOpenBook, openBook, bKey),
+                onClick: (e) => { e.stopPropagation(); toggle(setOpenBook, openBook, bKey)(e) },
               }, chev(bkOpen)),
               h('span', {
                 style: { ...P.treeName, cursor: 'pointer' }, title: bk.name,
-                onClick: toggle(setOpenBook, openBook, bKey),
+                onClick: (e) => { e.stopPropagation(); toggle(setOpenBook, openBook, bKey)(e) },
               }, bk.name),
               h('span', { style: P.treeCount }, bk.count + T('unitLectures', ' 条')))
 
@@ -2568,12 +2542,14 @@ window.__ModuleLoader__.load({
               const row = h('div', {
                 key: 'lc-' + lk,
                 style: { ...rowStyle(isFlat ? 2 : 3, picked), cursor: 'pointer' },
-                onClick: () => pick(lk),
+                onClick: () => act.previewKey(lk),
                 title: lc.name,
               },
+                h('span', { style: P.treeCheck, onClick: (e) => { e.stopPropagation(); pick(lk) } },
+                  picked ? '☑' : '☐'),
+                h('span', { style: P.treeName, onClick: (e) => { e.stopPropagation(); act.previewKey(lk) } },
+                  lc.name || '(无标题)'),
 
-                h('span', { style: P.treeCheck }, picked ? '☑' : '☐'),
-                h('span', { style: P.treeName }, lc.name || '(无标题)'),
                 h('span', {
                   style: { ...P.treeCount, cursor: 'pointer',
                     color: 'var(--dsw-alias-label-secondary)' },
@@ -2648,16 +2624,15 @@ window.__ModuleLoader__.load({
       )
 
       const totalSel = sel.size
-      return h('div', null,
-        h('p', { style: { ...P.muted, marginBottom: 10 } },
-          T('invIntro', '层级分三类，语义不同：我的知识库（我自己建的）、待归类（还没归库的笔记）、电子书书架（得到买书自动生成，不是我的分类）。\n官方 API 里知识库是平的，目录/书/讲 只存在于本地重建。')),
-        // 目录层是唯一的结构口径：平台知识库是平的（没有文件夹），
-        // 下面这层「目录」是本地从笔记的第一个内容标签（没标签则用来源）聚合出来的。
-        // 不搞「取全部标签」：实测 26% 的笔记有 2 个以上内容标签，
-        // 挂到全部标签会让同一条笔记出现在多个分支，反而看不准。
-        h('p', { style: { ...P.muted, fontSize: 11.5 } }, T('invDirOnly', '结构口径：知识库（平台·扁平）→ 系列（本地按第一个内容标签分组，唯一）→ 书（本地从标题提取）→ 讲（本地按文章聚合）。')),
-        // 预览放最上面：选中后立刻可见，不用先滚过整棵树
-        renderPreview(T, h, P, act.preview, act),
+      // 两栏：左边树与操作，右边预览。
+      // 为何预览要独立一栏：用户要求「点哪个就预览哪个」——预览和勾选是两件事，
+      // 勾选服务于合并/移动（可多个），预览服务于看内容（点哪看哪）。
+      return h('div', { style: { display: 'flex', gap: 12, alignItems: 'flex-start' } },
+        h('div', { style: { flex: '1 1 58%', minWidth: 0 } },
+          h('p', { style: { ...P.muted, marginBottom: 10 } },
+            T('invIntro', '层级分三类，语义不同：我的知识库（我自己建的）、待归类（还没归库的笔记）、电子书书架（得到买书自动生成，不是我的分类）。\n官方 API 里知识库是平的，目录/书/讲 只存在于本地重建。')),
+          h('p', { style: { ...P.muted, fontSize: 11.5 } },
+            T('invDirOnly', '结构口径：知识库（平台·扁平）→ 系列（本地按第一个内容标签分组，唯一）→ 书（本地从标题提取）→ 讲（本地按文章聚合）。')),
         h('div', { style: P.treeBox }, kbNodes),
         h('p', { style: P.dirLine },
           T('invStat', '共 {t} 条笔记，未归知识库 {u} 条，无来源 {s} 条。')
@@ -2728,8 +2703,11 @@ window.__ModuleLoader__.load({
                 T('selMove', '移动 / 生成计划 →')))
           : h('p', { style: P.muted },
               T('selHint', '勾选笔记（可多选）后，在下方选「移动到」哪个知识库，再生成计划。')),
-        renderMerge(T, h, P, act),
-        renderDelete(T, h, P, act))
+          renderMerge(T, h, P, act),
+          renderDelete(T, h, P, act)),
+        // 右栏：预览。与勾选无关，点哪行看哪条。
+        h('div', { style: { flex: '1 1 42%', minWidth: 0 } },
+          renderPreview(T, h, P, act.preview, act)))
     }
 
     /**
@@ -2848,7 +2826,12 @@ window.__ModuleLoader__.load({
 
     function renderPreview(T, h, P, pv, act) {
       const p = pv || { phase: 'idle', notes: [], error: '' }
-      if (p.phase === 'idle') return null
+      if (p.phase === 'idle') {
+        // 右栏占位：说清「点行就是预览」，不空白。
+        return h('section', { style: { ...P.card, marginTop: 12 } },
+          h('h2', { style: P.cardTitle }, T('pvTitle', '笔记预览（本地镜像）')),
+          h('p', { style: P.muted }, T('pvHint', '点左侧任意一行（系列 / 书 / 讲）就在这里看它的第一条笔记。勾选是另一回事：勾左侧框=选中，用于合并与移动。')))
+      }
       const list = p.notes || []
       let body = null
       if (p.phase === 'loading' && !list.length) {
