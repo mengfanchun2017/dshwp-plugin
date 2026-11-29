@@ -113,9 +113,9 @@ const TREE = {
 
 // useState 槽位下标（顺序 = client.js 里的书写顺序，改代码后这里可能要跟着调）
 const SLOT = {
-  view: 0, sum: 1, inv: 2, plan: 3, autoPlan: 13, pkm: 14, srch: 15, pub: 16,
+  view: 0, sum: 1, inv: 2, plan: 3, autoPlan: 13, allTags: 14, pkm: 15, srch: 16, pub: 17,
   openKb: 5, openCourse: 6, openBook: 7,
-  lecOpen: 42, lecNotes: 43, aiPick: 54,
+  preview: 36, sel: 8, lecOpen: 57, lecNotes: 58, aiPick: 60,
 }
 
 function seed() {
@@ -208,6 +208,25 @@ run('ai + picker ready')
 seed(); state[SLOT.view] = 'ai'
 state[SLOT.aiPick] = { phase: 'error', error: 'nope' }
 run('ai + picker error')
+// 6) 分类调整：勾选后出现动作按钮（合并/删除/预览）
+seed()
+state[SLOT.sel] = new Set(['我的库\u0000课程A\u0000书1\u0000讲1'])
+state[SLOT.openKb] = new Set(['我的库'])
+run('structure + 勾选 + 动作栏')
+
+// 7) 预览：就绪 / 多条 / 失败 / 加载中
+seed()
+state[SLOT.preview] = { phase: 'ready', note: { note_id: '1', title: '一条', type: 'ref', topics: ['库'], tags: ['a'], body: '正文' } }
+run('structure + 预览就绪')
+seed()
+state[SLOT.preview] = { phase: 'ready', note: null, many: 5, firstId: '1' }
+run('structure + 预览多条')
+seed(); state[SLOT.preview] = { phase: 'error', error: 'x' }; run('structure + 预览失败')
+seed(); state[SLOT.preview] = { phase: 'loading' }; run('structure + 预览加载中')
+
+// 8) 标签层：只取第一个 / 取全部
+seed(); state[SLOT.allTags] = true; run('structure + 标签层取全部')
+seed(); state[SLOT.allTags] = false; run('structure + 标签层只取第一个')
 
 console.log(`\n${pass} 项通过，${fail} 项失败`)
 process.exit(fail ? 1 : 0)

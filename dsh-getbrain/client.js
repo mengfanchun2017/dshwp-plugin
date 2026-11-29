@@ -72,6 +72,10 @@ async function copyTextRaw(text, fallbackMsg) {
   }
 }
 
+// 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
+const VER = '2.13.1'
+const VER_DATE = '2026-11-29'
+
 const zh = {
   nav: 'Mgetbrain',
   // 左侧边栏图标的名字（sidebar.panellist 的 label）
@@ -151,6 +155,10 @@ const zh = {
   autoSkipWhy: '这些目录太小（平均 1.7 条），单独建库只会得到一堆空库。想看完整清单点下面的干跑。',
   autoNextTitle: '下一步',
   autoNext: '先干跑：不发任何请求，只把每批 20 条的完整清单打出来。确认无误再回「确认执行」页真写。',
+  autoSeeAI: '只想让 AI 帮你想、不想它改分类？那页不写线上。',
+  autoGoAI: '打开 AI 动作 →',
+  aiSeeAuto: '想一次把未归库的笔记成批归好？那会写线上，去「批量归类」。',
+  aiGoAuto: '打开批量归类 →',
   autoDry: '先干跑（不发包）',
   autoRunning: '执行中…',
   // —— AI 动作页 ——
@@ -367,13 +375,16 @@ const zh = {
   title: 'Mgetbrain · 得到大脑笔记整理',
   intro: '通过官方 OpenAPI 整理得到大脑（原 Get笔记）。这里填写账号凭据与统一数据目录，保存即生效、无需重启。',
   // —— 重点速览（设置页最上面三句）——
-  kpTitle: '重点：三件事就够了',
+  kpTitle: '重点：四件事看一眼就够',
   kp1Head: '要什么：',
   kp1Body: '一个「API Key」+ 一个「Client ID」，在 biji.com/openapi 创建应用后拿到。只填这两个就能用，其余都有默认值。',
   kp2Head: '去哪用：',
   kp2Body: '左侧边栏「Mgetbrain」工作台：归整笔记、批量归类、执行与回退都在那里。这个设置页只管接入与开关。',
   kp3Head: '注意：',
   kp3Body: '所有写操作都要你手动确认（先干跑再真写），每次真写前会自动存一份本地快照，可回退。',
+  kp4Head: '接口与更新：',
+  kp4Body: '后台直连得到大脑 OpenAPI（文档 doc.biji.com）；版本与每次改了什么见插件目录 README 第 11 节。',
+  kpVer: '当前版本 v{ver}（{date}）',
   kpGoCred: '去填凭据',
   kpGoTest: '测试连接',
   kpGoUsage: '看怎么用',
@@ -609,6 +620,10 @@ const en = {
   aiBuild: 'Compose the AI payload',
   aiBuildHint: 'Copy it into the conversation, or just say “run this once”',
   aiPayloadTitle: 'Payload to send to the AI',
+  autoSeeAI: 'Only want AI to think with you, without filing anything? That page writes nothing.',
+  autoGoAI: 'Open AI actions →',
+  aiSeeAuto: 'Want to file all unfiled notes at once? That writes to the platform — use Batch file.',
+  aiGoAuto: 'Open batch file →',
   aiCopy: 'Copy',
   aiIdle: 'Enter a note id and load the context pack first. Actions appear only when a pack exists.',
   // —— notes inside a lecture / copy id ——
@@ -799,13 +814,16 @@ const en = {
   title: 'Mgetbrain · Notes Organizer',
   intro: 'Organize 得到大脑/Get笔记 via official OpenAPI. Set credentials and the unified data directory here — saving applies immediately, no restart needed.',
   // —— key points (top of the settings page) ——
-  kpTitle: 'In short: three things',
+  kpTitle: 'In short: four things',
   kp1Head: 'What you need:',
   kp1Body: 'An API Key plus a Client ID, both from creating an app at biji.com/openapi. Those two are enough — everything else has a default.',
   kp2Head: 'Where to work:',
   kp2Body: 'The Mgetbrain workbench in the left sidebar: filing, batch classification, apply and undo all live there. This page only covers the connection and switches.',
   kp3Head: 'Heads up:',
   kp3Body: 'Every write needs your explicit confirmation (dry-run first), and a local snapshot is taken before each real write so you can roll back.',
+  kp4Head: 'API & updates:',
+  kp4Body: 'The plugin talks to the Get笔记 OpenAPI directly (docs at doc.biji.com); the version and change log live in section 11 of the README inside the plugin folder.',
+  kpVer: 'Version v{ver} ({date})',
   kpGoCred: 'Fill in credentials',
   kpGoTest: 'Test connection',
   kpGoUsage: 'How to use',
@@ -1888,10 +1906,10 @@ window.__ModuleLoader__.load({
         { run: runApply, busy, armed, setArmed,
           undo: undos, onUndo, undoResult, undoBusy, undoArmed, setUndoArmed })
       else if (view === 'auto') content = renderAuto(T, h, P, autoPlan,
-        { onAutoPlan, goApply: goApplyFromAuto, inv })
+        { onAutoPlan, goApply: goApplyFromAuto, go: setView, inv })
       else if (view === 'ai') content = renderAI(T, h, P,
         { data: aiData, pack, packBusy, packError, sprout, sproutBusy, pick: aiPick },
-        { noteId: aiNoteId, setNoteId: setAiNoteId, loadPack, checkSprout,
+        { noteId: aiNoteId, setNoteId: setAiNoteId, loadPack, checkSprout, go: setView,
           activeAction, setActiveAction, buildPayload, payload, copyPayload })
       else content = renderLog(T, h, P, log, loadLog)
 
@@ -3250,6 +3268,11 @@ window.__ModuleLoader__.load({
         h('span', { style: { ...P.muted, fontSize: 11.5 } },
           T('aiSub', '发芽 / 审问 / 连线：取素材 + 可改的提示词，结果不自动写回')))
 
+      // 与自动归类的分工：这页只读、不写线上；要成批归类去另一页。
+      const cross = h('p', { style: { ...P.muted, fontSize: 11 } },
+        T('aiSeeAuto', '想一次把未归库的笔记成批归好？那会写线上，去「批量归类」。'),
+        h('button', { style: { ...P.btn, marginLeft: 6, padding: '2px 8px', fontSize: 11 },
+          onClick: () => ctl.go && ctl.go('auto') }, T('aiGoAuto', '打开批量归类 →')))
       const noteId = ctl.noteId || ''
       const input = h('section', { style: { ...P.card, marginBottom: 12 } },
         h('p', { style: P.muted }, T('aiHow',
@@ -3337,7 +3360,7 @@ window.__ModuleLoader__.load({
                   T('aiBuildHint', '复制后粘到会话里，或直接说「用这个跑一次」')))
             : null)
 
-        return h('div', null, head, input, ai.sprout && ai.sprout.checked ? null : null, packView, btnRow,
+        return h('div', null, head, cross, input, ai.sprout && ai.sprout.checked ? null : null, packView, btnRow,
           ctl.payload
             ? h('section', { style: P.card },
                 h('h2', { style: P.cardTitle }, T('aiPayloadTitle', '要发给 AI 的内容')),
@@ -3348,16 +3371,16 @@ window.__ModuleLoader__.load({
       }
 
       if (ai.packBusy) {
-        return h('div', null, head, input,
+        return h('div', null, head, cross, input,
           h('section', { style: P.card }, h('p', { style: P.muted }, T('aiPacking2', '正在扫本地镜像找相关上下文…'))))
       }
       if (ai.packError) {
-        return h('div', null, head, input,
+        return h('div', null, head, cross, input,
           h('section', { style: P.card },
             h('p', { style: { ...P.muted, color: 'var(--dsw-alias-state-error-primary)' } },
               T('aiPackFail', '取出失败：') + ai.packError)))
       }
-      return h('div', null, head, input,
+      return h('div', null, head, cross, input,
         h('section', { style: P.card },
           h('p', { style: P.muted }, T('aiIdle', '先填一个笔记 id 并点「取素材包」。只有素材包存在时，按钮才会出现。'))))
     }
@@ -3392,18 +3415,24 @@ window.__ModuleLoader__.load({
                 T('autoScope', '当前可归类：{n} 条未归库。')
                   .replace('{n}', ctl.inv.data.untopiced))
             : null))
+
+      // 与 AI 动作的分工写清楚，避免用户以为重复：这页写线上，那页只读。
+      const cross = h('p', { style: { ...P.muted, fontSize: 11, marginTop: 8 } },
+        T('autoSeeAI', '只想让 AI 帮你想、不想它改分类？去「AI 帮我想」。'),
+        h('button', { style: { ...P.btn, marginLeft: 6, padding: '2px 8px', fontSize: 11 },
+          onClick: () => ctl.go && ctl.go('ai') }, T('autoGoAI', '打开 AI 动作 →')))
       if (ap.phase === 'idle') {
-        return h('div', null, head, explain,
+        return h('div', null, head, explain, cross,
           h('section', { style: P.card },
             h('p', { style: P.muted }, T('autoIdle', '点上面的按钮生成计划。生成只是算一遍本地镜像，不联网、不改线上。'))))
       }
       if (ap.phase === 'building') {
-        return h('div', null, head, explain,
+        return h('div', null, head, explain, cross,
           h('section', { style: P.card },
             h('p', { style: P.muted }, T('autoLoading', '正在扫 4000+ 个文件头并按规则分组…'))))
       }
       if (ap.phase === 'error') {
-        return h('div', null, head, explain,
+        return h('div', null, head, explain, cross,
           h('section', { style: P.card },
             h('p', { style: { ...P.muted, color: 'var(--dsw-alias-state-error-primary)' } },
               T('autoFail', '生成失败：') + ap.error)))
@@ -3414,7 +3443,7 @@ window.__ModuleLoader__.load({
       const sum = d.summary || {}
       const max = groups.length ? groups[0].count : 1
 
-      return h('div', null, head, explain,
+      return h('div', null, head, explain, cross,
         h('div', { style: P.statRow },
           h(Stat, { label: T('autoStatGroups', '拟建知识库'), value: groups.length,
             hint: T('autoStatGroupsHint', '成规模的组') }),
@@ -4111,7 +4140,11 @@ window.__ModuleLoader__.load({
           h('li', { style: S.keyItem },
             h('b', null, t('kp2Head')), ' ', t('kp2Body')),
           h('li', { style: S.keyItem },
-            h('b', null, t('kp3Head')), ' ', t('kp3Body'))),
+            h('b', null, t('kp3Head')), ' ', t('kp3Body')),
+          h('li', { style: S.keyItem },
+            h('b', null, t('kp4Head')), ' ', t('kp4Body'))),
+        h('p', { style: { ...S.hint, marginTop: 8 } },
+          t('kpVer').replace('{ver}', VER).replace('{date}', VER_DATE)),
         h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 } },
           h('button', {
             style: { ...S.btn, ...S.primary },
