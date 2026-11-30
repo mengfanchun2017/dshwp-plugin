@@ -73,7 +73,7 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.16.0'
+const VER = '2.17.0'
 const VER_DATE = '2026-11-30'
 
 const zh = {
@@ -224,7 +224,15 @@ const zh = {
   tvLoading: '正在本地聚合标签（不联网，扫 4000+ 个文件头）…',
   tvFail: '读取失败：',
   tvStat: '共 {t} 个标签，{n} 条笔记没有标签。分隔符：{sep}',
-  tvTagHint: '展开/收起；点右侧可对标签做操作',
+  tvTagHint: '点这行把标签名填进下方「原标签」',
+  tvToggleKids: '展开/收起子标签',
+  tvSearchPh: '搜标签名…（可搜全量 {t} 个）',
+  tvMinLabel: '至少',
+  tvMinUnit: '{n} 条笔记',
+  tvAll: '不过滤，全量显示',
+  tvShown: '显示 {a} / {b} 个',
+  tvNoHit: '没有名字包含「{q}」的标签。',
+  tvNoTag: '当前筛选下没有标签，把「至少」调小或勾上全量显示。',
   tvManageTitle: '标签操作',
   tvManageHint: '先在上方展开标签，或直接输入标签名。所有写操作都会先出计划、干跑确认后才执行。',
   tmFrom: '原标签',
@@ -714,7 +722,15 @@ const en = {
   tvLoading: 'Aggregating tags locally (no network; scans 4000+ file headers)…',
   tvFail: 'Failed: ',
   tvStat: '{t} tags, {n} notes without one. Separator: {sep}',
-  tvTagHint: 'Expand/collapse; use the tag actions on the right',
+  tvTagHint: 'Click to fill this tag into "From tag" below',
+  tvToggleKids: 'Expand/collapse child tags',
+  tvSearchPh: 'Search tag names… (over all {t})',
+  tvMinLabel: 'At least',
+  tvMinUnit: '{n} notes',
+  tvAll: 'No filter, show all',
+  tvShown: 'Showing {a} / {b}',
+  tvNoHit: 'No tag name contains "{q}".',
+  tvNoTag: 'No tags under this filter; lower "At least" or tick "show all".',
   tvManageTitle: 'Tag actions',
   tvManageHint: 'Expand a tag above, or type a tag name. Every write goes through a plan and a dry-run first.',
   tmFrom: 'From tag',
@@ -1197,6 +1213,11 @@ window.__ModuleLoader__.load({
       const [tagView, setTagView] = React.useState(false)
       const [tagStats, setTagStats] = React.useState({ phase: 'idle' })
       const [tagOpen, setTagOpen] = React.useState(new Set())
+      // 834 个标签全是单层、541 个只挂 1 条笔记 —— 平铺根本翻不到。
+      // 所以标签视图必须有：搜索、按用量排序、只显有分量的、展开全部。
+      const [tagQ, setTagQ] = React.useState('')
+      const [tagMin, setTagMin] = React.useState(2)
+      const [tagExpandAll, setTagExpandAll] = React.useState(false)
       const [tmFromTag, setTmFromTag] = React.useState('')
       const [tmToTag, setTmToTag] = React.useState('')
       const [tmBusy, setTmBusy] = React.useState(false)
@@ -2051,6 +2072,8 @@ window.__ModuleLoader__.load({
         delPickFromSel, preview, loadPreview, previewFromSel, previewKey, clearPreview,
         // 标签视图
         tagView, setTagView, tagStats, loadTagStats,
+        // 834 个标签的过滤/排序状态（全部单层，不做检索找不到）
+        tagQ, setTagQ, tagMin, setTagMin, tagExpandAll, setTagExpandAll,
         // 标签操作
         tagOpen: [tagOpen, setTagOpen],
         tagManage: { fromTag: [tmFromTag, setTmFromTag], toTag: [tmToTag, setTmToTag],
@@ -2499,7 +2522,23 @@ window.__ModuleLoader__.load({
       const total = (data.tags || []).length
       const sep = data.sep || '/'
 
-      // 标签树：一级标签可展开，子级递归
+      // ── 过滤与排序 ──────────────────────────────────
+      // 实测分布：834 个标签 / 0 个有子节点 / 541 个只挂 1 条笔记。
+      // 不排序就是 834 行无意义平铺，所以默认「按用量降序 + 只显≥2 条」。
+      const q = (act.tagQ || '').trim().toLowerCase()
+      const minN = act.tagMin == null ? 2 : act.tagMin
+      const matchAll = !!act.tagExpandAll
+
+      const visible = (() => {
+        // 有搜索词时：全量搜（不受 minN 限制），否则命中不了只挂 1 条的小标签
+        let list = hierarchy
+        if (q) list = list.filter((n) => n.name.toLowerCase().indexOf(q) >= 0)
+        else if (!matchAll) list = list.filter((n) => (n.count || 0) >= minN)
+        // 按用量降序：常用标签在顶上，不用往下翻
+        return list.slice().sort((a, b) => (b.count || 0) - (a.count || 0))
+      })()
+
+      // 标签行：子节点靠「行内按钮」展开，不靠行点击（行点击已改为填「原标签」）。
       const [open, setOpen] = act.tagOpen || [new Set(), () => {}]
       const toggle = (key) => {
         const next = new Set(open)
@@ -2513,25 +2552,68 @@ window.__ModuleLoader__.load({
         const row = h('div', {
           key: 'tg-' + key,
           style: { ...rowStyleOf(P, depth), cursor: 'pointer' },
-          onClick: () => toggle(key),
-          title: T('tvTagHint', '展开/收起；点右侧可对标签做操作'),
+          // 点行：直接把这个标签名填进下方「原标签」。
+          // 为何不单给一个按钮：标签视图的主要用途就是「对它做点什么」，
+          // 点一下就能填比先去卡片里手打一遍省事。
+          onClick: () => {
+            const tm = act.tagManage || {}
+            if (tm.fromTag && tm.fromTag[1]) tm.fromTag[1](path)
+          },
+          title: T('tvTagHint', '点这行把标签名填进下方「原标签」'),
         },
+          // 展开箭头是独立的点击区（stopPropagation），否则会跟「填原标签」抢事件。
           hasKids
-            ? h('span', { style: P.treeChev }, isOpen ? '▾' : '▸')
+            ? h('span', {
+                style: { ...P.treeChev, cursor: 'pointer' },
+                onClick: (e) => { e.stopPropagation(); toggle(key) },
+                title: T('tvToggleKids', '展开/收起子标签'),
+              }, isOpen ? '▾' : '▸')
             : h('span', { style: P.treeChev }, '·'),
           h('span', { style: P.treeName }, node.name),
           h('span', { style: P.treeCount }, String(node.count)))
         if (!hasKids || !isOpen) return row
         return [row, ...(node.children || []).map((c) => renderTagNode(c, path + sep + c.name, depth + 1))]
       }
-      const tagNodes = [].concat(...hierarchy.map((n) => renderTagNode(n, n.name, 0)))
+      const tagNodes = [].concat(...visible.map((n) => renderTagNode(n, n.name, 0)))
+
+      // 顶部工具行：搜索 / 最小用量 / 展开全部 / 清空
+      const tools = h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' } },
+        h('input', {
+          style: { ...P.input, width: 220 },
+          placeholder: T('tvSearchPh', '搜标签名…（可搜全量 {t} 个）').replace('{t}', total),
+          value: act.tagQ || '',
+          onChange: (e) => act.setTagQ && act.setTagQ(e.target.value),
+        }),
+        h('span', { style: { fontSize: 12 } }, T('tvMinLabel', '至少')),
+        h('select', {
+          style: P.select,
+          value: String(minN),
+          onChange: (e) => act.setTagMin && act.setTagMin(Number(e.target.value)),
+        },
+          [1, 2, 3, 5, 10, 20].map((n) =>
+            h('option', { key: n, value: String(n), style: P.option },
+              T('tvMinUnit', '{n} 条笔记').replace('{n}', n)))),
+        h('label', { style: { ...P.boolRow, fontSize: 11.5 } },
+          h('input', { type: 'checkbox', checked: matchAll,
+            onChange: (e) => act.setTagExpandAll && act.setTagExpandAll(e.target.checked) }),
+          h('span', null, T('tvAll', '不过滤，全量显示'))),
+        h('span', { style: { ...P.muted, fontSize: 11.5 } },
+          T('tvShown', '显示 {a} / {b} 个').replace('{a}', visible.length).replace('{b}', total)))
+
 
       return h('div', null,
         head,
         h('p', { style: { ...P.muted, fontSize: 11.5 } },
           T('tvStat', '共 {t} 个标签，{n} 条笔记没有标签。分隔符：{sep}')
             .replace('{t}', total).replace('{n}', data.total_untagged || 0).replace('{sep}', sep)),
-        h('div', { style: P.treeBox }, tagNodes),
+        tools,
+        h('div', { style: P.treeBox },
+          tagNodes.length
+            ? tagNodes
+            : h('p', { style: { ...P.muted, padding: 10 } },
+                q
+                  ? T('tvNoHit', '没有名字包含「{q}」的标签。').replace('{q}', q)
+                  : T('tvNoTag', '当前筛选下没有标签，把「至少」调小或勾上全量显示。'))),
         h('section', { style: { ...P.card, marginTop: 12 } },
           h('h2', { style: P.cardTitle }, T('tvManageTitle', '标签操作')),
           h('p', { style: { ...P.muted, fontSize: 11.5 } },

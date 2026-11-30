@@ -111,26 +111,53 @@ const TREE = {
   own_kb_count: 1, shelf_count: 0, untupiced_count: 1, unknown_count: 0,
 }
 
-// useState 槽位下标（顺序 = client.js 里的书写顺序，改代码后这里可能要跟着调）
+// useState 槽位下标：**路径由源码自动推导，不手写数字**。
 //
-// ❗ 这里是极易静默出错的地方：下标写错不会报错，只会“种不进去”——
-// 测试仍然全部标 ok，但实际渲的是另一个分支。2026-11-30 就因此出现过
-// tagView 写成 61（真实 3），所有标签场景其实都在渲普通视图，
-// 且字节数与 structure 一模一样（4119），37 项“通过”全是假的。
-// 所以下面每个场景都必须带 expect（渲出来必须包含/不得包含某段文字）。
+// 为何改成推导：手写下标是极易静默出错的地方。写错不报错，只会「种不进去」——
+// 测试仍然全部标 ok，但实际渲的是另一个分支。2026-11-30 就因此出过：
+// tagView 手写成 61（真实 3），所有标签场景其实都在渲普通视图，
+// 且字节数与 structure 一模一样（4119），37 项「通过」全是假的。
+//
+// 现在改为：扫 client.js 里父组件（GetnoteWorkbench）顶层 `const [xxx, setXxx] = React.useState(`
+// 的书写顺序，按变量名建索引。加/删 useState 不会再把表弄错位。
+// 另外每个场景必须带 expect（must / mustNot），双重保险。
+function buildSlots(src) {
+  const lines = src.split('\n')
+  const start = lines.findIndex((l) => /function GetnoteWorkbench\b/.test(l))
+  if (start < 0) throw new Error('render-smoke: 找不到 GetnoteWorkbench')
+  let end = lines.length
+  for (let i = start + 1; i < lines.length; i++) {
+    if (/^    function [A-Za-z]/.test(lines[i])) { end = i; break }
+  }
+  const byName = {}
+  let idx = 0
+  for (let i = start; i < end; i++) {
+    if (!/React\.useState\s*\(/.test(lines[i])) continue
+    const m = /const\s*\[\s*(\w+)\s*,/.exec(lines[i])
+    if (m) byName[m[1]] = idx
+    idx++
+  }
+  return { byName, total: idx }
+}
+
+const _slots = buildSlots(src)
+const slot = (name) => {
+  const v = _slots.byName[name]
+  if (v === undefined) throw new Error('render-smoke: 源码里找不到 useState「' + name + '」')
+  return v
+}
+
 const SLOT = {
-  // 导航与数据源
-  view: 0, sum: 1, inv: 2, plan: 14, autoPlan: 22, pkm: 23, srch: 24, pub: 25,
-  // 树展开
-  openKb: 16, openCourse: 17, openBook: 18,
-  // 勾选 / 预览 / 讲内笔记
-  sel: 19, preview: 45, lecOpen: 62, lecNotes: 63, aiPick: 65,
-  // 标签视图
-  tagView: 3, tagStats: 4, tagOpen: 5,
-  // 标签操作（tmFromTag / tmToTag / tmBusy / tmResult）
-  tagManage: 6,
-  // AI 建议
-  aiAdvice: 10,
+  view: slot('view'), sum: slot('sum'), inv: slot('inv'),
+  plan: slot('plan'), autoPlan: slot('autoPlan'), pkm: slot('pkm'),
+  srch: slot('srch'), pub: slot('pub'),
+  openKb: slot('openKb'), openCourse: slot('openCourse'), openBook: slot('openBook'),
+  sel: slot('sel'), preview: slot('preview'),
+  lecOpen: slot('lecOpen'), lecNotes: slot('lecNotes'), aiPick: slot('aiPick'),
+  tagView: slot('tagView'), tagStats: slot('tagStats'), tagOpen: slot('tagOpen'),
+  tagManage: slot('tmFromTag'),
+  tagQ: slot('tagQ'), tagMin: slot('tagMin'), tagExpandAll: slot('tagExpandAll'),
+  aiAdvice: slot('aiAdvice'),
 }
 
 function seed() {
@@ -144,6 +171,11 @@ function seed() {
   state[SLOT.pkm] = { phase: 'idle', brief: null, ids: null, personas: null }
   state[SLOT.srch] = { q: '', kb: '', owner: '', phase: 'idle', hits: [], count: 0, error: null, note: '' }
   state[SLOT.pub] = { phase: 'idle', dir: '', msg: '', error: null }
+  // 标签视图的筛选状态必须显式复位：不复位时 fake React 会用 useState 的初始值，
+  // 但上一次场景 setter 改过的槽位会残留，导致「搜索/筛选不生效」的假失败。
+  state[SLOT.tagQ] = ''
+  state[SLOT.tagMin] = 2
+  state[SLOT.tagExpandAll] = false
 }
 
 let pass = 0
@@ -284,8 +316,43 @@ seed(); state[SLOT.tagView] = true; state[SLOT.tagStats] = { phase: 'ready', dat
       { name: 'ai-report', count: 2, children: [] }] },
     { name: 'DeepSeek', count: 1, children: [] }],
 } }
-// 就绪：标签树、统计行、三个操作按钮都得在；改名按钮此时应是灰的（不能误以为能点）。
-run('tag view + ready', { must: ['共 3 个标签', '项目', 'net-shell', '标签操作', '改名/合并', '只加标签', '只删标签'] })
+// 就绪：标签树、统计行、搜索/筛选工具行、三个操作按钮都得在。
+// 搜索行是 834 个单层标签能用的前提，缺了就是「一屏拉不完」。
+// 注意 hierarchy 是**顶层**节点：这里只有「项目」(count=5) 与「DeepSeek」(count=1)，
+// 所以默认 tagMin=2 下命中 1 个 → 显示 1 / 3（3 是 tags 长度）。
+run('tag view + ready', { must: ['共 3 个标签', '项目', '标签操作', '改名/合并', '只加标签', '只删标签', '搜标签名', '不过滤，全量显示', '显示 1 / 3 个'] })
+
+// 搜索命中 / 搜不到（834 个标签里找不到就是找不到，不能辞默默空）
+seed(); state[SLOT.tagView] = true
+state[SLOT.tagStats] = { phase: 'ready', data: { tags: [
+  { name: '项目/net-shell', count: 3, note_ids: ['1'], tag_ids: [] },
+  { name: '领域/AI', count: 2, note_ids: ['2'], tag_ids: [] }],
+  untagged: [], sep: '/', total_tags: 2, total_untagged: 0,
+  hierarchy: [{ name: '项目/net-shell', count: 3, children: [] },
+              { name: '领域/AI', count: 2, children: [] }] } }
+state[SLOT.tagQ] = 'AI'
+// 注意：不能断言 mustNot 标签名 —— 下方「原标签/新标签」两个 input 的 datalist
+// 本来就列出全量标签名（那是正常功能），字符串层面会误伤。
+// 真正能证明「搜索生效」的是「显示 1 / 2 个」这个计数。
+run('tag view + 搜索命中', { must: ['领域/AI', '显示 1 / 2 个'] })
+
+seed(); state[SLOT.tagView] = true
+state[SLOT.tagStats] = { phase: 'ready', data: { tags: [
+  { name: '项目/net', count: 3, note_ids: ['1'], tag_ids: [] }],
+  untagged: [], sep: '/', total_tags: 1, total_untagged: 0,
+  hierarchy: [{ name: '项目/net', count: 3, children: [] }] } }
+state[SLOT.tagQ] = '不存在的标签'
+run('tag view + 搜索无命中', { must: ['没有名字包含', '显示 0 / 1 个'] })
+
+// 默认只看≥ 2 条的标签：834 个里 541 个只挂 1 条，默认全显等于没筛选。
+seed(); state[SLOT.tagView] = true
+state[SLOT.tagStats] = { phase: 'ready', data: { tags: [
+  { name: '大标签', count: 9, note_ids: ['1'], tag_ids: [] },
+  { name: '小标签', count: 1, note_ids: ['2'], tag_ids: [] }],
+  untagged: [], sep: '/', total_tags: 2, total_untagged: 0,
+  hierarchy: [{ name: '大标签', count: 9, children: [] },
+              { name: '小标签', count: 1, children: [] }] } }
+run('tag view + 默认隐去低用量', { must: ['大标签', '显示 1 / 2 个'] })
 // 11) AI 建议区（两个视图都渲染）
 // 注意：inv=loading / error 时 renderStructure 是早返回的，不含 AI 建议区，
 // 所以断言必须基于 seed() 的就绪态（这里正是）。
