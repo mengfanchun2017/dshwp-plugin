@@ -73,7 +73,7 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.13.6'
+const VER = '2.13.7'
 const VER_DATE = '2026-11-29'
 
 const zh = {
@@ -2180,7 +2180,7 @@ window.__ModuleLoader__.load({
           // 归属筛选：同一个账号里混着三个人，不分开搜出来的东西没法用。
           // 搜「志愿」不分人，出来的是孩子的事；我只想看我的事时这就是噪声。
           h('select', {
-            style: Object.assign({}, P.input, { flex: '0 0 108px' }),
+            style: Object.assign({}, P.select, { flex: '0 0 108px' }),
             value: st.owner || '',
             onChange: (e) => act.srch.set({ owner: e.target.value }),
           }, [
@@ -2716,25 +2716,25 @@ window.__ModuleLoader__.load({
               // 移动目标选择器：勾选后可一次性移到某个知识库（也可只加标签）。
               h('span', { style: { marginLeft: 'auto', fontSize: 11.5 } }, T('targetLabel', '移动到：')),
               h('select', {
-                style: P.input,
+                style: P.select,
                 value: act.targetKind,
                 onChange: (e) => act.setTargetKind(e.target.value),
               },
-                h('option', { value: 'kb' }, T('targetKbOpt', '知识库')),
-                h('option', { value: 'tag' }, T('targetTagOpt', '标签'))),
+                h('option', { value: 'kb', style: P.option }, T('targetKbOpt', '知识库')),
+                h('option', { value: 'tag', style: P.option }, T('targetTagOpt', '标签'))),
               act.targetKind === 'kb'
                 // 之前这里是必填 topic_id 输入框，用户根本不知道 ID 从哪来。
                 // 库存清单（inventory）里本来就有每个库的真实 id，直接拿来用；
                 // 没清单时退化为「新建/按名归库」，总之不需要人去翻 ID。
                 ? h('select', {
-                    style: { ...P.input, maxWidth: 190 },
+                    style: P.select,
                     value: act.topicId,
                     onChange: (e) => act.setTopicId(e.target.value),
                   },
-                    h('option', { value: '' }, T('kbPickPh', '选择目标知识库…')),
-                    ownKb.map((k) => h('option', { key: k.id || k.name, value: k.id || ('name:' + k.name) },
+                    h('option', { value: '', style: P.option }, T('kbPickPh', '选择目标知识库…')),
+                    ownKb.map((k) => h('option', { key: k.id || k.name, value: k.id || ('name:' + k.name), style: P.option },
                       `${k.name}（${k.count}）`)),
-                    h('option', { value: '__new__' },
+                    h('option', { value: '__new__', style: P.option },
                       T('kbPickNew', '＋ 新建知识库（手填名字）')))
                 : h('input', {
                     style: { ...P.input, width: 130 },
@@ -3755,8 +3755,26 @@ window.__ModuleLoader__.load({
         },
         input: {
           font: 'inherit', fontSize: 12, padding: '4px 8px',
-          borderRadius: 6, border: bd, background: 'transparent',
-          color: 'inherit', outline: 'none',
+          borderRadius: 6, border: bd,
+          // 不用 transparent + inherit：select 的 option 颜色由系统决定，
+          // 透明底会让「文字色 == 底色」（用户实测看不清）。
+          background: 'var(--dsw-alias-bg-layer-1)',
+          color: 'var(--dsw-alias-label-primary)',
+          outline: 'none',
+        },
+        // select 需要单独给 option 指定颜色，否则下拉展开后仍是系统默认
+        // option 颜色：浏览器默认用系统配色，跟主题可能撞车；显式指定
+        option: {
+          background: 'var(--dsw-alias-bg-layer-1)',
+          color: 'var(--dsw-alias-label-primary)',
+        },
+        // select 需要单独给 option 指定颜色，否则下拉展开后仍是系统默认
+        select: {
+          font: 'inherit', fontSize: 12, padding: '4px 8px',
+          borderRadius: 6, border: bd,
+          background: 'var(--dsw-alias-bg-layer-1)',
+          color: 'var(--dsw-alias-label-primary)',
+          outline: 'none', maxWidth: '100%',
         },
         muted: { margin: 0, fontSize: 12.5, lineHeight: 1.6, color: txt2 },
 
