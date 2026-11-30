@@ -3694,12 +3694,15 @@ def cmd_tag_plan(args):
     rem = getattr(args, "from_tag", "") if getattr(args, "to_tag", "") else getattr(args, "remove", "")
     if add:
         for nid in note_ids:
-            actions.append({"op": "tag_add", "note_id": nid,
-                           "tags": [add], "reason": getattr(args, "reason", "")})
+            # 注意：apply 只认 a["args"]，平铺写在 actions 顶层会被当成「参数缺失」。
+            actions.append({"op": "tag_add",
+                            "args": {"note_id": nid, "tags": [add]},
+                            "reason": getattr(args, "reason", "")})
     if rem:
         for nid in note_ids:
-            actions.append({"op": "tag_delete", "note_id": nid,
-                           "tag_name": rem, "reason": getattr(args, "reason", "")})
+            actions.append({"op": "tag_delete",
+                            "args": {"note_id": nid, "tag_name": rem},
+                            "reason": getattr(args, "reason", "")})
     if not actions:
         raise ApiError("至少要 --add / --remove，或 --from-tag + --to-tag")
     plan = {"version": 1, "source": "tag-plan",
@@ -3789,12 +3792,15 @@ def cmd_tag_suggest_plan(args):
         if not want:
             continue
         for t in want:
-            actions.append({'op': 'tag_add', 'note_id': nid, 'tags': [t],
-                           'reason': 'AI 建议'})
+            # apply 只读 a["args"]；不要平铺。
+            actions.append({'op': 'tag_add',
+                            'args': {'note_id': nid, 'tags': [t]},
+                            'reason': 'AI 建议'})
         if getattr(args, 'prune', False):
             for old in sorted(have.get(nid, set()) - set(want)):
-                actions.append({'op': 'tag_delete', 'note_id': nid, 'tag_name': old,
-                               'reason': 'AI 建议：不在新清单里'})
+                actions.append({'op': 'tag_delete',
+                                'args': {'note_id': nid, 'tag_name': old},
+                                'reason': 'AI 建议：不在新清单里'})
     if not actions:
         raise ApiError("建议里没有任何可用的标签")
     plan = {'version': 1, 'source': 'tag-suggest',

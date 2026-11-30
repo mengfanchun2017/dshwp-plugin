@@ -112,12 +112,25 @@ const TREE = {
 }
 
 // useState 槽位下标（顺序 = client.js 里的书写顺序，改代码后这里可能要跟着调）
+//
+// ❗ 这里是极易静默出错的地方：下标写错不会报错，只会“种不进去”——
+// 测试仍然全部标 ok，但实际渲的是另一个分支。2026-11-30 就因此出现过
+// tagView 写成 61（真实 3），所有标签场景其实都在渲普通视图，
+// 且字节数与 structure 一模一样（4119），37 项“通过”全是假的。
+// 所以下面每个场景都必须带 expect（渲出来必须包含/不得包含某段文字）。
 const SLOT = {
-  view: 0, sum: 1, inv: 2, plan: 3, autoPlan: 13, allTags: 14, pkm: 15, srch: 16, pub: 17,
-  openKb: 5, openCourse: 6, openBook: 7,
-  preview: 36, sel: 8, lecOpen: 57, lecNotes: 58, aiPick: 60,
-  tagView: 61, tagStats: 62, tagOpen: 63,
-  tagManage: 64,
+  // 导航与数据源
+  view: 0, sum: 1, inv: 2, plan: 14, autoPlan: 22, pkm: 23, srch: 24, pub: 25,
+  // 树展开
+  openKb: 16, openCourse: 17, openBook: 18,
+  // 勾选 / 预览 / 讲内笔记
+  sel: 19, preview: 45, lecOpen: 62, lecNotes: 63, aiPick: 65,
+  // 标签视图
+  tagView: 3, tagStats: 4, tagOpen: 5,
+  // 标签操作（tmFromTag / tmToTag / tmBusy / tmResult）
+  tagManage: 6,
+  // AI 建议
+  aiAdvice: 10,
 }
 
 function seed() {
@@ -135,10 +148,26 @@ function seed() {
 
 let pass = 0
 let fail = 0
-function run(label) {
+function run(label, expect) {
   try {
     const tree = Comp(props)
     const s = JSON.stringify(tree, (k, val) => (typeof val === 'function' ? 'fn' : val))
+    // 断言：不只「没抛错」，还要「渲的是这个分支」。
+    // 否则槽位种错时会默默渲成另一个视图，仍然标 ok（历史上真的发生过）。
+    const misses = []
+    const hits = []
+    if (expect) {
+      for (const w of [].concat(expect.must || [])) if (s.indexOf(w) < 0) misses.push(w)
+      for (const w of [].concat(expect.mustNot || [])) if (s.indexOf(w) >= 0) hits.push(w)
+    }
+    if (misses.length || hits.length) {
+      fail++
+      const parts = []
+      if (misses.length) parts.push('缺 ' + JSON.stringify(misses))
+      if (hits.length) parts.push('不该出现 ' + JSON.stringify(hits))
+      console.log(`  FAIL ${label}  ${parts.join('；')}  ${s.length} bytes`)
+      return
+    }
     pass++
     console.log(`  ok   ${label}  ${s.length} bytes`)
   } catch (e) {
@@ -174,7 +203,8 @@ for (const v of ['structure', 'auto', 'apply', 'ai', 'overview', 'log']) {
           },
         }
       : { phase: 'idle' }
-    run(`view=${v} plan=${ps}`)
+    // 六个页签的断言：只要不是标签视图，就不能出现标签页的字串。
+    run(`view=${v} plan=${ps}`, { mustNot: ['正在本地聚合标签', '标签操作'] })
   }
 }
 
@@ -189,32 +219,33 @@ state[SLOT.lecNotes] = {
 state[SLOT.openKb] = new Set(['我的库'])
 state[SLOT.openCourse] = new Set(['我的库\u0000课程A'])
 state[SLOT.openBook] = new Set(['我的库\u0000课程A\u0000书1'])
-run('structure + 讲展开 + 笔记列表')
+// 讲内笔记列表：能渲出来即可（note_id 不一定直接显示，标题一定在）
+run('structure + 讲展开 + 笔记列表', { must: ['一条笔记'] })
 
 // 3) 分类调整：讲展开但接口失败
 seed()
 state[SLOT.lecOpen] = new Set(['kb\u0000课程A\u0000书1\u0000讲1'])
 state[SLOT.lecNotes] = { 'kb\u0000课程A\u0000书1\u0000讲1': { phase: 'error', error: 'stub' } }
-run('structure + 讲展开失败')
+// 讲展开失败：左栏树本身这时已不在（讲下拉失败），只断言能渲出错误态即可
+run('structure + 讲展开失败', { mustNot: ['正在本地重建层级'], must: ['合并笔记'] })
 
 // 4) 分类调整：加载中 / 错误 / 空树
-seed(); state[SLOT.inv] = { phase: 'loading' }; run('structure loading')
-seed(); state[SLOT.inv] = { phase: 'error', error: 'x' }; run('structure error')
+seed(); state[SLOT.inv] = { phase: 'loading' }; run('structure loading', { mustNot: ['课程A'], must: ['正在本地重建层级'] })
+seed(); state[SLOT.inv] = { phase: 'error', error: 'x' }; run('structure error', { mustNot: ['课程A'] })
 seed(); state[SLOT.inv] = { phase: 'ready', data: { knowledge_bases: [], dir: 'C:/x' } }
-run('structure empty')
-
+run('structure empty', { mustNot: ['课程A'] })
 // 5) AI 页：带入结果 / 带入失败
 seed(); state[SLOT.view] = 'ai'
 state[SLOT.aiPick] = { phase: 'ready', notes: [{ note_id: '1', title: 'a' }] }
-run('ai + picker ready')
+run('ai + picker ready', { must: ['一条'] })
 seed(); state[SLOT.view] = 'ai'
 state[SLOT.aiPick] = { phase: 'error', error: 'nope' }
-run('ai + picker error')
+run('ai + picker error', { must: ['nope'] })
 // 6) 分类调整：勾选后出现动作按钮（合并/删除/预览）
 seed()
 state[SLOT.sel] = new Set(['我的库\u0000课程A\u0000书1\u0000讲1'])
 state[SLOT.openKb] = new Set(['我的库'])
-run('structure + 勾选 + 动作栏')
+run('structure + 勾选 + 动作栏', { must: ['合并', '删除'] })
 
 // 7) 预览：就绪 / 多条 / 失败 / 加载中
 seed()
@@ -223,11 +254,12 @@ state[SLOT.preview] = { phase: 'ready', notes: [
   { note_id: '1', title: '一条', type: 'ref', topics: ['库'], tags: ['a'], body: md },
   { note_id: '2', title: '二条', type: 'plain_text', topics: [], tags: [], body: md },
 ] }
-run('structure + 预览就绪')
+run('structure + 预览就绪', { must: ['一条', '二条', '粗体'] })
 seed()
 state[SLOT.preview] = { phase: 'ready', notes: [], error: '只预览前 20 条（共 57 条）' }
-run('structure + 预览多条')
-seed(); state[SLOT.preview] = { phase: 'error', error: 'x' }; run('structure + 预览失败')
+// 预览传空数组 + error：渲空态提示，而不是卡片
+run('structure + 预览多条', { must: ['笔记预览'] })
+seed(); state[SLOT.preview] = { phase: 'error', error: 'boom' }; run('structure + 预览失败', { must: ['boom'] })
 seed(); state[SLOT.preview] = { phase: 'loading' }; run('structure + 预览加载中')
 
 // 8) 目录口径说明已渲染（不再有标签层开关）
@@ -239,9 +271,9 @@ state[SLOT.openBook] = new Set(['我的库\u0000课程A\u0000书1'])
 run('structure + 移动目标选择器')
 // 10) 标签视图：就绪 / 加载中 / 失败 / 空
 seed(); state[SLOT.tagView] = true; state[SLOT.tagStats] = { phase: 'loading' }
-run('tag view + loading')
+run('tag view + loading', { must: ['正在本地聚合标签'], mustNot: ['标签操作'] })
 seed(); state[SLOT.tagView] = true; state[SLOT.tagStats] = { phase: 'error', error: 'x' }
-run('tag view + error')
+run('tag view + error', { must: ['读取失败'], mustNot: ['标签操作'] })
 seed(); state[SLOT.tagView] = true; state[SLOT.tagStats] = { phase: 'ready', data: {
   tags: [{ name: '项目/net-shell', count: 3, note_ids: ['1','2','3'], tag_ids: [] },
          { name: '项目/ai-report', count: 2, note_ids: ['4','5'], tag_ids: [] },
@@ -252,13 +284,16 @@ seed(); state[SLOT.tagView] = true; state[SLOT.tagStats] = { phase: 'ready', dat
       { name: 'ai-report', count: 2, children: [] }] },
     { name: 'DeepSeek', count: 1, children: [] }],
 } }
-run('tag view + ready')
+// 就绪：标签树、统计行、三个操作按钮都得在；改名按钮此时应是灰的（不能误以为能点）。
+run('tag view + ready', { must: ['共 3 个标签', '项目', 'net-shell', '标签操作', '改名/合并', '只加标签', '只删标签'] })
 // 11) AI 建议区（两个视图都渲染）
-seed(); run('structure + AI 建议区')
+// 注意：inv=loading / error 时 renderStructure 是早返回的，不含 AI 建议区，
+// 所以断言必须基于 seed() 的就绪态（这里正是）。
+seed(); run('structure + AI 建议区', { must: ['让 AI 整理这些', '生成指令'], mustNot: ['标签操作'] })
 seed(); state[SLOT.tagView] = true
 state[SLOT.tagStats] = { phase: 'ready', data: { tags: [{ name: '项目/net', count: 2, note_ids: ['1','2'], tag_ids: [] }], untagged: [], sep: '/', total_tags: 1, total_untagged: 0, hierarchy: [{ name: '项目', count: 2, children: [{ name: 'net', count: 2, children: [] }] }] } }
 state[SLOT.aiAdvice] = '【整理任务】\n...'
-run('tag view + AI 建议区')
+run('tag view + AI 建议区', { must: ['让 AI 整理这些', '标签操作'] })
 
 console.log(`\n${pass} 项通过，${fail} 项失败`)
 process.exit(fail ? 1 : 0)

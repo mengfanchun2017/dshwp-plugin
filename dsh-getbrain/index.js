@@ -1481,12 +1481,16 @@ export function apply(ctx, config) {
           const chunks = []
           for await (const c of req) chunks.push(c)
           const body = JSON.parse(Buffer.concat(chunks).toString('utf-8') || '{}')
-          const st = path.join(config.dataDir, 'state')
+          // 必须走 cfg() 解析：config 是插件表单对象，dataDir 可能是 "" 或是 schema
+          // 包装器，直接 path.join 会报「path 参数必须是 string」。
+          const st = path.join(cfg(config, 'dataDir', DEFAULT_DATA_DIR), 'state')
           mkdirSync(st, { recursive: true })
           const out = path.join(st, 'plan.tag.' + Date.now() + '.json')
           const args = ['tag-plan', '--out', out]
           if (body.fromTag) args.push('--from-tag', String(body.fromTag))
           if (body.toTag) args.push('--to-tag', String(body.toTag))
+          if (body.add) args.push('--add', String(body.add))
+          if (body.remove) args.push('--remove', String(body.remove))
           if (Array.isArray(body.noteIds) && body.noteIds.length) {
             args.push('--note-ids', body.noteIds.map(String).join(','))
           }
@@ -1530,7 +1534,7 @@ export function apply(ctx, config) {
           if (!body.text || !String(body.text).trim()) {
             return send(400, { ok: false, error: '缺 text（AI 回的清单）' })
           }
-          const st = path.join(config.dataDir, 'state')
+          const st = path.join(cfg(config, 'dataDir', DEFAULT_DATA_DIR), 'state')
           mkdirSync(st, { recursive: true })
           const inFile = path.join(st, '.sug.' + Date.now() + '.txt')
           writeFileSync(inFile, String(body.text))

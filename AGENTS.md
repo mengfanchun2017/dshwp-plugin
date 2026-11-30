@@ -94,9 +94,31 @@ $env:ELECTRON_RUN_AS_NODE=1; & "$env:LOCALAPPDATA\Programs\DeepSeek Harness\Deep
 ```
 
 - `cordis.patch.yml` 的 **`config:` 是热生效的**（`dsh-hmr` 监听），不用重启。
-- 但**改 `hmr.root` / `hmr.base` 要重启一次**。
+- 但**改 `hmr.root` / `hmr.base` 要重启一次**（那是启动期配置：hmr 插件 apply 时建 watcher）。
 - 顶层是 YAML 数组，每项 `- id: <entry id>` + `name:` + `config:`。
   只写 `config:` 覆盖不会丢原有字段，但**新增字段要自己写全**。
+
+### 3.1 这个文件会被程序改写，别假定它只属于你（2026-11-30 实测）
+
+本机现状：profile 层 `cordis.patch.yml` 只剩 **8 条**，而 11-29 的备份里有 **25 条**。
+丢掉的是 `hmr`、`terminal-controller`、`tool-pwsh`、`better-sidebar`、`web-search-free`、
+`ui-theme`、`agent-preset-registry`、`dsh-connect-qoder`、`pixel-studio`、`xmanrui-dsh-im` 等 17 条。
+
+- **谁改的**：`settings.mutate("<id>", ...)` —— 插件通过设置面板写配置时，DSH 会把整份 patch 重新序列化落盘。
+  `dsh-free-search` 的 `lib/restore.js` 注释直接写了这事（它专门做了一个「清理自己写进去的残留 provider id」的恢复器）。
+  所以**不是某一次手滑，是这类程序性重写会按当前内存里的树重新生成文件**。
+- **怎么发现的**：`hmr` 明明在 AGENTS 里写着已配，但改宿主半源码不热重载；
+  查 `cordis.patch.yml` 里 `dsh-hmr` 命中数 = **0**。
+- **判断当前有没有 hmr**：
+  ```powershell
+  ((Get-Content $env:USERPROFILE\.dsh\profiles\desktop\cordis.patch.yml -Raw) | Select-String 'dsh-hmr').Matches.Count
+  ```
+  得 0 就说明 profile 层没写；**但 bundle 层 `dsh-base` 自带一条**（`- id: hmr`，`config.root: []`），
+  所以插件本身仍在，只是**没监听任何源码目录**。
+- **要热重载自研插件就手动补回去**（`- id: hmr` + `name: "@deepseek-ai/dsh-hmr"` + `config.base/root`），
+  补完**必须完全退出重开 App**。
+- **教训**：在设置面板里改任何插件配置前，先备份 `cordis.patch.yml`；
+  改完对比一下 `^- id: ` 的条数，少了就是被重写了。
 
 ---
 

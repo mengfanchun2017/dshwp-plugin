@@ -73,8 +73,8 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.15.0'
-const VER_DATE = '2026-11-29'
+const VER = '2.16.0'
+const VER_DATE = '2026-11-30'
 
 const zh = {
   nav: 'Mgetbrain',
@@ -231,7 +231,12 @@ const zh = {
   tmFromPh: '如 强基计划',
   tmTo: '新标签',
   tmToPh: '如 学业/强基计划（可用 / 分层）',
-  tmBuild: '生成计划',
+  tmRename: '改名/合并',
+  tmRenameWhy: '需要同时填原标签和新标签，且两者不同',
+  tmAddNow: '只加标签',
+  tmAddWhy: '只填新标签，再加原标签或勾选范围',
+  tmDeleteAsk: '只删标签',
+  tmDelWhy: '填原标签，删掉它（system 类型删不掉）',
   tmBuilding: '正在生成计划…',
   tmHint: '只填「新标签」= 给选中/原标签的笔记批量加标签；两个都填 = 改名（加新+删旧）。共 {n} 条笔记带标签。',
   tmOk: '计划已生成：',
@@ -716,7 +721,12 @@ const en = {
   tmFromPh: 'e.g. Project',
   tmTo: 'To tag',
   tmToPh: 'e.g. study/project (use / for depth)',
-  tmBuild: 'Build plan',
+  tmRename: 'Rename/merge',
+  tmRenameWhy: 'Needs both a from and a to tag, and they must differ',
+  tmAddNow: 'Add only',
+  tmAddWhy: 'Fill only the to tag, plus a from tag or a selection',
+  tmDeleteAsk: 'Delete only',
+  tmDelWhy: 'Fill the from tag to delete it (system tags cannot be deleted)',
   tmBuilding: 'Building plan…',
   tmHint: 'Only "To tag" = add that tag to the selected notes. Both = rename (add new + remove old). {n} tagged notes in total.',
   tmOk: 'Plan ready: ',
@@ -2549,26 +2559,36 @@ window.__ModuleLoader__.load({
       const noteCount = (data.tags || []).reduce((s, t) => s + (t.count || 0), 0)
 
       // 生成计划：优先用面板输入，其次用当前勾选
-      const build = async () => {
+      // 一个动作函数，三种调用（改名/合并、只加、只删）。
+      // 全部走 tag-plan → apply 的干跑/确认/撤销，不在面板里直写。
+      const run = async (payload) => {
         setBusy(true); setResult(null)
         try {
           const r = await fetch('/plugins/getnote/tag-plan', {
             method: 'POST', headers: { 'content-type': 'application/json' },
             credentials: 'same-origin',
-            body: JSON.stringify({ fromTag, toTag, noteIds: Array.from(act.sel[0] || []) }),
+            body: JSON.stringify(payload),
           })
           const d = await r.json()
           setResult(d)
-          if (d && d.ok && d.planPath) {
-            // 计划已生成 → 直接切到「执行·回退」页干跑
-            act.goApply && act.goApply()
-          }
+          if (d && d.ok && d.planPath) act.goApply && act.goApply()
         } catch (e) {
           setResult({ ok: false, error: String((e && e.message) || e) })
         } finally { setBusy(false) }
       }
+      const selIds = Array.from(act.sel[0] || [])
+      // 三种动作共用一条通路：tag-plan 只出计划，执行仍走「执行·回退」。
+      // 注意：--from-tag 与 --note-ids 不要同时传，gn.py 会把两批 id 拼在一起产生重复动作。
+      const scope = () => (fromTag ? { fromTag } : { noteIds: selIds })
+      const doRename = () => run({ ...scope(), toTag })
+      const doAdd = () => run({ ...scope(), add: toTag })
+      const doDelete = () => run({ ...scope(), remove: fromTag })
 
       const tagNames = (data.tags || []).map((t) => t.name)
+      const canRename = !!fromTag && !!toTag && fromTag !== toTag
+      const canAdd = !!toTag && (!!fromTag || selIds.length > 0)
+      const canDelete = !!fromTag
+
       return h('div', null,
         h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' } },
           h('span', { style: { fontSize: 12 } }, T('tmFrom', '原标签')),
@@ -2581,9 +2601,16 @@ window.__ModuleLoader__.load({
           h('input', { style: { ...P.input, width: 180 }, list: 'tm-tags',
             placeholder: T('tmToPh', '如 学业/强基计划（可用 / 分层）'), value: toTag,
             onChange: (e) => setToTag(e.target.value.trim()) }),
-          h('button', { style: { ...P.btn, ...P.primary }, disabled: busy || !toTag,
-            onClick: build }, busy ? T('tmBuilding', '正在生成计划…') : T('tmBuild', '生成计划'))
-        ),
+          h('button', { style: { ...P.btn, ...P.primary }, disabled: busy || !canRename,
+            onClick: doRename, title: T('tmRenameWhy', '需要同时填原标签和新标签，且两者不同') },
+          T('tmRename', '改名/合并')),
+          h('button', { style: { ...P.btn }, disabled: busy || !canAdd,
+            onClick: doAdd, title: T('tmAddWhy', '只填新标签，再加原标签或勾选范围') },
+          T('tmAddNow', '只加标签')),
+          h('button', { style: { ...P.btn }, disabled: busy || !canDelete,
+            onClick: doDelete, title: T('tmDelWhy', '填原标签，删掉它（system 类型删不掉）') },
+          T('tmDeleteAsk', '只删标签')),
+          busy ? h('span', { style: { ...P.muted, fontSize: 11.5 } }, T('tmBuilding', '正在生成计划…')) : null),
         h('p', { style: { ...P.muted, fontSize: 11, marginTop: 6 } },
           T('tmHint', '只填「新标签」= 给选中/原标签的笔记批量加标签；两个都填 = 改名（加新+删旧）。共 {n} 条笔记带标签。')
             .replace('{n}', noteCount)),
@@ -2720,11 +2747,11 @@ window.__ModuleLoader__.load({
                 T('aiAdvOk', '计划已生成（{n} 个动作，覆盖 {m} 条笔记）')
                   .replace('{n}', res.actions).replace('{m}', res.notes)
                   + (res.unparsedLines ? '；' + res.unparsedLines + ' 行没解析' : ''))
-            : null)),
+            : null),
         res && res.ok
           ? h('button', { style: { ...P.btn, marginTop: 8 },
               onClick: () => act.goApply && act.goApply() }, T('aiAdvGoApply', '去「执行·回退」干跑 →'))
-          : null
+          : null)
     }
 
     function rowStyleOf(P, depth) {
