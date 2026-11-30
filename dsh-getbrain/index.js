@@ -1431,6 +1431,39 @@ export function apply(ctx, config) {
       },
     }), 'getnote: note-preview route')
 
+    // 12d) 标签聚合：GET /plugins/getnote/tag-stats?sep=/
+    //
+    // 为何是本地聚合：OpenAPI 没有标签列表读接口（实测 /resource/note/tags 与
+    // /resource/tags 都 404；文档只给了 note.tag.read 权限但未给端点）。
+    // 只能从本地镜像聚合——镜像本来就是安全网。纯只读。
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/plugins/getnote/tag-stats',
+      handler: async (req, res) => {
+        const send = (code, obj) => {
+          res.writeHead(code, { 'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store' })
+          res.end(JSON.stringify(obj))
+        }
+        if (req.method !== 'GET') return send(405, { ok: false, error: 'GET only' })
+        try {
+          const u = new URL(req.url, 'http://localhost')
+          const sep = (u.searchParams.get('sep') || '/').slice(0, 4)
+          const out = await runGn(config, resolveCreds(),
+            ['tag-stats', '--sep', sep], undefined, 60000)
+          const txt = String(out.output || '')
+          const a = txt.indexOf('{')
+          const b = txt.lastIndexOf('}')
+          if (!out.ok || a < 0 || b <= a) {
+            return send(400, { ok: false, error: out.error || txt.slice(0, 300) })
+          }
+          send(200, { ok: true, ...JSON.parse(txt.slice(a, b + 1)) })
+        } catch (error) {
+          send(400, { ok: false, error: String(error && error.message || error) })
+        }
+      },
+    }), 'getnote: tag-stats route')
+
     // 13) 合并：POST /plugins/getnote/merge
     //
     // 把多条笔记拼成一条新笔记。**不删任何东西**，删旧另走 /delete。

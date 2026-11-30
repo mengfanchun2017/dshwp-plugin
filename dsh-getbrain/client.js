@@ -1109,6 +1109,9 @@ window.__ModuleLoader__.load({
       const [view, setView] = React.useState('structure')
       const [sum, setSum] = React.useState({ phase: 'loading' })
       const [inv, setInv] = React.useState({ phase: 'loading' })
+      // 标签视图：与「按知识库」互斥。数据来自 tag-stats（本地聚合）。
+      const [tagView, setTagView] = React.useState(false)
+      const [tagStats, setTagStats] = React.useState({ phase: 'idle' })
       const [plan, setPlan] = React.useState({ data: null })
       const [log, setLog] = React.useState({ lines: [] })
       // 树的展开状态：用 Set 存 key，分三层（知识库 / 目录 / 书）
@@ -1142,8 +1145,21 @@ window.__ModuleLoader__.load({
         return () => { alive = false }
       }, [])
 
-      // 层级清单：只在第一次进「分类调整」时拉（扫描 4000+ 文件，不便宜）
-      // 层级清单：只在第一次进「分类调整」时拉（扫描 4000+ 文件，不便宜）
+      // 标签聚合：只在进「标签」视图时拉（扫 4000+ 文件，不便宜）
+      const loadTagStats = React.useCallback(async () => {
+        setTagStats({ phase: 'loading' })
+        try {
+          const r = await fetch('/plugins/getnote/tag-stats?sep=' + encodeURIComponent('/'),
+            { credentials: 'same-origin' })
+          const d = await r.json()
+          setTagStats(d && d.ok ? { phase: 'ready', data: d }
+            : { phase: 'error', error: (d && d.error) || ('HTTP ' + r.status) })
+        } catch (e) {
+          setTagStats({ phase: 'error', error: String((e && e.message) || e) })
+        }
+      }, [])
+
+      // 层级清单：只在第一次进「归整笔记」时拉（扫描 4000+ 文件，不便宜）
       // 目录层口径固定为「每条笔记只归第一个内容标签」（唯一），不再提供「取全部标签」：
       // 实测 26% 的笔记有 2 个以上内容标签，挂全部会让同一条笔记出现在多个分支，反而看不准。
       const loadInv = React.useCallback(async () => {
@@ -1310,7 +1326,9 @@ window.__ModuleLoader__.load({
           loadInv()
         }
         if (view === 'log' && log.phase === undefined) loadLog()
-      }, [view, loadInv])
+        // 标签视图：进「归整笔记」且切到标签模式时拉聚合
+        if (view === 'structure' && tagView && tagStats.phase === 'idle') loadTagStats()
+      }, [view, tagView, tagStats.phase, loadTagStats, loadInv])
 
       // 勾选「讲」→ 生成计划（纯本地，不发写请求）
       // 勾选「讲」→ 交给 Host 解析成 note_id 并生成计划（只写计划文件，不执行）
@@ -1937,6 +1955,8 @@ window.__ModuleLoader__.load({
         aiPick, aiPickFromTree,
         // 从勾选直达：不用先跳去子区再手动选一次
         delPickFromSel, preview, loadPreview, previewFromSel, previewKey, clearPreview,
+        // 标签视图
+        tagView, setTagView, tagStats, loadTagStats,
         undo: undos, onUndo, undoResult, undoBusy, undoArmed, setUndoArmed,
         // 「分类调整」页的目标选择器直接读这几个键。
         // act 是 renderXxx 的唯一入参：新增 render 用到的键必须在这里同步，

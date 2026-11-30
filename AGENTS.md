@@ -128,14 +128,28 @@ $env:ELECTRON_RUN_AS_NODE=1
 ---
 
 ## 6. 编辑大文件时降低 JSON 写坏的概率
-
+VYB
 `edit` 的 `replace_with` 越长、嵌套引号/换行越多，越容易漏冒号。做法：
-
-- **长改动拆成多次小编辑**，每次改一小段
+- **长改动拆成多次小编辑**，每次改一小段（DeepSeek 官方 issue #1256：V3/V4 长嵌套 JSON 5 层开始不稳、9 层几乎必错）
 - 一次 `edit` 里放多个 `edits` 项（原子提交，任一失败全回滚）
 - 改完立刻 `node --check` / 编译验证，不要攒到最后
 - 报 `E_STALE_ANCHOR` 就重新 `read` 拿新锚点，不要凭记忆重试
 
+### 源头干预：per-preset `edit.md`（2026-11-30 已落地）
+
+`dsh-better-edit` 支持按 agent preset 覆盖 `tool:edit` 的系统提示段：
+- 路径：`~/.dsh/plugins/dsh-better-edit/<preset>/edit.md`（standard/ptc/minimal/cordis 四个都改了）
+- 机制：`lib/guidance/resolve.js:60-66` 按 preset 找文件，`lib/index.js:242-255` 注册成 system-prompt section
+- **文件在 agent 创建时读一次 → 只对新会话生效；用户编辑过的文件插件升级不会覆盖**（`materialize.js` README 明示）
+- 已加的 5 行：CRITICAL JSON 标点自检（每个 key 后必须有冒号、值必须双引号、禁止 `{"anchor_from "lJL"` 这种形状）
+- 备份：各 `edit.md.bak-20261130`
+
+**调研结论（别再重复查）**：没有 DSH 配置能开 structured output / strict tool schema。
+pi-ai 1.3.0 虽有 `constrainedSampling`（`dist/api/constrained-sampling.js`），但 DSH 的
+`ToolSchema`（`dsh-llm/src/types.ts:517-528`）没有该字段、`piTool()`（`dsh-llm-pi-ai/lib/index.js:1278-1284`）不拷贝，
+全树 0 命中。DeepSeek 官方 issue #1069 还显示 strict:true 本身就会产出漏引号错误，
+所以「开 strict 根治」这条路不通。skill 只能靠模型主动加载，不能自动教 edit 参数。
+第三方 `dsh-plugin-jina-json-repair` 可从结果侧兜底但兼容性未验证（可能错修），暂不装。
 ---
 
 ## 7. 搜「重复文案键」（locale 对象不报错，很容易藏着）

@@ -3039,6 +3039,67 @@ def cmd_inventory(args):
     return 0
 
 
+def cmd_tag_stats(args):
+    """本地聚合「标签 → 笔记数」，供标签管理与 AI 建议用。
+
+    为何是本地聚合：OpenAPI 没有「标签列表」读接口（文档只给了 note.tag.read 权限，
+    未给端点；实测 /resource/note/tags 与 /resource/tags 都 404）。
+    所以只能从本地镜像（每条笔记的 tags）聚合——本地镜像本来就是安全网。
+
+    输出：
+      tags: [{name, count, note_ids, tag_ids}]  按 count 降序
+      hierarchy: {一级: {count, children: {二级: ...}}}  按 / 拆层
+      untagged: [note_id]                       没有内容标签的
+      sep: 分隔符
+    """
+    base = (DATA_DIR / args.into) if getattr(args, "into", "") else (DATA_DIR / "current")
+    if not base.is_dir():
+        raise ApiError(f"镜像目录不存在：{base}")
+    sep = getattr(args, "sep", "/") or "/"
+    agg = {}
+    untagged = []
+    for f in sorted(base.glob("*.md")):
+        h = _parse_md_head(f)
+        nid = h.get("note_id")
+        if not nid:
+            continue
+        names = _content_tags(h)
+        if not names:
+            untagged.append(nid)
+        for name in names:
+            e = agg.setdefault(name, {"name": name, "count": 0,
+                                     "note_ids": [], "tag_ids": []})
+            e["count"] += 1
+            e["note_ids"].append(nid)
+            for tid, tn in (h.get("tag_pairs") or []):
+                if tn == name and tid:
+                    e["tag_ids"].append(tid)
+    tags = sorted(agg.values(), key=lambda x: -x["count"])
+    # 层级树
+    hierarchy = {}
+    for name, cnt in ((t["name"], t["count"]) for t in tags):
+        parts = [p for p in name.split(sep) if p]
+        if not parts:
+            continue
+        node = hierarchy
+        for p in parts:
+            node = node.setdefault(p, {"count": 0, "children": {}})
+            node["count"] += cnt
+    def clean(node):
+        out = []
+        for k, v in node.items():
+            out.append({"name": k, "count": v["count"],
+                        "children": clean(v["children"])})
+        out.sort(key=lambda x: -x["count"])
+        return out
+    print(jdump({
+        "tags": tags, "untagged": untagged, "sep": sep,
+        "hierarchy": clean(hierarchy),
+        "total_tags": len(tags), "total_untagged": len(untagged),
+        "generated_at": now_iso()}))
+    return 0
+
+
 def cmd_lecture_notes(args):
     """列出某个「讲」下的全部笔记（note_id + 标题），供界面复制 ID。
 
@@ -3600,6 +3661,57 @@ def _save_to_trash(client, note_id):
     (TRASH / f"{sid(note_id)}.json").write_text(jdump(data), encoding="utf-8")
     return out
 
+
+
+# ── 标签管理：生成计划（复用 apply 的全部闸门）──────────────
+
+def cmd_tag_plan(args):
+    """把「一批笔记 + 加/删某个标签」生成为 apply 计划文件（不执行）。
+
+    为何不直接调 tags/add：单条命令没有干跑/确认/批量/撤销。
+    走计划才能：先干跑看清单 → 确认 → 串行执行 → 出错可回滚。
+
+    用法：
+      gn.py tag-plan --note-ids a,b,c --add 项目/net-shell --out plan.json
+      gn.py tag-plan --from-tag 旧名 --to-tag 新名 --out plan.json   # 改名（加新+删旧）
+    """
+    actions = []
+    note_ids = []
+    if getattr(args, "note_ids", ""):
+        note_ids = [x.strip() for x in re.split(r"[,，\s]+", args.note_ids) if x.strip()]
+    if getattr(args, "from_tag", ""):
+        # 改名：以本地镜像聚合出的 note_ids 为准
+        base = DATA_DIR / (getattr(args, "into", "") or "current")
+        if base.is_dir():
+            for f in sorted(base.glob("*.md")):
+                h = _parse_md_head(f)
+                nid = h.get("note_id")
+                if nid and args.from_tag in (_content_tags(h) or []):
+                    note_ids.append(nid)
+    if not note_ids:
+        raise ApiError("没有指定 --note-ids，或用 --from-tag 时本地镜像里找不到该标签")
+    add = getattr(args, "to_tag", "") or getattr(args, "add", "")
+    rem = getattr(args, "from_tag", "") if getattr(args, "to_tag", "") else getattr(args, "remove", "")
+    if add:
+        for nid in note_ids:
+            actions.append({"op": "tag_add", "note_id": nid,
+                           "tags": [add], "reason": getattr(args, "reason", "")})
+    if rem:
+        for nid in note_ids:
+            actions.append({"op": "tag_delete", "note_id": nid,
+                           "tag_name": rem, "reason": getattr(args, "reason", "")})
+    if not actions:
+        raise ApiError("至少要 --add / --remove，或 --from-tag + --to-tag")
+    plan = {"version": 1, "source": "tag-plan",
+            "summary": f"{len(actions)} 个动作（笔记 {len(note_ids)} 条）",
+            "actions": actions, "generated_at": now_iso()}
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(jdump({"plan": str(out), "actions": len(actions), "notes": len(note_ids),
+                 "dry_run_next": f"gn.py apply {out} --dry-run",
+                 "apply_next": f"gn.py apply {out} --confirm CONFIRM"}))
+    return 0
 
 
 def cmd_tag_add(args):
@@ -4689,6 +4801,11 @@ def build_parser():
     ln.add_argument("--lecture", required=True, help="讲名（= 文章标题）")
     ln.add_argument("--into", default="current", help="镜像子目录（相对数据目录），默认 current")
     ln.set_defaults(func=cmd_lecture_notes)
+    ts = sub.add_parser("tag-stats",
+                         help="本地聚合标签（无读接口，只能从镜像聚合；供标签管理与 AI 建议）")
+    ts.add_argument("--into", default="current", help="镜像子目录（相对数据目录），默认 current")
+    ts.add_argument("--sep", default="/", help="层级分隔符，默认 /")
+    ts.set_defaults(func=cmd_tag_stats)
     np = sub.add_parser("note-preview",
                          help="读一条笔记的正文（本地镜像，不联网、不耗配额，供界面预览）")
     np.add_argument("--note-id", required=True, help="笔记 id")
@@ -4736,6 +4853,18 @@ def build_parser():
     ta.add_argument("--tags", nargs="+", required=True)
     add_write(ta)
     ta.set_defaults(func=cmd_tag_add)
+    tp = sub.add_parser("tag-plan",
+                         help="生成标签操作计划（加/删/改名），不执行；配合 apply 干跑+确认")
+    tp.add_argument("--note-ids", default="", help="逗号分隔的笔记 id")
+    tp.add_argument("--from-tag", default="", help="只处理带这个标签的笔记（本地镜像聚合）")
+    tp.add_argument("--to-tag", default="", help="新标签名（与 --from-tag 合起来=改名）")
+    tp.add_argument("--add", default="", help="要加的标签名")
+    tp.add_argument("--remove", default="", help="要删的标签名")
+    tp.add_argument("--into", default="current", help="镜像子目录")
+    tp.add_argument("--sep", default="/", help="层级分隔符")
+    tp.add_argument("--reason", default="", help="动作原因（写进计划）")
+    tp.add_argument("--out", required=True, help="计划文件输出路径")
+    tp.set_defaults(func=cmd_tag_plan)
 
     tr = sub.add_parser("tag-remove", help="删除某个标签（system 类型标签不可删）")
     tr.add_argument("--note-id", required=True)
