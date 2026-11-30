@@ -253,6 +253,12 @@ seed(); state[SLOT.tagView] = true; state[SLOT.tagStats] = { phase: 'ready', dat
     { name: 'DeepSeek', count: 1, children: [] }],
 } }
 run('tag view + ready')
+// 11) AI 建议区（两个视图都渲染）
+seed(); run('structure + AI 建议区')
+seed(); state[SLOT.tagView] = true
+state[SLOT.tagStats] = { phase: 'ready', data: { tags: [{ name: '项目/net', count: 2, note_ids: ['1','2'], tag_ids: [] }], untagged: [], sep: '/', total_tags: 1, total_untagged: 0, hierarchy: [{ name: '项目', count: 2, children: [{ name: 'net', count: 2, children: [] }] }] } }
+state[SLOT.aiAdvice] = '【整理任务】\n...'
+run('tag view + AI 建议区')
 
 console.log(`\n${pass} 项通过，${fail} 项失败`)
 process.exit(fail ? 1 : 0)

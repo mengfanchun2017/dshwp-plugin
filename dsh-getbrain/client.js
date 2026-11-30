@@ -73,7 +73,7 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.14.0'
+const VER = '2.15.0'
 const VER_DATE = '2026-11-29'
 
 const zh = {
@@ -237,6 +237,21 @@ const zh = {
   tmOk: '计划已生成：',
   tmFail: '失败：',
   tmGoApply: '去「执行·回退」干跑 →',
+  // —— AI 建议 ——
+  aiAdvTitle: '让 AI 整理这些',
+  aiAdvHint: '面板出意图、对话里的 AI 出决策、插件出写操作。先勾选笔记，再生成指令拿给 AI；AI 回的清单粘回来就能生成计划。',
+  aiAdvGen: '生成指令（针对勾选的 ',
+  aiAdvGenSuffix: ' 项）',
+  aiAdvBuilding: '正在解析…',
+  aiAdvPh: '点上面「生成指令」得到给 AI 的文本；再把 AI 回的清单粘回这里',
+  aiAdvCopy: '复制给 AI',
+  aiAdvCopyFail: '已选中，请按 Ctrl+C',
+  aiAdvBuild: '用这段清单生成计划',
+  aiAdvBuilding2: '正在生成计划…',
+  aiAdvPrune: '顺带清掉不在新清单里的旧标签',
+  aiAdvOk: '计划已生成（{n} 个动作，覆盖 {m} 条笔记）',
+  aiAdvFail: '失败：',
+  aiAdvGoApply: '去「执行·回退」干跑 →',
   viewTag: '按标签',
   viewKb: '按知识库',
   iconNote: '一篇笔记（含多条划线）',
@@ -707,6 +722,21 @@ const en = {
   tmOk: 'Plan ready: ',
   tmFail: 'Failed: ',
   tmGoApply: 'Go to Apply & undo →',
+  // —— AI advice ——
+  aiAdvTitle: 'Let AI organize these',
+  aiAdvHint: 'The panel states the intent, the AI in your chat decides, the plugin performs the writes. Tick notes, generate the prompt for the AI, then paste its list back to build a plan.',
+  aiAdvGen: 'Generate prompt (for ',
+  aiAdvGenSuffix: ' ticked)',
+  aiAdvBuilding: 'Resolving…',
+  aiAdvPh: 'Click "Generate prompt" above, then paste the list the AI sends back here',
+  aiAdvCopy: 'Copy for AI',
+  aiAdvCopyFail: 'Selected — press Ctrl+C',
+  aiAdvBuild: 'Build plan from this list',
+  aiAdvBuilding2: 'Building plan…',
+  aiAdvPrune: 'Also drop old tags missing from the new list',
+  aiAdvOk: 'Plan ready ({n} actions across {m} notes)',
+  aiAdvFail: 'Failed: ',
+  aiAdvGoApply: 'Go to Apply & undo →',
   viewTag: 'By tag',
   viewKb: 'By KB',
   iconNote: 'A note (with several highlights)',
@@ -1161,6 +1191,11 @@ window.__ModuleLoader__.load({
       const [tmToTag, setTmToTag] = React.useState('')
       const [tmBusy, setTmBusy] = React.useState(false)
       const [tmResult, setTmResult] = React.useState(null)
+      // AI 建议：面板出指令 → 用户粘给 AI → AI 回清单 → 生成计划
+      const [aiAdvice, setAiAdvice] = React.useState('')
+      const [aiAdviceBusy, setAiAdviceBusy] = React.useState(false)
+      const [aiAdviceResult, setAiAdviceResult] = React.useState(null)
+      const [aiPrune, setAiPrune] = React.useState(false)
       const [plan, setPlan] = React.useState({ data: null })
       const [log, setLog] = React.useState({ lines: [] })
       // 树的展开状态：用 Set 存 key，分三层（知识库 / 目录 / 书）
@@ -2010,6 +2045,9 @@ window.__ModuleLoader__.load({
         tagOpen: [tagOpen, setTagOpen],
         tagManage: { fromTag: [tmFromTag, setTmFromTag], toTag: [tmToTag, setTmToTag],
           busy: [tmBusy, setTmBusy], result: [tmResult, setTmResult] },
+        // AI 建议
+        aiAdvice, setAiAdvice, aiAdviceBusy, setAiAdviceBusy,
+        aiAdviceResult, setAiAdviceResult, aiPrune, setAiPrune,
         undo: undos, onUndo, undoResult, undoBusy, undoArmed, setUndoArmed,
         // 「分类调整」页的目标选择器直接读这几个键。
         // act 是 renderXxx 的唯一入参：新增 render 用到的键必须在这里同步，
@@ -2488,7 +2526,8 @@ window.__ModuleLoader__.load({
           h('h2', { style: P.cardTitle }, T('tvManageTitle', '标签操作')),
           h('p', { style: { ...P.muted, fontSize: 11.5 } },
             T('tvManageHint', '先在上方展开标签，或直接输入标签名。所有写操作都会先出计划、干跑确认后才执行。')),
-          renderTagManage(T, h, P, data, act)))
+          renderTagManage(T, h, P, data, act),
+          renderAiAdvice(T, h, P, act)))
     }
 
     /**
@@ -2557,6 +2596,135 @@ window.__ModuleLoader__.load({
                     onClick: () => act.goApply && act.goApply() }, T('tmGoApply', '去「执行·回退」干跑 →'))
                 : null)
           : null)
+    }
+
+    /**
+     * AI 建议区：面板出结构化指令 → 用户粘给 AI → AI 回清单 → 粘回生成计划。
+     *
+     * 为何不是「面板里跑 AI」：插件是 Cordis 浏览器半，没有 LLM 通道；
+     * 而 DSH 的 agent 能调插件工具（getnote_*）。所以正确形态是
+     * 「面板出意图，对话里的 AI 出决策，插件出写操作」。
+     */
+    function renderAiAdvice(T, h, P, act) {
+      const sel = act.sel[0] || new Set()
+      const txt = act.aiAdvice || ''
+      const busy = !!act.aiAdviceBusy
+      const res = act.aiAdviceResult
+      const cnt = sel.size
+
+      const genPrompt = async () => {
+        // 先把勾选解析成 note_ids（面板拿的是层级键）
+        act.setAiAdviceBusy && act.setAiAdviceBusy(true)
+        act.setAiAdviceResult && act.setAiAdviceResult(null)
+        try {
+          const ids = []
+          if (sel.size) {
+            const r = await fetch('/plugins/getnote/resolve', {
+              method: 'POST', headers: { 'content-type': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify({ paths: Array.from(sel) }),
+            })
+            const d = await r.json()
+            if (d && d.noteIds) ids.push(...d.noteIds)
+          }
+          const statR = await fetch('/plugins/getnote/tag-stats', { credentials: 'same-origin' })
+          const stat = await statR.json()
+          const topTags = ((stat && stat.tags) || []).slice(0, 25).map((t) => t.name)
+          const body = ids.length
+            ? ids.map((id) => `  ${id}`).join('\n')
+            : '  （未勾选：我会告诉你怎么选）'
+          const prompt = [
+            '【整理任务】',
+            `范围：${cnt} 个层级，解析出 ${ids.length} 条笔记。`,
+            `候选标签（按用量）：${topTags.join('、') || '（无）'}`,
+            '标签分层用 / 表示，例如 项目/net-shell、领域/AI/Agent。',
+            '',
+            '请给出每条笔记应归入哪个标签（可多个）；并指出哪些是重复该合并、哪些该删。',
+            '输出格式（二选一，不要额外解释）：',
+            'A) JSON：[{"note_id":"...","tags":["项目/net-shell"]}, ...]',
+            'B) 行式：note_id 标签1,标签2',
+            '',
+            '笔记 id：',
+            body,
+          ].join('\n')
+          act.setAiAdvice && act.setAiAdvice(prompt)
+        } catch (e) {
+          act.setAiAdviceResult && act.setAiAdviceResult(
+            { ok: false, error: String((e && e.message) || e) })
+        } finally {
+          act.setAiAdviceBusy && act.setAiAdviceBusy(false)
+        }
+      }
+
+      const buildPlan = async () => {
+        if (!txt.trim()) {
+          act.setAiAdviceResult && act.setAiAdviceResult(
+            { ok: false, error: '先把 AI 回的清单粘进来' })
+          return
+        }
+        act.setAiAdviceBusy && act.setAiAdviceBusy(true)
+        act.setAiAdviceResult && act.setAiAdviceResult(null)
+        try {
+          const r = await fetch('/plugins/getnote/tag-suggest-plan', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ text: txt, prune: !!act.aiPrune }),
+          })
+          const d = await r.json()
+          act.setAiAdviceResult && act.setAiAdviceResult(d)
+          if (d && d.ok) act.goApply && act.goApply()
+        } catch (e) {
+          act.setAiAdviceResult && act.setAiAdviceResult(
+            { ok: false, error: String((e && e.message) || e) })
+        } finally {
+          act.setAiAdviceBusy && act.setAiAdviceBusy(false)
+        }
+      }
+
+      return h('section', { style: { ...P.card, marginTop: 12 } },
+        h('h2', { style: P.cardTitle }, T('aiAdvTitle', '让 AI 整理这些')),
+        h('p', { style: { ...P.muted, fontSize: 11.5 } },
+          T('aiAdvHint', '面板出意图、对话里的 AI 出决策、插件出写操作。先勾选笔记，再生成指令拿给 AI；AI 回的清单粘回来就能生成计划。')),
+        h('div', { style: { display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' } },
+          (() => {
+            const genLabel = busy
+              ? T('aiAdvBuilding', '正在解析…')
+              : T('aiAdvGen', '生成指令（针对勾选的 ') + cnt + T('aiAdvGenSuffix', ' 项）')
+            return h('button', { style: { ...P.btn, ...P.primary },
+              disabled: busy, onClick: genPrompt }, genLabel)
+          })(),
+          h('label', { style: { ...P.boolRow, fontSize: 11.5 } },
+            h('input', { type: 'checkbox', checked: !!act.aiPrune,
+              onChange: (e) => act.setAiPrune && act.setAiPrune(e.target.checked) }),
+            h('span', null, T('aiAdvPrune', '顺带清掉不在新清单里的旧标签')))),
+        h('textarea', {
+          style: { ...P.input, width: '100%', minHeight: 150, marginTop: 8,
+            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 11.5 },
+          value: txt,
+          placeholder: T('aiAdvPh', '点上面「生成指令」得到给 AI 的文本；再把 AI 回的清单粘回这里'),
+          onChange: (e) => act.setAiAdvice && act.setAiAdvice(e.target.value),
+        }),
+        h('div', { style: { display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' } },
+          h('button', { style: P.btn,
+            onClick: () => { act.copyText && act.copyText(txt, T('aiAdvCopyFail', '已选中，请按 Ctrl+C')) },
+            disabled: !txt }, T('aiAdvCopy', '复制给 AI')),
+          h('button', { style: { ...P.btn, ...P.primary },
+            disabled: busy || !txt.trim(), onClick: buildPlan },
+            busy ? T('aiAdvBuilding2', '正在生成计划…') : T('aiAdvBuild', '用这段清单生成计划')),
+          res && !res.ok
+            ? h('span', { style: { color: 'var(--dsw-alias-state-error-primary)', fontSize: 11.5 } },
+                T('aiAdvFail', '失败：') + String(res.error || ''))
+            : null,
+          res && res.ok
+            ? h('span', { style: { color: 'var(--dsw-alias-state-success-primary)', fontSize: 11.5 } },
+                T('aiAdvOk', '计划已生成（{n} 个动作，覆盖 {m} 条笔记）')
+                  .replace('{n}', res.actions).replace('{m}', res.notes)
+                  + (res.unparsedLines ? '；' + res.unparsedLines + ' 行没解析' : ''))
+            : null)),
+        res && res.ok
+          ? h('button', { style: { ...P.btn, marginTop: 8 },
+              onClick: () => act.goApply && act.goApply() }, T('aiAdvGoApply', '去「执行·回退」干跑 →'))
+          : null
     }
 
     function rowStyleOf(P, depth) {
@@ -2988,7 +3156,9 @@ window.__ModuleLoader__.load({
             renderMerge(T, h, P, act),
             renderDelete(T, h, P, act),
             // 预览在右栏底部（移动操作下面）
-            renderPreview(T, h, P, act.preview, act)))
+            renderPreview(T, h, P, act.preview, act),
+            // AI 建议：面板出意图 → 对话里的 AI 出决策 → 生成计划
+            renderAiAdvice(T, h, P, act)))
     }
 
     /**

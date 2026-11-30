@@ -22,7 +22,7 @@
 
 import { spawn } from 'node:child_process'
 import { readFile, mkdir as fspMkdir, writeFile as fspWriteFile, readdir as fspReaddir } from 'node:fs/promises'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
@@ -1506,6 +1506,53 @@ export function apply(ctx, config) {
         }
       },
     }), 'getnote: tag-plan route')
+
+    // 12f) AI 建议 → 计划：POST /plugins/getnote/tag-suggest-plan
+    //  body { text: "..." , prune?: bool }
+    //  把 AI 回的标签清单（JSON 或行式）生成为 apply 计划；不执行。
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/plugins/getnote/tag-suggest-plan',
+      handler: async (req, res) => {
+        const send = (code, obj) => {
+          res.writeHead(code, { 'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store' })
+          res.end(JSON.stringify(obj))
+        }
+        if (req.method !== 'POST') return send(405, { ok: false, error: 'POST only' })
+        try {
+          let raw = ''
+          for await (const chunk of req) {
+            raw += chunk
+            if (raw.length > 256 * 1024) throw new Error('请求体太大')
+          }
+          const body = JSON.parse(raw || '{}')
+          if (!body.text || !String(body.text).trim()) {
+            return send(400, { ok: false, error: '缺 text（AI 回的清单）' })
+          }
+          const st = path.join(config.dataDir, 'state')
+          mkdirSync(st, { recursive: true })
+          const inFile = path.join(st, '.sug.' + Date.now() + '.txt')
+          writeFileSync(inFile, String(body.text))
+          const out = path.join(st, 'plan.suggest.' + Date.now() + '.json')
+          const args = ['tag-suggest-plan', '--input', inFile, '--out', out]
+          if (body.prune) args.push('--prune')
+          const r = await runGn(config, resolveCreds(), args, undefined, 60000)
+          const txt = String(r.output || '')
+          const a = txt.indexOf('{')
+          const b = txt.lastIndexOf('}')
+          if (!r.ok || a < 0 || b <= a) {
+            return send(400, { ok: false, error: r.error || txt.slice(0, 400) })
+          }
+          const parsed = JSON.parse(txt.slice(a, b + 1))
+          invCache.plan = { path: out, at: Date.now() }
+          send(200, { ok: true, planPath: out, actions: parsed.actions,
+            notes: parsed.notes, unparsedLines: parsed.unparsed_lines })
+        } catch (error) {
+          send(400, { ok: false, error: String(error && error.message || error) })
+        }
+      },
+    }), 'getnote: tag-suggest-plan route')
 
     // 13) 合并：POST /plugins/getnote/merge
     //

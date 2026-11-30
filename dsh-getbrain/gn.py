@@ -3714,6 +3714,101 @@ def cmd_tag_plan(args):
     return 0
 
 
+# ── AI 建议 → 标签计划 ──────────────────────────────
+
+def _parse_suggestion_text(txt):
+    """解析 AI 回的清单。支持两种格式（优先 JSON）：
+
+      JSON: [{"note_id":"190...","tags":["项目/net-shell"]}, ...]
+      行式: note_id  标签1,标签2     或     note_id → 标签1,标签2
+
+    为何要宽容：AI 的输出格式不可能完全稳定，解析不了的行跳过并记录，不报错崩掉。
+    """
+    txt = str(txt).strip()
+    out = []
+    bad = []
+    if txt.startswith('[') or txt.startswith('{'):
+        try:
+            data = json.loads(txt)
+            for item in (data if isinstance(data, list) else [data]):
+                if not isinstance(item, dict):
+                    continue
+                nid = str(item.get('note_id') or item.get('id') or '').strip()
+                tags = item.get('tags') or item.get('add') or []
+                if isinstance(tags, str):
+                    tags = [t.strip() for t in re.split(r'[,，]', tags) if t.strip()]
+                if nid:
+                    out.append({'note_id': nid, 'tags': [str(t) for t in tags]})
+            return out, bad
+        except Exception as e:
+            # 不静默：JSON 看起来像但解析失败时，记下原因（否则用户不知道发生了什么）
+            bad.append('JSON 解析失败：' + str(e))
+    for line in txt.split('\n'):
+        line = line.strip()
+        if not line:
+            continue
+        m = re.match(r'^(\d{10,25})\s*(?:→|->|\:|\|)?\s*(.+)$', line)
+        if not m:
+            bad.append(line)
+            continue
+        tags = [t.strip() for t in re.split(r'[,，\s]+', m.group(2)) if t.strip()]
+        out.append({'note_id': m.group(1), 'tags': tags})
+    return out, bad
+
+
+def cmd_tag_suggest_plan(args):
+    """把 AI 回的标签建议生成为 apply 计划（不执行）。
+
+    输入文件支持两种格式（见 _parse_suggestion_text）：JSON 数组或行式。
+    每条笔记产出：add 里的新标签（tag_add）+ 需要去掉的旧标签（tag_delete）。
+
+    「去掉旧标签」的策略：
+    - 默认只加不删（安全）；
+    - --prune 时，把本地镜像里该笔记现有的、不在建议里的标签删掉
+      （只删 manual/ai 类型，system 不动）。
+    """
+    src = Path(args.input)
+    if not src.exists():
+        raise ApiError(f"建议文件不存在：{src}")
+    sug, bad = _parse_suggestion_text(src.read_text(encoding='utf-8'))
+    if not sug:
+        raise ApiError("没解析出任何建议（格式：JSON 数组，或「note_id 标签1,标签2」行）")
+    # 读本地镜像，拿每条笔记的现有标签（用于 --prune）
+    base = DATA_DIR / (getattr(args, 'into', '') or 'current')
+    have = {}
+    if base.is_dir() and getattr(args, 'prune', False):
+        for f in base.glob('*.md'):
+            h = _parse_md_head(f)
+            nid = h.get('note_id')
+            if nid:
+                have[nid] = set(_content_tags(h))
+    actions = []
+    for s in sug:
+        nid = s['note_id']
+        want = [t for t in s['tags'] if t]
+        if not want:
+            continue
+        for t in want:
+            actions.append({'op': 'tag_add', 'note_id': nid, 'tags': [t],
+                           'reason': 'AI 建议'})
+        if getattr(args, 'prune', False):
+            for old in sorted(have.get(nid, set()) - set(want)):
+                actions.append({'op': 'tag_delete', 'note_id': nid, 'tag_name': old,
+                               'reason': 'AI 建议：不在新清单里'})
+    if not actions:
+        raise ApiError("建议里没有任何可用的标签")
+    plan = {'version': 1, 'source': 'tag-suggest',
+            'summary': f"{len(actions)} 个动作（{len(sug)} 条笔记）",
+            'actions': actions, 'generated_at': now_iso()}
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding='utf-8')
+    print(jdump({'plan': str(out), 'actions': len(actions), 'notes': len(sug),
+                 'unparsed_lines': len(bad),
+                 'dry_run_next': f'gn.py apply {out} --dry-run'}))
+    return 0
+
+
 def cmd_tag_add(args):
     _, tagtbl = _load_ids_table()
     dup = {nm: _ids_for_name(tagtbl, nm) for nm in (args.tags or []) if len(_ids_for_name(tagtbl, nm)) > 1}
@@ -4865,6 +4960,14 @@ def build_parser():
     tp.add_argument("--reason", default="", help="动作原因（写进计划）")
     tp.add_argument("--out", required=True, help="计划文件输出路径")
     tp.set_defaults(func=cmd_tag_plan)
+    sp = sub.add_parser("tag-suggest-plan",
+                         help="把 AI 回的标签清单生成为计划（不执行）")
+    sp.add_argument("--input", required=True, help="AI 回的清单文件（JSON 或行式）")
+    sp.add_argument("--out", required=True, help="计划文件输出路径")
+    sp.add_argument("--into", default="current", help="镜像子目录")
+    sp.add_argument("--prune", action="store_true",
+                    help="同时删掉该笔记现有、不在新清单里的标签")
+    sp.set_defaults(func=cmd_tag_suggest_plan)
 
     tr = sub.add_parser("tag-remove", help="删除某个标签（system 类型标签不可删）")
     tr.add_argument("--note-id", required=True)
