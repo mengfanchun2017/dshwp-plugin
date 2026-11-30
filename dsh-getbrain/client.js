@@ -73,7 +73,7 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.13.5'
+const VER = '2.13.6'
 const VER_DATE = '2026-11-29'
 
 const zh = {
@@ -217,6 +217,8 @@ const zh = {
   pvHint: '点左侧任意一行（系列 / 书 / 讲）就在这里看它的第一条笔记。勾选是另一回事：勾左侧框=选中，用于合并与移动。',
   pvEmpty: '没有可预览的笔记。',
   rowPrevHint: '点击预览第一条笔记；勾左侧框=选中',
+  iconNote: '一篇笔记（含多条划线）',
+  iconNoteLine: '一条笔记',
   pvLoading: '正在读本地镜像…',
   pvFail: '读取失败：',
   pvOpen: '打开原文',
@@ -308,7 +310,10 @@ const zh = {
   delIdPh: '数字 ID（可从勾选带入）',
   delResolving: '正在解析…',
   delUseSel: '用勾选的那一条',
-  delSelNeed: '先在上面的树上勾选要删的那一篇，或直接填 ID',
+  delSelNeed: '先在左侧树上勾选要删的笔记（可多选），然后点下方「用勾选的笔记」。',
+  delIdsTitle: '将删除 {n} 条：',
+  delClearIds: '清空列表',
+  delSkipTrash: '不备份直接删（本地镜像里没有这条笔记时选它）',
   delAck: '我知道删除可能不可恢复',
   delDry: '干跑（先备份到 trash/，不删）',
   delArm: '准备删除…',
@@ -660,6 +665,8 @@ const en = {
   pvHint: 'Click any row on the left (series / book / lecture) to see its first note here. Ticking is a separate thing: tick the box on the left to select, for merging and moving.',
   pvEmpty: 'No notes to preview.',
   rowPrevHint: 'Click to preview the first note; tick the box to select',
+  iconNote: 'A note (with several highlights)',
+  iconNoteLine: 'A single note',
   pvLoading: 'Reading the local mirror…',
   pvFail: 'Failed to read: ',
   pvOpen: 'Open original',
@@ -751,7 +758,10 @@ const en = {
   delIdPh: 'Numeric ID (can be filled from selection)',
   delResolving: 'Resolving…',
   delUseSel: 'Use the selected one',
-  delSelNeed: 'Tick the lecture you want to delete in the tree above, or type an ID',
+  delSelNeed: 'Tick the notes to delete on the left tree (multiple allowed), then click "Use ticked notes" below.',
+  delIdsTitle: 'Will delete {n} notes:',
+  delClearIds: 'Clear list',
+  delSkipTrash: 'Delete without backing up (tick this when the note is missing from the local mirror)',
   delAck: 'I understand deletion may be irreversible',
   delDry: 'Dry run (copy to trash/ first, do not delete)',
   delArm: 'Prepare to delete…',
@@ -1446,34 +1456,40 @@ window.__ModuleLoader__.load({
       // 为何要一整套本地状态而不是复用 apply：删除不能混进批量计划，
       // 也不能默认干跑——它需要“展开、勾确认、先干跑、再真删”四步。
       const [delOpen, setDelOpen] = React.useState(false)
-      const [delNoteId, setDelNoteId] = React.useState('')
+      // delIds：待删的 note_id 列表（从勾选带入，可多条）。
+      // 不再要求手填 ID，也不再限一条——多选就是用来批量删的。
+      const [delIds, setDelIds] = React.useState([])
       const [delAck, setDelAck] = React.useState(false)
       const [delResult, setDelResult] = React.useState(null)
       const [delBusy, setDelBusy] = React.useState(false)
       const [delArmed, setDelArmed] = React.useState(false)
+      const [delSkipTrash, setDelSkipTrash] = React.useState(false)
+      // 逐条删（干跑或真删）。一条失败不影响后面的，但会把失败原因列出来。
       const runDelete = React.useCallback(async (dry) => {
-        if (delBusy || !delNoteId) return
+        if (delBusy || !delIds.length) return
         setDelBusy(true)
         setDelResult(null)
+        const out = []
         try {
-          const r = await fetch('/plugins/getnote/delete', {
-            method: 'POST',
-            headers: { 'content-type': 'application/json' },
-            credentials: 'same-origin',
-            // acknowledged 必须反映真实勾选：写死 true 等于把服务端的
-            // 二次确认变成摆设，勾框就成了纯装饰。
-            body: JSON.stringify({ confirm: 'DELETE', acknowledged: !!delAck,
-              dryRun: dry, noteId: delNoteId }),
-          })
-          const d = await r.json()
-          setDelResult(d)
-          if (d && d.ok && !dry) setDelArmed(false)
+          for (const id of delIds) {
+            const r = await fetch('/plugins/getnote/delete', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              credentials: 'same-origin',
+              body: JSON.stringify({ confirm: 'DELETE', acknowledged: !!delAck,
+                dryRun: dry, noteId: String(id), skipTrash: !!delSkipTrash }),
+            })
+            const d = await r.json()
+            out.push({ id: String(id), ok: !!(d && d.ok), text: (d && (d.output || d.error)) || ('HTTP ' + r.status) })
+          }
+          setDelResult({ ok: out.every((x) => x.ok), output: out })
+          if (out.every((x) => x.ok) && !dry) setDelArmed(false)
         } catch (e) {
           setDelResult({ ok: false, error: String((e && e.message) || e) })
         } finally {
           setDelBusy(false)
         }
-      }, [delNoteId, delBusy, delAck])
+      }, [delIds, delBusy, delAck, delSkipTrash])
 
       // 把树上勾的层级路径转成 note_id。
       // 为何必须做这一步：直接要求用户手填 19 位 note_id 等于没法用。
@@ -1500,15 +1516,12 @@ window.__ModuleLoader__.load({
             return
           }
           setDelArmed(false)
-          if (ids.length === 1) {
-            setDelNoteId(String(ids[0]))
-            setDelResult({ ok: true, output: '已从勾选带入 1 条笔记：' + ids[0] })
-          } else {
-            // 多层勾选会解析出很多条。删除只能一条条来，所以不默默取第一条。
-            setDelResult({ ok: false,
-              error: '这次勾选解析出 ' + ids.length + ' 条笔记。删除只能一次一条：'
-                + '请只勾选一篇「讲」，或直接填 ID。前几个：' + ids.slice(0, 5).join(', ') })
-          }
+          // 多条也全部带入：删除区会把它们列出来逐条删。
+          setDelIds(ids.map(String))
+          setDelResult({ ok: true,
+            output: '已从勾选带入 ' + ids.length + ' 条笔记（最多显示前 10 个）：'
+              + ids.slice(0, 10).join(', ') + (ids.length > 10 ? ' …' : '') })
+          setDelArmed(false)
         } catch (e) {
           setDelResult({ ok: false, error: String((e && e.message) || e) })
         } finally {
@@ -1930,9 +1943,10 @@ window.__ModuleLoader__.load({
         // 漏了就是默认视图一渲染就 throw（被平台错误边界吞成一片空白）。
         targetKind, setTargetKind, topicId, setTopicId, tagName, setTagName,
         newKbName, setNewKbName,
-        del: { open: [delOpen, setDelOpen], noteId: [delNoteId, setDelNoteId],
+        del: { open: [delOpen, setDelOpen], ids: [delIds, setDelIds],
           ack: [delAck, setDelAck], result: [delResult, setDelResult],
           busy: [delBusy, setDelBusy], armed: [delArmed, setDelArmed],
+          skipTrash: [delSkipTrash, setDelSkipTrash],
           run: runDelete, resolveFromSel: loadFromSel, resolving: delResolving },
         mg: { open: [mgOpen, setMgOpen], ack: [mgAck, setMgAck],
           title: [mgTitle, setMgTitle], result: [mgResult, setMgResult],
@@ -2383,9 +2397,39 @@ window.__ModuleLoader__.load({
       }
       // 勾选/取消一个层级（任意层）。setSel 直接传值，不走 setter。
       // 勾选只负责「选中」（用于合并/移动）；预览走行点击，两者独立。
+      // 收集一个层级下的所有「讲」键（级联勾选用）。
+      // key 可能是：kb / kb\0co / kb\0co\0book / kb\0co\0book\0lecture。
+      const leafKeysUnder = (key) => {
+        const parts = String(key).split('\u0000')
+        const out = []
+        const kbs = (inv && inv.data && inv.data.knowledge_bases) || []
+        for (const kb of kbs) {
+          if (parts[0] && kb.name !== parts[0]) continue
+          for (const co of (kb.courses || [])) {
+            if (parts[1] && co.name !== parts[1]) continue
+            for (const bk of (co.books || [])) {
+              if (parts[2] && (bk.name || '\u0001flat') !== parts[2]) continue
+              for (const lc of (bk.lectures || [])) {
+                out.push(kb.name + '\u0000' + co.name + '\u0000' + (bk.name || '\u0001flat') + '\u0000' + lc.name)
+              }
+            }
+          }
+        }
+        return out
+      }
+
+      // 勾选只负责「选中」（用于合并/移动）；预览走行点击，两者独立。
+      // 级联：选上层（库/系列/书）时，默认把它下面的「讲」全部选中；
+      // 取消上层时，一并取消它下面的讲。
       const pick = (key) => {
         const next = new Set(sel)
-        if (next.has(key)) next.delete(key); else next.add(key)
+        const turningOn = !next.has(key)
+        if (turningOn) next.add(key); else next.delete(key)
+        const leaves = leafKeysUnder(key)
+        // 只有上层（含子层）才需要展开；「讲」本身 leaves = [自己]，不影响。
+        for (const lk of leaves) {
+          if (turningOn) next.add(lk); else next.delete(lk)
+        }
         act.setSel(next)
       }
       const chev = (on) => on ? '▾' : '▸'
@@ -2512,6 +2556,7 @@ window.__ModuleLoader__.load({
                     style: { display: 'flex', alignItems: 'center', gap: 8,
                       paddingLeft: 40, paddingTop: 2, paddingBottom: 2, fontSize: 11.5 },
                   },
+                    h('span', { style: P.treeIcon, title: T('iconNoteLine', '一条笔记') }, '📝'),
                     h('span', { style: { flex: 1, minWidth: 0, overflow: 'hidden',
                       textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
                       (n.title || '(无标题)').slice(0, 60)),
@@ -2547,7 +2592,9 @@ window.__ModuleLoader__.load({
               },
                 h('span', { style: P.treeCheck, onClick: (e) => { e.stopPropagation(); pick(lk) } },
                   picked ? '☑' : '☐'),
-                h('span', { style: P.treeName, onClick: (e) => { e.stopPropagation(); act.previewKey(lk) } },
+                h('span', { style: P.treeIcon, title: T('iconNote', '一篇笔记（含多条划线）') }, '📄'),
+                h('span', { style: { ...P.treeName, cursor: 'pointer' },
+                  onClick: (e) => { e.stopPropagation(); act.previewKey(lk) } },
                   lc.name || '(无标题)'),
 
                 h('span', {
@@ -2627,18 +2674,23 @@ window.__ModuleLoader__.load({
       // 两栏：左边树与操作，右边预览。
       // 为何预览要独立一栏：用户要求「点哪个就预览哪个」——预览和勾选是两件事，
       // 勾选服务于合并/移动（可多个），预览服务于看内容（点哪看哪）。
-      return h('div', { style: { display: 'flex', gap: 12, alignItems: 'flex-start' } },
-        h('div', { style: { flex: '1 1 58%', minWidth: 0 } },
-          h('p', { style: { ...P.muted, marginBottom: 10 } },
-            T('invIntro', '层级分三类，语义不同：我的知识库（我自己建的）、待归类（还没归库的笔记）、电子书书架（得到买书自动生成，不是我的分类）。\n官方 API 里知识库是平的，目录/书/讲 只存在于本地重建。')),
-          h('p', { style: { ...P.muted, fontSize: 11.5 } },
-            T('invDirOnly', '结构口径：知识库（平台·扁平）→ 系列（本地按第一个内容标签分组，唯一）→ 书（本地从标题提取）→ 讲（本地按文章聚合）。')),
-        h('div', { style: P.treeBox }, kbNodes),
-        h('p', { style: P.dirLine },
-          T('invStat', '共 {t} 条笔记，未归知识库 {u} 条，无来源 {s} 条。')
-            .replace('{t}', d.total).replace('{u}', d.untopiced).replace('{s}', d.no_source)),
-        totalSel
-          ? h('div', { style: P.selBar },
+      return h('div', null,
+        // 说明全宽（在两栏之上）
+        h('p', { style: { ...P.muted, marginBottom: 10 } },
+          T('invIntro', '层级分三类，语义不同：我的知识库（我自己建的）、待归类（还没归库的笔记）、电子书书架（得到买书自动生成，不是我的分类）。\n官方 API 里知识库是平的，目录/书/讲 只存在于本地重建。')),
+        h('p', { style: { ...P.muted, fontSize: 11.5 } },
+          T('invDirOnly', '结构口径：知识库（平台·扁平）→ 系列（本地按第一个内容标签分组，唯一）→ 书（本地从标题提取）→ 讲（本地按文章聚合）。')),
+        h('div', { style: { display: 'flex', gap: 12, alignItems: 'flex-start' } },
+          // 左 30%：树（标题太长则换行）
+          h('div', { style: { flex: '0 0 30%', minWidth: 0 } },
+            h('div', { style: P.treeBox }, kbNodes),
+            h('p', { style: P.dirLine },
+              T('invStat', '共 {t} 条笔记，未归知识库 {u} 条，无来源 {s} 条。')
+                .replace('{t}', d.total).replace('{u}', d.untopiced).replace('{s}', d.no_source)))),
+          // 右 70%：移动操作在最上，然后是合并 / 删除 / 预览
+          h('div', { style: { flex: '1 1 70%', minWidth: 0 } },
+            totalSel
+              ? h('div', { style: P.selBar },
               h('span', null, T('selCount', '已选 {n} 项').replace('{n}', totalSel)),
               h('button', { style: P.btn, onClick: () => act.setSel(new Set()) },
                 T('selClear', '清空')),
@@ -2703,11 +2755,10 @@ window.__ModuleLoader__.load({
                 T('selMove', '移动 / 生成计划 →')))
           : h('p', { style: P.muted },
               T('selHint', '勾选笔记（可多选）后，在下方选「移动到」哪个知识库，再生成计划。')),
-          renderMerge(T, h, P, act),
-          renderDelete(T, h, P, act)),
-        // 右栏：预览。与勾选无关，点哪行看哪条。
-        h('div', { style: { flex: '1 1 42%', minWidth: 0 } },
-          renderPreview(T, h, P, act.preview, act)))
+            renderMerge(T, h, P, act),
+            renderDelete(T, h, P, act),
+            // 预览在右栏底部（移动操作下面）
+            renderPreview(T, h, P, act.preview, act)))
     }
 
     /**
@@ -2894,18 +2945,17 @@ window.__ModuleLoader__.load({
     function renderDelete(T, h, P, act) {
       const dl = act.del || {}
       const [open, setOpen] = dl.open || [false, () => {}]
-      const [noteId, setNoteId] = dl.noteId || ['', () => {}]
+      const [ids, setIds] = dl.ids || [[], () => {}]
       const [ack, setAck] = dl.ack || [false, () => {}]
       const [result, setResult] = dl.result || [null, () => {}]
       const [busy, setBusy] = dl.busy || [false, () => {}]
       const [armed, setArmed] = dl.armed || [false, () => {}]
       const delResolving = !!dl.resolving
 
-      // 删除只处理一条：把树上勾的层级交给 loadFromSel 去解析成 note_id。
-      // 之前靠人自己填 19 位 ID，根本没法用——现在从勾选带入。
+      // 删除直接从勾选带入，不需要手填 ID（一般人也找不到）。
+      // 多条也能删：列表列出来，逐条执行，失败原因逐条显示。
       const picked = (act.selPaths || []).slice()
       const canUse = picked.length > 0
-
       const head = h('div', { style: { ...P.sgHead, marginTop: 16 } },
         h('h2', { style: { ...P.cardTitle, marginBottom: 0 } }, T('delTitle', '删除笔记')),
         h('span', { style: { ...P.muted, fontSize: 11 } },
@@ -2921,16 +2971,20 @@ window.__ModuleLoader__.load({
 
       return h('section', { style: { ...P.card, marginTop: 12 } }, head,
         h('p', { style: P.muted }, T('delWarn',
-          '官方 FAQ 自列 bug：删除后可能直接彻底删除、不进回收站。所以：① 每次只删一条；② 删前先把正文存到本地 trash/；③ 存不下就拒绝删除。')),
+          '官方 FAQ 自列 bug：删除后可能直接彻底删除、不进回收站。所以删前会先把正文存到本地 trash/；存不下时默认拒绝（可勾选下方「不备份」强制删）。')),
+
+        // 待删列表（从勾选带入）
+        ids.length
+          ? h('div', { style: { marginTop: 10 } },
+              h('p', { style: { fontSize: 12, marginBottom: 4 } },
+                T('delIdsTitle', '将删除 {n} 条：').replace('{n}', ids.length)),
+              h('ul', { style: { margin: 0, paddingLeft: 18, maxHeight: 120, overflow: 'auto' } },
+                ids.map((id, i) => h('li', { key: 'del-' + i, style: { fontSize: 11.5, fontVariantNumeric: 'tabular-nums' } }, String(id)))),
+              h('button', { style: { ...P.btn, marginTop: 6, fontSize: 11 },
+                onClick: () => { setIds([]); setArmed(false) } }, T('delClearIds', '清空列表')))
+          : h('p', { style: { ...P.muted, fontSize: 11.5, marginTop: 10 } },
 
         h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' } },
-          h('span', { style: { fontSize: 12 } }, T('delIdLabel', '笔记 ID')),
-          h('input', {
-            style: { ...P.input, width: 220 },
-            placeholder: T('delIdPh', '数字 ID（可从勾选带入）'),
-            value: noteId,
-            onChange: (e) => { setNoteId(e.target.value.replace(/[^\d]/g, '')); setArmed(false) },
-          }),
           canUse
             ? h('button', {
                 style: P.btn,
@@ -2938,9 +2992,9 @@ window.__ModuleLoader__.load({
                 onClick: () => dl.resolveFromSel && dl.resolveFromSel(picked),
               }, delResolving
                 ? T('delResolving', '正在解析…')
-                : T('delUseSel', '用勾选的那一条'))
-            : h('span', { style: { ...P.muted, fontSize: 11 } },
-                T('delSelNeed', '先在上面的树上勾选要删的那一篇，或直接填 ID'))),
+                : T('delUseSel', '用勾选的笔记'))
+            : null),
+
         h('label', { style: { ...P.boolRow, marginTop: 10 } },
           h('input', {
             type: 'checkbox', checked: ack,
@@ -2949,10 +3003,19 @@ window.__ModuleLoader__.load({
           h('span', { style: { color: 'var(--dsw-alias-state-error-primary)' } },
             T('delAck', '我知道删除可能不可恢复'))),
 
+        // 本地没有副本时（note_not_found）的明确出路
+        h('label', { style: { ...P.boolRow, marginTop: 6 } },
+          h('input', {
+            type: 'checkbox', checked: skipTrash,
+            onChange: (e) => setSkipTrash(e.target.checked),
+          }),
+          h('span', { style: { fontSize: 11.5 } },
+            T('delSkipTrash', '不备份直接删（本地镜像里没有这条笔记时选它）'))),
+
         h('div', { style: { display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' } },
           h('button', {
-            style: { ...P.btn, ...(busy || !noteId || !ack ? { opacity: 0.5, cursor: 'not-allowed' } : null) },
-            disabled: busy || !noteId || !ack,
+            style: { ...P.btn, ...(busy || !ids.length || !ack ? { opacity: 0.5, cursor: 'not-allowed' } : null) },
+            disabled: busy || !ids.length || !ack,
             onClick: () => dl.run && dl.run(true),
           }, T('delDry', '干跑（先备份到 trash/，不删）')),
           armed
@@ -2962,8 +3025,8 @@ window.__ModuleLoader__.load({
                 onClick: () => dl.run && dl.run(false),
               }, T('delReally', '真的删掉（不可恢复）'))
             : h('button', {
-                style: { ...P.btn, ...(busy || !noteId || !ack ? { opacity: 0.5, cursor: 'not-allowed' } : null) },
-                disabled: busy || !noteId || !ack,
+                style: { ...P.btn, ...(busy || !ids.length || !ack ? { opacity: 0.5, cursor: 'not-allowed' } : null) },
+                disabled: busy || !ids.length || !ack,
                 onClick: () => setArmed(true),
               }, T('delArm', '准备删除…'))),
 
@@ -2979,7 +3042,7 @@ window.__ModuleLoader__.load({
               result.output
                 ? h('pre', { style: P.logPre }, String(result.output).slice(0, 2000))
                 : null)
-          : null)
+          : null))
     }
 
     /**
@@ -3782,9 +3845,11 @@ window.__ModuleLoader__.load({
         },
         treeChev: { flex: '0 0 12px', fontSize: 10, color: txt2, opacity: 0.8 },
         treeCheck: { flex: '0 0 14px', fontSize: 12, color: txt2 },
+        treeIcon: { flex: '0 0 auto', fontSize: 12 },
         treeName: {
-          flex: 1, minWidth: 0, overflow: 'hidden',
-          textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          flex: 1, minWidth: 0,
+          // 左栏只给 30%，标题太长就换行（不截断）
+          whiteSpace: 'normal', wordBreak: 'break-word', lineHeight: 1.4,
         },
         treeCount: {
           flex: '0 0 auto', fontSize: 11, color: txt2,
