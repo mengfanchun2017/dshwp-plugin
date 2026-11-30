@@ -73,7 +73,7 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.13.7'
+const VER = '2.14.0'
 const VER_DATE = '2026-11-29'
 
 const zh = {
@@ -217,6 +217,28 @@ const zh = {
   pvHint: '点左侧任意一行（系列 / 书 / 讲）就在这里看它的第一条笔记。勾选是另一回事：勾左侧框=选中，用于合并与移动。',
   pvEmpty: '没有可预览的笔记。',
   rowPrevHint: '点击预览第一条笔记；勾左侧框=选中',
+  // —— 标签视图 ——
+  tvTitle: '标签整理',
+  tvSub: '知识库是扁平的（平台无目录），层级用标签名里的 / 表示',
+  tvBack: '← 按知识库',
+  tvLoading: '正在本地聚合标签（不联网，扫 4000+ 个文件头）…',
+  tvFail: '读取失败：',
+  tvStat: '共 {t} 个标签，{n} 条笔记没有标签。分隔符：{sep}',
+  tvTagHint: '展开/收起；点右侧可对标签做操作',
+  tvManageTitle: '标签操作',
+  tvManageHint: '先在上方展开标签，或直接输入标签名。所有写操作都会先出计划、干跑确认后才执行。',
+  tmFrom: '原标签',
+  tmFromPh: '如 强基计划',
+  tmTo: '新标签',
+  tmToPh: '如 学业/强基计划（可用 / 分层）',
+  tmBuild: '生成计划',
+  tmBuilding: '正在生成计划…',
+  tmHint: '只填「新标签」= 给选中/原标签的笔记批量加标签；两个都填 = 改名（加新+删旧）。共 {n} 条笔记带标签。',
+  tmOk: '计划已生成：',
+  tmFail: '失败：',
+  tmGoApply: '去「执行·回退」干跑 →',
+  viewTag: '按标签',
+  viewKb: '按知识库',
   iconNote: '一篇笔记（含多条划线）',
   iconNoteLine: '一条笔记',
   pvLoading: '正在读本地镜像…',
@@ -665,6 +687,28 @@ const en = {
   pvHint: 'Click any row on the left (series / book / lecture) to see its first note here. Ticking is a separate thing: tick the box on the left to select, for merging and moving.',
   pvEmpty: 'No notes to preview.',
   rowPrevHint: 'Click to preview the first note; tick the box to select',
+  // —— tag view ——
+  tvTitle: 'Organize by tag',
+  tvSub: 'Knowledge bases are flat (the platform has no folders); depth comes from / in tag names',
+  tvBack: '← By knowledge base',
+  tvLoading: 'Aggregating tags locally (no network; scans 4000+ file headers)…',
+  tvFail: 'Failed: ',
+  tvStat: '{t} tags, {n} notes without one. Separator: {sep}',
+  tvTagHint: 'Expand/collapse; use the tag actions on the right',
+  tvManageTitle: 'Tag actions',
+  tvManageHint: 'Expand a tag above, or type a tag name. Every write goes through a plan and a dry-run first.',
+  tmFrom: 'From tag',
+  tmFromPh: 'e.g. Project',
+  tmTo: 'To tag',
+  tmToPh: 'e.g. study/project (use / for depth)',
+  tmBuild: 'Build plan',
+  tmBuilding: 'Building plan…',
+  tmHint: 'Only "To tag" = add that tag to the selected notes. Both = rename (add new + remove old). {n} tagged notes in total.',
+  tmOk: 'Plan ready: ',
+  tmFail: 'Failed: ',
+  tmGoApply: 'Go to Apply & undo →',
+  viewTag: 'By tag',
+  viewKb: 'By KB',
   iconNote: 'A note (with several highlights)',
   iconNoteLine: 'A single note',
   pvLoading: 'Reading the local mirror…',
@@ -1112,6 +1156,11 @@ window.__ModuleLoader__.load({
       // 标签视图：与「按知识库」互斥。数据来自 tag-stats（本地聚合）。
       const [tagView, setTagView] = React.useState(false)
       const [tagStats, setTagStats] = React.useState({ phase: 'idle' })
+      const [tagOpen, setTagOpen] = React.useState(new Set())
+      const [tmFromTag, setTmFromTag] = React.useState('')
+      const [tmToTag, setTmToTag] = React.useState('')
+      const [tmBusy, setTmBusy] = React.useState(false)
+      const [tmResult, setTmResult] = React.useState(null)
       const [plan, setPlan] = React.useState({ data: null })
       const [log, setLog] = React.useState({ lines: [] })
       // 树的展开状态：用 Set 存 key，分三层（知识库 / 目录 / 书）
@@ -1957,6 +2006,10 @@ window.__ModuleLoader__.load({
         delPickFromSel, preview, loadPreview, previewFromSel, previewKey, clearPreview,
         // 标签视图
         tagView, setTagView, tagStats, loadTagStats,
+        // 标签操作
+        tagOpen: [tagOpen, setTagOpen],
+        tagManage: { fromTag: [tmFromTag, setTmFromTag], toTag: [tmToTag, setTmToTag],
+          busy: [tmBusy, setTmBusy], result: [tmResult, setTmResult] },
         undo: undos, onUndo, undoResult, undoBusy, undoArmed, setUndoArmed,
         // 「分类调整」页的目标选择器直接读这几个键。
         // act 是 renderXxx 的唯一入参：新增 render 用到的键必须在这里同步，
@@ -2367,6 +2420,149 @@ window.__ModuleLoader__.load({
     //  交互约定：先选中（不写线上），再生成计划，最后显式确认才发写请求。
     //  删除一律走双重闸门（勾选 + 输入词），与 gn.py 的 CLI 保持一致。
     // ────────────────────────────────────────────────────────────────
+    /**
+     * 标签视图：知识库扁平，下面按标签分层（标签名里的 `/` 还原层级）。
+     *
+     * 为何不做「知识库 → 标签」两层：平台知识库内无目录（实测），
+     * 而用户要的是「像 App 里那样的目录」——所以直接把标签作为第一层，
+     * 知识库信息放到每个标签组后面的 chip 里（一条笔记可能属于多个库）。
+     */
+    function renderTagView(T, h, P, ts, act) {
+      const head = h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' } },
+        h('h2', { style: { ...P.cardTitle, margin: 0 } }, T('tvTitle', '标签整理')),
+        h('span', { style: { ...P.muted, fontSize: 11.5 } },
+          T('tvSub', '知识库是扁平的（平台无目录），层级用标签名里的 / 表示')),
+        h('button', { style: { ...P.btn, marginLeft: 'auto' },
+          onClick: () => act.setTagView(false) }, T('tvBack', '← 按知识库')))
+
+      if (ts.phase === 'idle' || ts.phase === 'loading') {
+        return h('div', null, head,
+          h('section', { style: P.card },
+            h('p', { style: P.muted }, T('tvLoading', '正在本地聚合标签（不联网，扫 4000+ 个文件头）…'))))
+      }
+      if (ts.phase === 'error') {
+        return h('div', null, head,
+          h('section', { style: P.card },
+            h('p', { style: { ...P.muted, color: 'var(--dsw-alias-state-error-primary)' } },
+              T('tvFail', '读取失败：') + String(ts.error || ''))))
+      }
+      const data = ts.data || {}
+      const hierarchy = data.hierarchy || []
+      const total = (data.tags || []).length
+      const sep = data.sep || '/'
+
+      // 标签树：一级标签可展开，子级递归
+      const [open, setOpen] = act.tagOpen || [new Set(), () => {}]
+      const toggle = (key) => {
+        const next = new Set(open)
+        if (next.has(key)) next.delete(key); else next.add(key)
+        setOpen(next)
+      }
+      const renderTagNode = (node, path, depth) => {
+        const key = path
+        const isOpen = open.has(key)
+        const hasKids = (node.children || []).length > 0
+        const row = h('div', {
+          key: 'tg-' + key,
+          style: { ...rowStyleOf(P, depth), cursor: 'pointer' },
+          onClick: () => toggle(key),
+          title: T('tvTagHint', '展开/收起；点右侧可对标签做操作'),
+        },
+          hasKids
+            ? h('span', { style: P.treeChev }, isOpen ? '▾' : '▸')
+            : h('span', { style: P.treeChev }, '·'),
+          h('span', { style: P.treeName }, node.name),
+          h('span', { style: P.treeCount }, String(node.count)))
+        if (!hasKids || !isOpen) return row
+        return [row, ...(node.children || []).map((c) => renderTagNode(c, path + sep + c.name, depth + 1))]
+      }
+      const tagNodes = [].concat(...hierarchy.map((n) => renderTagNode(n, n.name, 0)))
+
+      return h('div', null,
+        head,
+        h('p', { style: { ...P.muted, fontSize: 11.5 } },
+          T('tvStat', '共 {t} 个标签，{n} 条笔记没有标签。分隔符：{sep}')
+            .replace('{t}', total).replace('{n}', data.total_untagged || 0).replace('{sep}', sep)),
+        h('div', { style: P.treeBox }, tagNodes),
+        h('section', { style: { ...P.card, marginTop: 12 } },
+          h('h2', { style: P.cardTitle }, T('tvManageTitle', '标签操作')),
+          h('p', { style: { ...P.muted, fontSize: 11.5 } },
+            T('tvManageHint', '先在上方展开标签，或直接输入标签名。所有写操作都会先出计划、干跑确认后才执行。')),
+          renderTagManage(T, h, P, data, act)))
+    }
+
+    /**
+     * 标签操作区：新建 / 删除 / 改名 / 批量贴。
+     *
+     * 重要约束（实测）：
+     * - 平台不支持标签改名 ⇒ 用「加新 + 删旧」模拟；
+     * - tags/delete 只收单个 tag_id；
+     * - 没有「按标签找笔记」读接口 ⇒ 笔记列表来自本地镜像聚合。
+     *
+     * 所以这里只负责「生成计划」，执行统一去「执行·回退」页（干跑/确认/撤销）。
+     */
+    function renderTagManage(T, h, P, data, act) {
+      const tm = act.tagManage || {}
+      const [fromTag, setFromTag] = tm.fromTag || ['', () => {}]
+      const [toTag, setToTag] = tm.toTag || ['', () => {}]
+      const [busy, setBusy] = tm.busy || [false, () => {}]
+      const [result, setResult] = tm.result || [null, () => {}]
+      const noteCount = (data.tags || []).reduce((s, t) => s + (t.count || 0), 0)
+
+      // 生成计划：优先用面板输入，其次用当前勾选
+      const build = async () => {
+        setBusy(true); setResult(null)
+        try {
+          const r = await fetch('/plugins/getnote/tag-plan', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ fromTag, toTag, noteIds: Array.from(act.sel[0] || []) }),
+          })
+          const d = await r.json()
+          setResult(d)
+          if (d && d.ok && d.planPath) {
+            // 计划已生成 → 直接切到「执行·回退」页干跑
+            act.goApply && act.goApply()
+          }
+        } catch (e) {
+          setResult({ ok: false, error: String((e && e.message) || e) })
+        } finally { setBusy(false) }
+      }
+
+      const tagNames = (data.tags || []).map((t) => t.name)
+      return h('div', null,
+        h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' } },
+          h('span', { style: { fontSize: 12 } }, T('tmFrom', '原标签')),
+          h('input', { style: { ...P.input, width: 180 }, list: 'tm-tags',
+            placeholder: T('tmFromPh', '如 强基计划'), value: fromTag,
+            onChange: (e) => setFromTag(e.target.value.trim()) }),
+          h('datalist', { id: 'tm-tags' },
+            tagNames.map((n) => h('option', { key: n, value: n }))),
+          h('span', { style: { fontSize: 12 } }, T('tmTo', '新标签')),
+          h('input', { style: { ...P.input, width: 180 }, list: 'tm-tags',
+            placeholder: T('tmToPh', '如 学业/强基计划（可用 / 分层）'), value: toTag,
+            onChange: (e) => setToTag(e.target.value.trim()) }),
+          h('button', { style: { ...P.btn, ...P.primary }, disabled: busy || !toTag,
+            onClick: build }, busy ? T('tmBuilding', '正在生成计划…') : T('tmBuild', '生成计划'))
+        ),
+        h('p', { style: { ...P.muted, fontSize: 11, marginTop: 6 } },
+          T('tmHint', '只填「新标签」= 给选中/原标签的笔记批量加标签；两个都填 = 改名（加新+删旧）。共 {n} 条笔记带标签。')
+            .replace('{n}', noteCount)),
+        result
+          ? h('div', { style: { marginTop: 10 } },
+              h('p', { style: { ...P.muted, color: result.ok ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-error-primary)' } },
+                result.ok ? T('tmOk', '计划已生成：') + result.planPath : T('tmFail', '失败：') + String(result.error || '')),
+              result.ok
+                ? h('button', { style: { ...P.btn, marginTop: 6 },
+                    onClick: () => act.goApply && act.goApply() }, T('tmGoApply', '去「执行·回退」干跑 →'))
+                : null)
+          : null)
+    }
+
+    function rowStyleOf(P, depth) {
+      return { ...P.treeRow, paddingLeft: 8 + depth * 14 }
+    }
+
     function renderStructure(T, h, P, inv, act) {
       const [openKb, setOpenKb] = act.openKb
       const [openCourse, setOpenCourse] = act.openCourse
@@ -2378,6 +2574,14 @@ window.__ModuleLoader__.load({
       const toggleLec = act.toggleLec || (() => {})
       const copyText = act.copyText || (async () => {})
       const copiedKey = act.copiedKey || ''
+      // ── 标签视图：知识库扁平 + 标签分层 ──────────────────
+      // 为何与「按知识库」分开：平台知识库是扁平的（实测无目录字段），
+      // 而用户要的是「像 App 里那样的目录」——那只能靠标签名带 `/` 自己造。
+      const tagView = !!act.tagView
+      const tStats = act.tagStats || { phase: 'idle' }
+      if (tagView) {
+        return renderTagView(T, h, P, tStats, act)
+      }
       if (inv.phase === 'loading') {
         return h('section', { style: P.card }, h('p', { style: P.muted }, T('invLoading', '正在本地重建层级（不联网，扫 4000+ 个文件头，约 1–3 秒）…')))
       }
@@ -2700,6 +2904,12 @@ window.__ModuleLoader__.load({
           T('invIntro', '层级分三类，语义不同：我的知识库（我自己建的）、待归类（还没归库的笔记）、电子书书架（得到买书自动生成，不是我的分类）。\n官方 API 里知识库是平的，目录/书/讲 只存在于本地重建。')),
         h('p', { style: { ...P.muted, fontSize: 11.5 } },
           T('invDirOnly', '结构口径：知识库（平台·扁平）→ 系列（本地按第一个内容标签分组，唯一）→ 书（本地从标题提取）→ 讲（本地按文章聚合）。')),
+        // 视图切换：平台知识库扁平无目录，标签视图能自己造层级
+        h('div', { style: { display: 'flex', gap: 8, marginBottom: 10 } },
+          h('button', { style: { ...P.btn, ...(act.tagView ? {} : P.primary) },
+            onClick: () => act.setTagView(false) }, T('viewKb', '按知识库')),
+          h('button', { style: { ...P.btn, ...(act.tagView ? P.primary : {}) },
+            onClick: () => act.setTagView(true) }, T('viewTag', '按标签'))),
         h('div', { style: { display: 'flex', gap: 12, alignItems: 'flex-start' } },
           // 左 30%：树（标题太长则换行）
           h('div', { style: { flex: '0 0 30%', minWidth: 0 } },

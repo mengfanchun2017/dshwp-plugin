@@ -116,6 +116,8 @@ const SLOT = {
   view: 0, sum: 1, inv: 2, plan: 3, autoPlan: 13, allTags: 14, pkm: 15, srch: 16, pub: 17,
   openKb: 5, openCourse: 6, openBook: 7,
   preview: 36, sel: 8, lecOpen: 57, lecNotes: 58, aiPick: 60,
+  tagView: 61, tagStats: 62, tagOpen: 63,
+  tagManage: 64,
 }
 
 function seed() {
@@ -235,6 +237,22 @@ seed(); state[SLOT.sel] = new Set(['我的库\u0000课程A\u0000书1\u0000讲1']
 state[SLOT.openKb] = new Set(['我的库']); state[SLOT.openCourse] = new Set(['我的库\u0000课程A'])
 state[SLOT.openBook] = new Set(['我的库\u0000课程A\u0000书1'])
 run('structure + 移动目标选择器')
+// 10) 标签视图：就绪 / 加载中 / 失败 / 空
+seed(); state[SLOT.tagView] = true; state[SLOT.tagStats] = { phase: 'loading' }
+run('tag view + loading')
+seed(); state[SLOT.tagView] = true; state[SLOT.tagStats] = { phase: 'error', error: 'x' }
+run('tag view + error')
+seed(); state[SLOT.tagView] = true; state[SLOT.tagStats] = { phase: 'ready', data: {
+  tags: [{ name: '项目/net-shell', count: 3, note_ids: ['1','2','3'], tag_ids: [] },
+         { name: '项目/ai-report', count: 2, note_ids: ['4','5'], tag_ids: [] },
+         { name: 'DeepSeek', count: 1, note_ids: ['6'], tag_ids: [] }],
+  untagged: ['7'], sep: '/', total_tags: 3, total_untagged: 1,
+  hierarchy: [{ name: '项目', count: 5, children: [
+      { name: 'net-shell', count: 3, children: [] },
+      { name: 'ai-report', count: 2, children: [] }] },
+    { name: 'DeepSeek', count: 1, children: [] }],
+} }
+run('tag view + ready')
 
 console.log(`\n${pass} 项通过，${fail} 项失败`)
 process.exit(fail ? 1 : 0)

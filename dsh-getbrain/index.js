@@ -22,7 +22,7 @@
 
 import { spawn } from 'node:child_process'
 import { readFile, mkdir as fspMkdir, writeFile as fspWriteFile, readdir as fspReaddir } from 'node:fs/promises'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
@@ -1463,6 +1463,49 @@ export function apply(ctx, config) {
         }
       },
     }), 'getnote: tag-stats route')
+
+    // 12e) 标签计划：POST /plugins/getnote/tag-plan
+    //  body { fromTag, toTag, noteIds }
+    //  只生成计划文件（写到 <dataDir>/state），不执行；执行走 /apply。
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/plugins/getnote/tag-plan',
+      handler: async (req, res) => {
+        const send = (code, obj) => {
+          res.writeHead(code, { 'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store' })
+          res.end(JSON.stringify(obj))
+        }
+        if (req.method !== 'POST') return send(405, { ok: false, error: 'POST only' })
+        try {
+          const chunks = []
+          for await (const c of req) chunks.push(c)
+          const body = JSON.parse(Buffer.concat(chunks).toString('utf-8') || '{}')
+          const st = path.join(config.dataDir, 'state')
+          mkdirSync(st, { recursive: true })
+          const out = path.join(st, 'plan.tag.' + Date.now() + '.json')
+          const args = ['tag-plan', '--out', out]
+          if (body.fromTag) args.push('--from-tag', String(body.fromTag))
+          if (body.toTag) args.push('--to-tag', String(body.toTag))
+          if (Array.isArray(body.noteIds) && body.noteIds.length) {
+            args.push('--note-ids', body.noteIds.map(String).join(','))
+          }
+          const r = await runGn(config, resolveCreds(), args, undefined, 60000)
+          const txt = String(r.output || '')
+          const a = txt.indexOf('{')
+          const b = txt.lastIndexOf('}')
+          if (!r.ok || a < 0 || b <= a) {
+            return send(400, { ok: false, error: r.error || txt.slice(0, 300) })
+          }
+          const parsed = JSON.parse(txt.slice(a, b + 1))
+          // 记下计划路径，供 /apply 直接用
+          invCache.plan = { path: out, at: Date.now() }
+          send(200, { ok: true, planPath: out, actions: parsed.actions })
+        } catch (error) {
+          send(400, { ok: false, error: String(error && error.message || error) })
+        }
+      },
+    }), 'getnote: tag-plan route')
 
     // 13) 合并：POST /plugins/getnote/merge
     //
