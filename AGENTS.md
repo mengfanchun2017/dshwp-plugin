@@ -48,7 +48,7 @@
 | `@deepseek-ai/dsh-llm-deepseek` | `config.retryPolicy`（**顶层**） | ✅ 能 | `resolveRetryPolicy(config.retryPolicy, "llm-deepseek: retryPolicy")` |
 | `@deepseek-ai/dsh-llm-pi-ai` | `config.providers.<name>.retryPolicy` | ✅ 能 | `profile` schema 含 `retryPolicy: RetryPolicySchema` |
 | `dsh-connect-workbuddy` | —— | ❌ **写死**（已本地 patch） | 原 `retryPolicy: resolveRetryPolicy(void 0, ...)`，且 `Config` 里没有 `retryPolicy` 字段 |
-| `dsh-connect-trae` | —— | ❌ **写死** | 同上 |
+| `dsh-connect-trae` | —— | ❌ **写死**（已本地 patch） | 同上；`Config = z.object({...})` 里没有 `retryPolicy` 字段，只能改源码 |
 
 **`void 0` = 一律用默认值**（`maxRetries: 5`，`retryableCodes` 不含 `MALFORMED_RESPONSE`）。
 
@@ -56,24 +56,24 @@
 > 差点以为那是全局重试开关。它只是 qoder 自己的账号池配置，跟模型调用重试无关。
 > **看 `retry`/`retryPolicy` 必须先确认它属于哪个插件、哪个层级。**
 
-### 本机现值（2026-11-29 定稿）：按当前 provider 改，不提前改别的
+### 本机现值（2026-11-30 修订）：两个在用 provider 都已 patch
 
-**原则：当前用哪个 provider，就只改那一个。** 不要去给不用的 provider 预先配置——
-那只是看上去做完了，实际一行都不生效。
+**原则：只 patch 实际在用的 provider。** 本机会话会在多个 provider 间轮换，
+`dsh-connect-workbuddy`（默认）与 `dsh-connect-trae`（trae / trae-enterprise）
+两条路由都被实际使用，因此两条都补了 `MALFORMED_RESPONSE`。
 
-`agent-default-model.provider = workbuddy`（当前在用）→ 重试只能改它的源码：
+| provider | 文件 | 备份 | 状态 |
+|---|---|---|---|
+| trae / trae-enterprise (v4.19.3) | `~/.dsh/profiles/desktop/node_modules/dsh-connect-trae/lib/index.js:2075` | `index.js.bak-20261130-retry` | ✅ 已 patch，`node --check` 通过 |
+| workbuddy (v5.34.1) | `~/.dsh/profiles/desktop/node_modules/dsh-connect-workbuddy/lib/index.js:2949` | `index.js.bak-20261130-retry` | ✅ 已 patch（11-29 的旧 patch 被插件升级覆盖），`node --check` 通过 |
 
-- 文件：`~/.dsh/profiles/desktop/node_modules/dsh-connect-workbuddy/lib/index.js`
-- 备份：`index.js.bak-20261129-retry`
-- 改法：把 `resolveRetryPolicy(void 0, ...)` 换成显式对象，**只**在 `retryableCodes`
-  里多加一个 `MALFORMED_RESPONSE`，`maxRetries: 5` 与退避全部保持原值
-- 生效：**需完全退出并重开 App**（它在 profile `node_modules`，不在 `hmr.root` 里）
-- 升级插件会覆盖该文件 → 升级后要重新打或放弃
+改法：把 `resolveRetryPolicy(void 0, ...)` 换成显式对象，**只**在 `retryableCodes`
+里多加一个 `MALFORMED_RESPONSE`，`maxRetries: 5` 与退避全部保持原值。
+- 生效：**需完全退出并重开 App**（在 profile `node_modules`，不在 `hmr.root` 里）
+- 升级插件会覆盖这两个文件 → 升级后要重新打或放弃
 
-> 之前曾在 `llm-deepseek` / `pi-ai.office` / `pi-ai.home` 三处配好过，但
-> 当前 provider 是 `workbuddy`，而且 `office`(18080) / `home`(8898) 本机端口不通，
-> 留着只是噪音，**已全部回滚成注释**（需要时取消注释即可）。
-
+> `dsh-llm/lib/index.js` 里 `MALFORMED_RESPONSE` 标了 `retryChoice: true`，
+> 等官方把它加进 `DEFAULT_RETRYABLE_CODES` 后就不用再本地 patch。
 ---
 
 ## 3. 改 `cordis.patch.yml` 的硬规矩
