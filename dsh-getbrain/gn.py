@@ -3083,8 +3083,14 @@ def cmd_tag_stats(args):
             continue
         node = hierarchy
         for p in parts:
-            node = node.setdefault(p, {"count": 0, "children": {}})
-            node["count"] += cnt
+            # ❗ 之前这里写成 node = node.setdefault(p, {...})，
+            # 那样 node 会变成「那个节点自己的 dict」，下一个 setdefault
+            # 就挂到节点的兄弟字段上，而不是 children 里。
+            # 结果：count 算对了，但所有子级都消失，树永远是扁平一层。
+            # 824 个真实标签全都单层，所以这个 bug 一直没暴露。
+            child = node.setdefault(p, {"count": 0, "children": {}})
+            child["count"] += cnt
+            node = child["children"]
     def clean(node):
         out = []
         for k, v in node.items():
@@ -3690,18 +3696,34 @@ def cmd_tag_plan(args):
                     note_ids.append(nid)
     if not note_ids:
         raise ApiError("没有指定 --note-ids，或用 --from-tag 时本地镜像里找不到该标签")
-    add = getattr(args, "to_tag", "") or getattr(args, "add", "")
-    rem = getattr(args, "from_tag", "") if getattr(args, "to_tag", "") else getattr(args, "remove", "")
-    if add:
+    def _split_tags(raw):
+        """把一个字符串拆成多个标签名（逗号/分号分隔）。
+
+        为何需要：以前 `--add "项目/a,项目/b"` 会被当成**一个**标签名，
+        在平台上真的建出一个叫「项目/a,项目/b」的垃圾标签，
+        而且它长得像层级但又不对（两个叶子被拼成一个）。
+        改名（--to-tag）不分拆：一个旧名只能改成一个新名。
+        """
+        return [x.strip() for x in re.split(r"[,，]", str(raw)) if x.strip()]
+
+    if getattr(args, "to_tag", ""):
+        # 改名 = 加新名 + 删旧名，两边都是单名
+        add_list = [args.to_tag.strip()]
+        rem_list = [args.from_tag] if getattr(args, "from_tag", "") else []
+    else:
+        add_list = _split_tags(getattr(args, "add", ""))
+        rem_list = _split_tags(getattr(args, "remove", ""))
+
+    for one in add_list:
         for nid in note_ids:
             # 注意：apply 只认 a["args"]，平铺写在 actions 顶层会被当成「参数缺失」。
             actions.append({"op": "tag_add",
-                            "args": {"note_id": nid, "tags": [add]},
+                            "args": {"note_id": nid, "tags": [one]},
                             "reason": getattr(args, "reason", "")})
-    if rem:
+    for one in rem_list:
         for nid in note_ids:
             actions.append({"op": "tag_delete",
-                            "args": {"note_id": nid, "tag_name": rem},
+                            "args": {"note_id": nid, "tag_name": one},
                             "reason": getattr(args, "reason", "")})
     if not actions:
         raise ApiError("至少要 --add / --remove，或 --from-tag + --to-tag")
@@ -3712,6 +3734,59 @@ def cmd_tag_plan(args):
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
     print(jdump({"plan": str(out), "actions": len(actions), "notes": len(note_ids),
+                 "dry_run_next": f"gn.py apply {out} --dry-run",
+                 "apply_next": f"gn.py apply {out} --confirm CONFIRM"}))
+    return 0
+
+
+def cmd_tag_create(args):
+    """新建标签（不依赖任何已有笔记）。
+
+    平台**没有**「只建标签」的接口（官方文档里标签部分只有 tags/add 与 tags/delete，
+    均以 note_id 为主体）。但 tags/add 的语义是「标签不存在就顺手建」，
+    所以「新建标签」= 找一条笔记把新标签贴上去。
+
+    为何不默默挑一条笔记：那会给别人的笔记凭空多一个标签，用户不知道。
+    这里强制要求 --note-id（或用 --with-note-id 显式给），否则拒绕。
+
+    安全性：只加不删，且自动跳过已存在的同名标签（幂等，重复跑不会建重复）。
+    """
+    names = [x.strip() for x in re.split(r"[,，]", str(getattr(args, "names", "")))
+             if x.strip()]
+    if not names:
+        raise ApiError("需要 --names（逗号分隔的标签名）")
+    nid = str(getattr(args, "note_id", "") or "").strip()
+    if not nid:
+        raise ApiError(
+            "平台没有「只建标签」的接口，新建标签必须挂到一条笔记上："
+            "请传 --note-id（建议用你的一条草稿笔记）。")
+
+    # 先读本地镜像，把已存在的同名标签挑出来（idempotent）
+    existing = set()
+    base = DATA_DIR / (getattr(args, "into", "") or "current")
+    if base.is_dir():
+        for f in sorted(base.glob("*.md")):
+            h = _parse_md_head(f)
+            for nm in (_content_tags(h) or []):
+                existing.add(nm)
+    todo = [n for n in names if n not in existing]
+    skipped = [n for n in names if n in existing]
+
+    if not todo:
+        print(jdump({"created": [], "skipped": skipped,
+                     "note": "这些标签已存在，无需新建"}))
+        return 0
+
+    actions = [{"op": "tag_add", "args": {"note_id": nid, "tags": [n]},
+                "reason": "新建标签"} for n in todo]
+    plan = {"version": 1, "source": "tag-create",
+            "summary": f"新建 {len(todo)} 个标签（挂在笔记 {nid} 上）",
+            "actions": actions, "generated_at": now_iso()}
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(jdump({"plan": str(out), "actions": len(actions),
+                 "created": todo, "skipped": skipped, "anchor_note": nid,
                  "dry_run_next": f"gn.py apply {out} --dry-run",
                  "apply_next": f"gn.py apply {out} --confirm CONFIRM"}))
     return 0
@@ -4395,11 +4470,14 @@ def _infer_delta(pre_entry, cur_entry):
     for tid in cur_t - pre_t:
         out["kb_remove"].append(tid)
 
-    pre_g = {x["id"] for x in (pre_entry.get("tags") or []) if x.get("id")}
+    pre_g = {x["id"]: x.get("name") for x in (pre_entry.get("tags") or []) if x.get("id")}
     cur_g = {x["id"] for x in (cur_entry.get("tags") or []) if x.get("id")}
-    for gid in pre_g - cur_g:
-        out["tag_add"].append(gid)
-    for gid in cur_g - pre_g:
+    # ❗ 返回 name 而不是 id：/resource/note/tags/add 的 tags 是**标签名**，
+    # 传 id 会真的建出一个叫 "36117013" 的标签，而不是把原标签贴回去。
+    for gid in set(pre_g) - cur_g:
+        out["tag_add"].append(pre_g[gid] or gid)
+    # 删标签需要的是 tag_id，所以这里仍返回 id。
+    for gid in cur_g - set(pre_g):
         out["tag_del"].append(gid)
     return out
 
@@ -4470,12 +4548,13 @@ def cmd_undo(args):
                 print(f"  {nid} 移出知识库 {name_of_topic.get(tid, tid)}")
             except ApiError as exc:
                 stats["errors"].append(f"{nid} kb_remove {tid}: {redact(str(exc))}")
-        for gid in delta["tag_add"]:
+        for gname in delta["tag_add"]:
+            # tag_add 收的是标签**名**（不是 id），名字已在 _infer_delta 里解好。
             try:
-                c.tag_add(nid, [gid])
+                c.tag_add(nid, [gname])
                 stats["tag_add"] += 1
             except ApiError as exc:
-                stats["errors"].append(f"{nid} tag_add {gid}: {redact(str(exc))}")
+                stats["errors"].append(f"{nid} tag_add {gname}: {redact(str(exc))}")
         for gid in delta["tag_del"]:
             try:
                 c.tag_delete(nid, gid)
@@ -4959,13 +5038,25 @@ def build_parser():
     tp.add_argument("--note-ids", default="", help="逗号分隔的笔记 id")
     tp.add_argument("--from-tag", default="", help="只处理带这个标签的笔记（本地镜像聚合）")
     tp.add_argument("--to-tag", default="", help="新标签名（与 --from-tag 合起来=改名）")
-    tp.add_argument("--add", default="", help="要加的标签名")
-    tp.add_argument("--remove", default="", help="要删的标签名")
+    tp.add_argument("--add", default="",
+                    help="要加的标签名；逗号分隔可一次加多个（如 项目/a,项目/b）")
+    tp.add_argument("--remove", default="",
+                    help="要删的标签名；同样支持逗号分隔多个")
     tp.add_argument("--into", default="current", help="镜像子目录")
     tp.add_argument("--sep", default="/", help="层级分隔符")
     tp.add_argument("--reason", default="", help="动作原因（写进计划）")
     tp.add_argument("--out", required=True, help="计划文件输出路径")
     tp.set_defaults(func=cmd_tag_plan)
+
+    tc = sub.add_parser("tag-create",
+                        help="新建标签（平台无独立建标签接口，需挂到一条笔记上）")
+    tc.add_argument("--names", required=True,
+                    help="要新建的标签名，逗号分隔可多个（如 项目/a,领域/AI）")
+    tc.add_argument("--note-id", default="",
+                    help="挂靠笔记 id（必填：平台只能通过给笔记打标签来建标签）")
+    tc.add_argument("--into", default="current", help="镜像子目录（用于判断是否已存在）")
+    tc.add_argument("--out", required=True, help="计划文件输出路径")
+    tc.set_defaults(func=cmd_tag_create)
     sp = sub.add_parser("tag-suggest-plan",
                          help="把 AI 回的标签清单生成为计划（不执行）")
     sp.add_argument("--input", required=True, help="AI 回的清单文件（JSON 或行式）")

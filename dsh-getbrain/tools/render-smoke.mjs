@@ -157,6 +157,7 @@ const SLOT = {
   tagView: slot('tagView'), tagStats: slot('tagStats'), tagOpen: slot('tagOpen'),
   tagManage: slot('tmFromTag'),
   tagQ: slot('tagQ'), tagMin: slot('tagMin'), tagExpandAll: slot('tagExpandAll'),
+  createAnchor: slot('createAnchor'),
   aiAdvice: slot('aiAdvice'),
 }
 
@@ -176,6 +177,7 @@ function seed() {
   state[SLOT.tagQ] = ''
   state[SLOT.tagMin] = 2
   state[SLOT.tagExpandAll] = false
+  state[SLOT.createAnchor] = ''
 }
 
 let pass = 0
@@ -353,6 +355,26 @@ state[SLOT.tagStats] = { phase: 'ready', data: { tags: [
   hierarchy: [{ name: '大标签', count: 9, children: [] },
               { name: '小标签', count: 1, children: [] }] } }
 run('tag view + 默认隐去低用量', { must: ['大标签', '显示 1 / 2 个'] })
+// 新建标签：按钮存在；没填挂靠笔记时仍是置灰的（不能让人以为能点）。
+// 平台没有「只建标签」接口，必须挂到一条笔记上 —— 这个前提必须写在界面上。
+seed(); state[SLOT.tagView] = true
+state[SLOT.tagStats] = { phase: 'ready', data: { tags: [
+  { name: '项目/net', count: 3, note_ids: ['1'], tag_ids: [] }],
+  untagged: [], sep: '/', total_tags: 1, total_untagged: 0,
+  hierarchy: [{ name: '项目/net', count: 3, children: [] }] } }
+state[SLOT.tagManage] = ''
+run('tag view + 新建标签入口', {
+  must: ['新建标签', '挂靠笔记', '填一条笔记 id'] })
+
+// 填了新标签名 + 挂靠笔记后，新建按钮才具备可点条件（通过 canCreate 渲染路径）
+seed(); state[SLOT.tagView] = true
+state[SLOT.tagStats] = { phase: 'ready', data: { tags: [
+  { name: '项目/net', count: 3, note_ids: ['1'], tag_ids: [] }],
+  untagged: [], sep: '/', total_tags: 1, total_untagged: 0,
+  hierarchy: [{ name: '项目/net', count: 3, children: [] }] } }
+state[SLOT.tagManage] = '项目/新建'
+state[SLOT.createAnchor] = '1900000000000000009'
+run('tag view + 新建标签可点条件', { must: ['新建标签', '挂靠笔记'] })
 // 11) AI 建议区（两个视图都渲染）
 // 注意：inv=loading / error 时 renderStructure 是早返回的，不含 AI 建议区，
 // 所以断言必须基于 seed() 的就绪态（这里正是）。

@@ -1511,6 +1511,55 @@ export function apply(ctx, config) {
       },
     }), 'getnote: tag-plan route')
 
+    // 12e2) 新建标签：POST /plugins/getnote/tag-create
+    //  body { names: "项目/a,领域/AI", noteId, into? }
+    //
+    // 为何还要 noteId：平台没有「只建标签」的接口（官方文档标签部分只有
+    // tags/add 与 tags/delete，均以 note_id 为主体），只能靠给一条笔记打标来建。
+    // 所以这里拒绝猜笔记：不传 noteId 直接 400，不让它默默给别人笔记加标签。
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/plugins/getnote/tag-create',
+      handler: async (req, res) => {
+        const send = (code, obj) => {
+          res.writeHead(code, { 'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store' })
+          res.end(JSON.stringify(obj))
+        }
+        if (req.method !== 'POST') return send(405, { ok: false, error: 'POST only' })
+        try {
+          const chunks = []
+          for await (const c of req) chunks.push(c)
+          const body = JSON.parse(Buffer.concat(chunks).toString('utf-8') || '{}')
+          const names = String(body.names || '').trim()
+          if (!names) return send(400, { ok: false, error: '缺 names（逗号分隔的标签名）' })
+          const noteId = String(body.noteId || '').trim()
+          if (!noteId) {
+            return send(400, { ok: false,
+              error: '新建标签必须指定一条挂靠笔记（平台无独立建标签接口）' })
+          }
+          const st = path.join(cfg(config, 'dataDir', DEFAULT_DATA_DIR), 'state')
+          mkdirSync(st, { recursive: true })
+          const out = path.join(st, 'plan.create.' + Date.now() + '.json')
+          const args = ['tag-create', '--names', names, '--note-id', noteId, '--out', out]
+          if (body.into) args.push('--into', String(body.into))
+          const r = await runGn(config, resolveCreds(), args, undefined, 60000)
+          const txt = String(r.output || '')
+          const a = txt.indexOf('{')
+          const b = txt.lastIndexOf('}')
+          if (!r.ok || a < 0 || b <= a) {
+            return send(400, { ok: false, error: r.error || txt.slice(0, 300) })
+          }
+          const parsed = JSON.parse(txt.slice(a, b + 1))
+          invCache.plan = { path: out, at: Date.now() }
+          send(200, { ok: true, planPath: out, actions: parsed.actions,
+            created: parsed.created, skipped: parsed.skipped })
+        } catch (error) {
+          send(400, { ok: false, error: String(error && error.message || error) })
+        }
+      },
+    }), 'getnote: tag-create route')
+
     // 12f) AI 建议 → 计划：POST /plugins/getnote/tag-suggest-plan
     //  body { text: "..." , prune?: bool }
     //  把 AI 回的标签清单（JSON 或行式）生成为 apply 计划；不执行。

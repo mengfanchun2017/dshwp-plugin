@@ -73,8 +73,8 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.17.0'
-const VER_DATE = '2026-11-30'
+const VER = '2.18.3'
+const VER_DATE = '2026-12-01'
 
 const zh = {
   nav: 'Mgetbrain',
@@ -245,6 +245,12 @@ const zh = {
   tmAddWhy: '只填新标签，再加原标签或勾选范围',
   tmDeleteAsk: '只删标签',
   tmDelWhy: '填原标签，删掉它（system 类型删不掉）',
+  tmCreate: '新建标签',
+  tmCreateWhy: '新建 = 新标签名 + 挂靠笔记 id（平台只能给笔记打标来建标签）',
+  tmAnchor: '挂靠笔记',
+  tmAnchorPh: '填一条笔记 id（建议用自己的草稿）',
+  tmAnchorHint: '只需填一次；新建的标签会出现在这条笔记上，可事后删掉',
+  tmCreateSkipped: '已存在、已跳过：{list}',
   tmBuilding: '正在生成计划…',
   tmHint: '只填「新标签」= 给选中/原标签的笔记批量加标签；两个都填 = 改名（加新+删旧）。共 {n} 条笔记带标签。',
   tmOk: '计划已生成：',
@@ -743,6 +749,12 @@ const en = {
   tmAddWhy: 'Fill only the to tag, plus a from tag or a selection',
   tmDeleteAsk: 'Delete only',
   tmDelWhy: 'Fill the from tag to delete it (system tags cannot be deleted)',
+  tmCreate: 'Create tag',
+  tmCreateWhy: 'Create = a new tag name plus an anchor note id (the platform can only create tags by tagging a note)',
+  tmAnchor: 'Anchor note',
+  tmAnchorPh: 'A note id (use your own draft)',
+  tmAnchorHint: 'Fill once; the new tags appear on that note and can be removed later',
+  tmCreateSkipped: 'Already existed, skipped: {list}',
   tmBuilding: 'Building plan…',
   tmHint: 'Only "To tag" = add that tag to the selected notes. Both = rename (add new + remove old). {n} tagged notes in total.',
   tmOk: 'Plan ready: ',
@@ -1195,6 +1207,30 @@ window.__ModuleLoader__.load({
     }
 
     /**
+     * 把一个「新标签」输入框里的内容，拆成「真正要新建的」与「已存在的」。
+     *
+     * 为何要单独抽出来：它是「新建标签」唯一有判断逻辑的地方，
+     * 抽成纯函数才能写单元测试（面板在渲染时不会发请求，测不到）。
+     *
+     * 支持逗号/中文逗号分隔，并自动去重。保留用户输入的先后顺序。
+     */
+    function splitNewTags(raw, existingNames) {
+      const wanted = String(raw || '')
+        .split(/[,，]/).map((x) => x.trim()).filter(Boolean)
+      const existing = new Set(existingNames || [])
+      const needed = []
+      const skipped = []
+      const seen = new Set()
+      for (const n of wanted) {
+        if (seen.has(n)) continue
+        seen.add(n)
+        if (existing.has(n)) skipped.push(n)
+        else needed.push(n)
+      }
+      return { needed, skipped }
+    }
+
+    /**
      * 主工作台。
      *
      * 数据来源：Host 侧 GET /plugins/getnote/summary
@@ -1218,6 +1254,8 @@ window.__ModuleLoader__.load({
       const [tagQ, setTagQ] = React.useState('')
       const [tagMin, setTagMin] = React.useState(2)
       const [tagExpandAll, setTagExpandAll] = React.useState(false)
+      // 新建标签的挂靠笔记 id（平台无独立建标签接口，必须挂到一条笔记上）
+      const [createAnchor, setCreateAnchor] = React.useState('')
       const [tmFromTag, setTmFromTag] = React.useState('')
       const [tmToTag, setTmToTag] = React.useState('')
       const [tmBusy, setTmBusy] = React.useState(false)
@@ -2074,6 +2112,8 @@ window.__ModuleLoader__.load({
         tagView, setTagView, tagStats, loadTagStats,
         // 834 个标签的过滤/排序状态（全部单层，不做检索找不到）
         tagQ, setTagQ, tagMin, setTagMin, tagExpandAll, setTagExpandAll,
+        // 新建标签的挂靠笔记（平台无独立建标签接口）
+        createAnchor, setCreateAnchor,
         // 标签操作
         tagOpen: [tagOpen, setTagOpen],
         tagManage: { fromTag: [tmFromTag, setTmFromTag], toTag: [tmToTag, setTmToTag],
@@ -2666,10 +2706,47 @@ window.__ModuleLoader__.load({
       const doAdd = () => run({ ...scope(), add: toTag })
       const doDelete = () => run({ ...scope(), remove: fromTag })
 
+      // 新建标签：平台没有「只建标签」的接口，必须挂到一条笔记上。
+      // 这里**不猜笔记**：用户必须自己填挂靠笔记 id，否则按钮置灰。
+      // 猜的话就会给别人的笔记凭空加一个标签，用户完全不知情。
+      //
+      // 实现选择（重要）：优先走**已有**的 tag-plan 路由，而不是 /tag-create。
+      // 为何：新增路由必须重启 App 才生效（实测 405），而 tag-plan 早就在跑。
+      // 两者唯一差别是 tag-create 会幂等跳过已存在的名字 —— 那一步在前端做即可：
+      // 已存在的标签没必要再发一次写请求（浪费配额，且会在笔记上重复贴）。
+      const doCreate = async () => {
+        const anchor = (act.createAnchor || '').trim()
+        // 过滤逻辑抽到 splitNewTags（组件外纯函数），以便单独写测试。
+        const { needed: fresh, skipped } = splitNewTags(toTag, tagNames)
+        if (!anchor || !fresh.length + skipped.length) return
+        if (!fresh.length) {
+          setResult({ ok: false, skipped,
+            error: '这些标签已存在，无需新建：' + skipped.join('、') })
+          return
+        }
+
+        setBusy(true); setResult(null)
+        try {
+          const r = await fetch('/plugins/getnote/tag-plan', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({ noteIds: [anchor], add: fresh.join(',') }),
+          })
+          const d = await r.json()
+          // 把「跳过了哪些」也告诉用户，别让人以为全都建了
+          setResult(d && d.ok ? { ...d, skipped } : d)
+          if (d && d.ok && d.planPath) act.goApply && act.goApply()
+        } catch (e) {
+          setResult({ ok: false, error: String((e && e.message) || e) })
+        } finally { setBusy(false) }
+      }
+
       const tagNames = (data.tags || []).map((t) => t.name)
       const canRename = !!fromTag && !!toTag && fromTag !== toTag
       const canAdd = !!toTag && (!!fromTag || selIds.length > 0)
       const canDelete = !!fromTag
+      // 新建 = 有新标签名 + 有挂靠笔记，两样都齐才能点
+      const canCreate = !!toTag && !!(act.createAnchor || '').trim()
 
       return h('div', null,
         h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' } },
@@ -2692,7 +2769,23 @@ window.__ModuleLoader__.load({
           h('button', { style: { ...P.btn }, disabled: busy || !canDelete,
             onClick: doDelete, title: T('tmDelWhy', '填原标签，删掉它（system 类型删不掉）') },
           T('tmDeleteAsk', '只删标签')),
+          h('button', { style: { ...P.btn }, disabled: busy || !canCreate,
+            onClick: doCreate,
+            title: T('tmCreateWhy', '新建 = 新标签名 + 挂靠笔记 id（平台只能给笔记打标来建标签）') },
+          T('tmCreate', '新建标签')),
           busy ? h('span', { style: { ...P.muted, fontSize: 11.5 } }, T('tmBuilding', '正在生成计划…')) : null),
+
+        // 新建标签专用行：平台没有「只建标签」接口，必须指定一条笔记作为措靠。
+        // 为何明写而不是自动选：自动选会给别人的笔记凭空加标签，用户不知情。
+        h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', marginTop: 8, flexWrap: 'wrap' } },
+          h('span', { style: { fontSize: 12 } }, T('tmAnchor', '挂靠笔记')),
+          h('input', {
+            style: { ...P.input, width: 230 },
+            placeholder: T('tmAnchorPh', '填一条笔记 id（建议用自己的草稿）'),
+            value: act.createAnchor || '',
+            onChange: (e) => act.setCreateAnchor && act.setCreateAnchor(e.target.value.trim()),
+          }),
+          h('span', { style: { ...P.muted, fontSize: 11 } }, T('tmAnchorHint', '只需填一次；新建的标签会出现在这条笔记上，可事后删掉'))),
         h('p', { style: { ...P.muted, fontSize: 11, marginTop: 6 } },
           T('tmHint', '只填「新标签」= 给选中/原标签的笔记批量加标签；两个都填 = 改名（加新+删旧）。共 {n} 条笔记带标签。')
             .replace('{n}', noteCount)),
@@ -2700,6 +2793,12 @@ window.__ModuleLoader__.load({
           ? h('div', { style: { marginTop: 10 } },
               h('p', { style: { ...P.muted, color: result.ok ? 'var(--dsw-alias-state-success-primary)' : 'var(--dsw-alias-state-error-primary)' } },
                 result.ok ? T('tmOk', '计划已生成：') + result.planPath : T('tmFail', '失败：') + String(result.error || '')),
+              // 新建时提示「哪些已存在被跳过」，否则用户以为全都建了。
+              result.ok && result.skipped && result.skipped.length
+                ? h('p', { style: { ...P.muted, fontSize: 11, marginTop: 2 } },
+                    T('tmCreateSkipped', '已存在、已跳过：{list}')
+                      .replace('{list}', result.skipped.join('、')))
+                : null,
               result.ok
                 ? h('button', { style: { ...P.btn, marginTop: 6 },
                     onClick: () => act.goApply && act.goApply() }, T('tmGoApply', '去「执行·回退」干跑 →'))
