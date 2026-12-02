@@ -73,13 +73,30 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.18.3'
-const VER_DATE = '2026-12-01'
+const VER = '2.19.0'
+const VER_DATE = '2026-12-02'
 
 const zh = {
   nav: 'Mgetbrain',
   // 左侧边栏图标的名字（sidebar.panellist 的 label）
   panelName: 'Mgetbrain',
+  navCourse: '按课程整理',
+  cgTitle: '按课程整理',
+  cgSub: '按「每讲」把同一讲的划线聚成一篇；旧划线移入待清理',
+  cgRefresh: '重新扫描',
+  cgLoading: '正在本地聚合（不联网，扫 4000+ 个文件头）…',
+  cgFail: '读取失败：',
+  cgStat: '共 {c} 门课程，{n} 条带出处的笔记。点课程展开到书，再展开到讲。',
+  cgSearchPh: '搜课程或书名…',
+  cgShown: '显示 {a} / {b} 门',
+  cgEmpty: '没有匹配的课程。',
+  cgActTitle: '生成归档计划',
+  cgActHint: '把旧划线移入「待清理」并打「已合并」。只生成计划，不会直接改线上。',
+  cgGen: '为当前搜索词生成归档计划',
+  cgGenBusy: '正在生成…',
+  cgGenWhy: '先在上面搜索框输入课程或书名关键词，避免误操作',
+  cgGenNote: '生成后会跳到「执行 / 回退」页，那里干跑与确认',
+  cgGenFail: '失败：',
   tabStructure: '分类调整',
   tabOverview: '笔记现状',
   tabSuggest: '处理建议',
@@ -585,6 +602,23 @@ const zh = {
 const en = {
   nav: 'Mgetbrain',
   panelName: 'Mgetbrain',
+  navCourse: 'By course',
+  cgTitle: 'Organize by course',
+  cgSub: 'Merge one lecture out of its highlights; old ones go to Trash',
+  cgRefresh: 'Rescan',
+  cgLoading: 'Aggregating locally (no network; scans 4000+ file headers)…',
+  cgFail: 'Failed: ',
+  cgStat: '{c} courses, {n} notes with a source. Expand to books, then lectures.',
+  cgSearchPh: 'Search course or book…',
+  cgShown: 'Showing {a} / {b}',
+  cgEmpty: 'No matching course.',
+  cgActTitle: 'Build archive plan',
+  cgActHint: 'Move old highlights to Trash and tag them merged. Plan only, no writes.',
+  cgGen: 'Build archive plan for the search term',
+  cgGenBusy: 'Building…',
+  cgGenWhy: 'Type a course or book keyword above first, to avoid mistakes',
+  cgGenNote: 'Jumps to Review & apply, where you dry-run and confirm',
+  cgGenFail: 'Failed: ',
   tabStructure: 'Organize',
   tabOverview: 'Current state',
   tabSuggest: 'Suggestions',
@@ -1245,6 +1279,12 @@ window.__ModuleLoader__.load({
       const [view, setView] = React.useState('structure')
       const [sum, setSum] = React.useState({ phase: 'loading' })
       const [inv, setInv] = React.useState({ phase: 'loading' })
+      // 按课程整理：得到课程 → 书（《》）→ 讲（链接 id）。纯本地聚合。
+      const [cg, setCg] = React.useState({ phase: 'idle' })
+      const [cgQ, setCgQ] = React.useState('')
+      const [cgOpen, setCgOpen] = React.useState(new Set())
+      const [cgBusy, setCgBusy] = React.useState(false)
+      const [cgResult, setCgResult] = React.useState(null)
       // 标签视图：与「按知识库」互斥。数据来自 tag-stats（本地聚合）。
       const [tagView, setTagView] = React.useState(false)
       const [tagStats, setTagStats] = React.useState({ phase: 'idle' })
@@ -1296,6 +1336,35 @@ window.__ModuleLoader__.load({
         }
         load()
         return () => { alive = false }
+      }, [])
+
+      // 按课程整理：扫 4000+ 文件头，只在首次进页时拉。
+      const loadCourseGroups = React.useCallback(async () => {
+        setCg({ phase: 'loading' })
+        try {
+          const r = await fetch('/plugins/getnote/lecture-groups', { credentials: 'same-origin' })
+          const d = await r.json()
+          setCg(d && d.ok ? { phase: 'ready', data: d }
+            : { phase: 'error', error: (d && d.error) || ('HTTP ' + r.status) })
+        } catch (e) {
+          setCg({ phase: 'error', error: String((e && e.message) || e) })
+        }
+      }, [])
+
+      // 生成归档计划（不执行）：把选定课程/书的旧划线移入「待清理」。
+      const runCourseArchive = React.useCallback(async (payload) => {
+        setCgBusy(true); setCgResult(null)
+        try {
+          const r = await fetch('/plugins/getnote/lecture-archive', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            credentials: 'same-origin', body: JSON.stringify(payload),
+          })
+          const d = await r.json()
+          setCgResult(d)
+          if (d && d.ok && d.planPath) setView('apply')
+        } catch (e) {
+          setCgResult({ ok: false, error: String((e && e.message) || e) })
+        } finally { setCgBusy(false) }
       }, [])
 
       // 标签聚合：只在进「标签」视图时拉（扫 4000+ 文件，不便宜）
@@ -1479,9 +1548,11 @@ window.__ModuleLoader__.load({
           loadInv()
         }
         if (view === 'log' && log.phase === undefined) loadLog()
+        // 按课程整理：首次进页时扫一次（扫 4000+ 文件头，不便宜）
+        if (view === 'course' && cg.phase === 'idle') loadCourseGroups()
         // 标签视图：进「归整笔记」且切到标签模式时拉聚合
         if (view === 'structure' && tagView && tagStats.phase === 'idle') loadTagStats()
-      }, [view, tagView, tagStats.phase, loadTagStats, loadInv])
+      }, [view, tagView, tagStats.phase, loadTagStats, loadInv, cg.phase, loadCourseGroups])
 
       // 勾选「讲」→ 生成计划（纯本地，不发写请求）
       // 勾选「讲」→ 交给 Host 解析成 note_id 并生成计划（只写计划文件，不执行）
@@ -2090,6 +2161,9 @@ window.__ModuleLoader__.load({
       // 点这边跳那边，用户反馈「重复了、点击会互相切换」。现在一行六项，
       // 标签写成「我要干什么」，页面本体的大标题仍然写页面名。
       const nav = [
+        // 「按课程整理」放在第一位：这是用户真实的主场景（得到课程划线），
+        // 其他页签都是它的辅助（执行/回退、笔记现状）。
+        { id: 'course', label: T('navCourse', '按课程整理') },
         { id: 'structure', label: T('navStructure', '归整笔记') },
         { id: 'auto', label: T('navAuto', '批量归类') },
         { id: 'apply', label: T('navApply', '执行 / 回退') },
@@ -2108,6 +2182,9 @@ window.__ModuleLoader__.load({
         aiPick, aiPickFromTree,
         // 从勾选直达：不用先跳去子区再手动选一次
         delPickFromSel, preview, loadPreview, previewFromSel, previewKey, clearPreview,
+        // 按课程整理（得到课程 → 书 → 讲）
+        cg, cgQ, setCgQ, cgOpen, setCgOpen, cgBusy, cgResult,
+        loadCourseGroups, runCourseArchive,
         // 标签视图
         tagView, setTagView, tagStats, loadTagStats,
         // 834 个标签的过滤/排序状态（全部单层，不做检索找不到）
@@ -2139,7 +2216,8 @@ window.__ModuleLoader__.load({
         selPaths: Array.from(sel) }
 
       let content
-      if (view === 'structure') content = renderStructure(T, h, P, inv, act)
+      if (view === 'course') content = renderCourse(T, h, P, act)
+      else if (view === 'structure') content = renderStructure(T, h, P, inv, act)
       else if (view === 'overview') content = renderOverview(sum, T, h, P, pkm, srch, act)
       else if (view === 'apply') content = renderApply(T, h, P, { ...plan, result },
         { run: runApply, busy, armed, setArmed,
@@ -2531,6 +2609,118 @@ window.__ModuleLoader__.load({
     //  交互约定：先选中（不写线上），再生成计划，最后显式确认才发写请求。
     //  删除一律走双重闸门（勾选 + 输入词），与 gn.py 的 CLI 保持一致。
     // ────────────────────────────────────────────────────────────────
+    /**
+     * 按课程整理：得到课程 → 书（《》）→ 讲（链接 id）。
+     *
+     * 为何这一页最重要：用户的绝大部分笔记是得到课程的划线。
+     * 平台对每条划线都存了「来源 + 原始链接」，而 dedao 的 article id 一讲一个，
+     * 所以「哪几条来自同一讲」是确定的，不用猜、不用去抓网页。
+     */
+    function renderCourse(T, h, P, act) {
+      const st = act.cg || { phase: 'idle' }
+      const q = (act.cgQ || '').trim().toLowerCase()
+      const open = act.cgOpen || new Set()
+      const setOpen = act.setCgOpen || (() => {})
+      const data = (st.data || {})
+      const courses = data.courses || []
+
+      const head = h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10, flexWrap: 'wrap' } },
+        h('h2', { style: { ...P.cardTitle, margin: 0 } }, T('cgTitle', '按课程整理')),
+        h('span', { style: { ...P.muted, fontSize: 11.5 } },
+          T('cgSub', '按「每讲」把同一讲的划线聚成一篇；旧划线移入待清理')),
+        h('button', { style: { ...P.btn, marginLeft: 'auto' },
+          onClick: () => act.loadCourseGroups && act.loadCourseGroups() },
+        T('cgRefresh', '重新扫描')))
+
+      if (st.phase === 'idle' || st.phase === 'loading') {
+        return h('div', null, head,
+          h('section', { style: P.card },
+            h('p', { style: P.muted }, T('cgLoading', '正在本地聚合（不联网，扫 4000+ 个文件头）…'))))
+      }
+      if (st.phase === 'error') {
+        return h('div', null, head,
+          h('section', { style: P.card },
+            h('p', { style: { ...P.muted, color: 'var(--dsw-alias-state-error-primary)' } },
+              T('cgFail', '读取失败：') + String(st.error || ''))))
+      }
+
+      const shown = q
+        ? courses.filter((c) => (c.course || '').toLowerCase().indexOf(q) >= 0
+            || (c.books || []).some((b) => (b.book || '').toLowerCase().indexOf(q) >= 0))
+        : courses
+
+      const toggle = (key) => {
+        const next = new Set(open)
+        if (next.has(key)) next.delete(key); else next.add(key)
+        setOpen(next)
+      }
+
+      const renderLecture = (it) =>
+        h('div', { key: 'lc-' + it.url, style: { ...P.treeRow, paddingLeft: 26 } },
+          h('span', { style: P.treeChev }, it.mergedInto ? '✓' : '·'),
+          h('span', { style: { ...P.treeName, opacity: it.mergedInto ? 0.72 : 1 } },
+            (it.title || '').slice(0, 60)),
+          h('span', { style: P.treeCount }, String(it.notes)))
+
+      const renderBook = (b, ckey) => {
+        const key = ckey + '\u0000' + b.book
+        const isOpen = open.has(key)
+        return [
+          h('div', { key: 'bk-' + key, style: { ...P.treeRow, paddingLeft: 14, cursor: 'pointer' },
+            onClick: () => toggle(key) },
+          h('span', { style: P.treeChev }, isOpen ? '▾' : '▸'),
+          h('span', { style: P.treeName }, '《' + b.book + '》'),
+          h('span', { style: P.treeCount }, b.notes + ' 条 / ' + b.lectures + ' 讲')),
+          ...(isOpen ? b.items.map((it) => renderLecture(it)) : []),
+        ]
+      }
+
+      const nodes = []
+      shown.forEach((c) => {
+        const ckey = 'c-' + c.course
+        const isOpen = open.has(ckey)
+        nodes.push(h('div', { key: ckey, style: { ...P.treeRow, cursor: 'pointer' },
+          onClick: () => toggle(ckey) },
+        h('span', { style: P.treeChev }, isOpen ? '▾' : '▸'),
+        h('span', { style: P.treeName }, c.course),
+        h('span', { style: P.treeCount }, c.notes + ' 条')))
+        if (isOpen) c.books.forEach((b) => { nodes.push(...renderBook(b, ckey)) })
+      })
+
+      return h('div', null,
+        head,
+        h('p', { style: { ...P.muted, fontSize: 11.5 } },
+          T('cgStat', '共 {c} 门课程，{n} 条带出处的笔记。点课程展开到书，再展开到讲。')
+            .replace('{c}', data.total_courses || 0).replace('{n}', data.total_notes || 0)),
+        h('div', { style: { display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' } },
+          h('input', {
+            style: { ...P.input, width: 240 },
+            placeholder: T('cgSearchPh', '搜课程或书名…'),
+            value: act.cgQ || '',
+            onChange: (e) => act.setCgQ && act.setCgQ(e.target.value),
+          }),
+          h('span', { style: { ...P.muted, fontSize: 11.5 } },
+            T('cgShown', '显示 {a} / {b} 门').replace('{a}', shown.length).replace('{b}', courses.length))),
+        h('div', { style: P.treeBox }, nodes.length ? nodes
+          : h('p', { style: { ...P.muted, padding: 10 } }, T('cgEmpty', '没有匹配的课程。'))),
+        h('section', { style: { ...P.card, marginTop: 12 } },
+          h('h2', { style: P.cardTitle }, T('cgActTitle', '生成归档计划')),
+          h('p', { style: { ...P.muted, fontSize: 11.5 } },
+            T('cgActHint', '把旧划线移入「待清理」并打「已合并」。只生成计划，不会直接改线上。')),
+          h('div', { style: { display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' } },
+            h('button', { style: { ...P.btn, ...P.primary },
+              disabled: !!act.cgBusy || !(act.cgQ || '').trim(),
+              title: T('cgGenWhy', '先在上面搜索框输入课程或书名关键词，避免误操作'),
+              onClick: () => act.runCourseArchive && act.runCourseArchive({ course: act.cgQ }) },
+            act.cgBusy ? T('cgGenBusy', '正在生成…') : T('cgGen', '为当前搜索词生成归档计划')),
+            h('span', { style: { ...P.muted, fontSize: 11 } },
+              T('cgGenNote', '生成后会跳到「执行 / 回退」页，那里干跑与确认'))),
+          act.cgResult && !act.cgResult.ok
+            ? h('p', { style: { color: 'var(--dsw-alias-state-error-primary)', fontSize: 11.5 } },
+              T('cgGenFail', '失败：') + String(act.cgResult.error || ''))
+            : null))
+    }
+
     /**
      * 标签视图：知识库扁平，下面按标签分层（标签名里的 `/` 还原层级）。
      *

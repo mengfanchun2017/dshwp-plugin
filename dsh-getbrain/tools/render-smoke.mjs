@@ -159,6 +159,9 @@ const SLOT = {
   tagQ: slot('tagQ'), tagMin: slot('tagMin'), tagExpandAll: slot('tagExpandAll'),
   createAnchor: slot('createAnchor'),
   aiAdvice: slot('aiAdvice'),
+  // 按课程整理页
+  cg: slot('cg'), cgQ: slot('cgQ'), cgOpen: slot('cgOpen'),
+  cgBusy: slot('cgBusy'), cgResult: slot('cgResult'),
 }
 
 function seed() {
@@ -178,6 +181,12 @@ function seed() {
   state[SLOT.tagMin] = 2
   state[SLOT.tagExpandAll] = false
   state[SLOT.createAnchor] = ''
+  // 按课程整理页的筛选/展开状态也要复位，否则场景之间会互相污染
+  state[SLOT.cg] = { phase: 'idle' }
+  state[SLOT.cgQ] = ''
+  state[SLOT.cgOpen] = new Set()
+  state[SLOT.cgBusy] = false
+  state[SLOT.cgResult] = null
 }
 
 let pass = 0
@@ -383,6 +392,42 @@ seed(); state[SLOT.tagView] = true
 state[SLOT.tagStats] = { phase: 'ready', data: { tags: [{ name: '项目/net', count: 2, note_ids: ['1','2'], tag_ids: [] }], untagged: [], sep: '/', total_tags: 1, total_untagged: 0, hierarchy: [{ name: '项目', count: 2, children: [{ name: 'net', count: 2, children: [] }] }] } }
 state[SLOT.aiAdvice] = '【整理任务】\n...'
 run('tag view + AI 建议区', { must: ['让 AI 整理这些', '标签操作'] })
+// 12) 按课程整理页：加载中 / 失败 / 就绪 / 搜索 / 展开
+seed(); state[SLOT.view] = 'course'; state[SLOT.cg] = { phase: 'loading' }
+run('course + loading', { must: ['按课程整理', '正在本地聚合'] })
+
+seed(); state[SLOT.view] = 'course'
+state[SLOT.cg] = { phase: 'error', error: 'boom' }
+run('course + error', { must: ['读取失败', 'boom'] })
+
+const CG = { phase: 'ready', data: { total_courses: 2, total_notes: 30, courses: [
+  { course: '万维钢·精英日课6', notes: 26, books: [
+      { book: '心智重构', notes: 26, lectures: 2, items: [
+          { title: '《心智重构》1：对大脑编程', url: 'u1', notes: 9, mergedInto: '999' },
+          { title: '《心智重构》2：日常多巴胺', url: 'u2', notes: 17, mergedInto: '' }] }] },
+  { course: '熊太行·关系攻略', notes: 4, books: [
+      { book: '（无书名）', notes: 4, lectures: 1, items: [
+          { title: '某条划线', url: 'u3', notes: 4, mergedInto: '' }] }] },
+] } }
+
+seed(); state[SLOT.view] = 'course'; state[SLOT.cg] = CG
+run('course + ready', { must: ['共 2 门课程', '万维钢·精英日课6', '熊太行·关系攻略', '显示 2 / 2 门', '生成归档计划'] })
+
+seed(); state[SLOT.view] = 'course'; state[SLOT.cg] = CG
+state[SLOT.cgOpen] = new Set(['c-万维钢·精英日课6', 'c-万维钢·精英日课6\u0000心智重构'])
+// 展开后应看到：书名、书级汇总（26 条 / 2 讲）、以及讲那一层的标题
+run('course + 展开到讲', { must: ['《心智重构》', '26 条 / 2 讲', '《心智重构》1：对大脑编程', '《心智重构》2：日常多巴胺'] })
+
+seed(); state[SLOT.view] = 'course'; state[SLOT.cg] = CG
+state[SLOT.cgQ] = '熊太行'
+run('course + 搜索命中', { must: ['显示 1 / 2 门', '熊太行·关系攻略'] })
+
+seed(); state[SLOT.view] = 'course'; state[SLOT.cg] = CG
+state[SLOT.cgQ] = '不存在的课'
+run('course + 搜索无命中', { must: ['显示 0 / 2 门', '没有匹配的课程'] })
+
+seed(); state[SLOT.view] = 'course'; state[SLOT.cg] = CG
+run('course + 生成按钮需先搜索', { must: ['生成归档计划', '为当前搜索词生成归档计划'] })
 
 console.log(`\n${pass} 项通过，${fail} 项失败`)
 process.exit(fail ? 1 : 0)

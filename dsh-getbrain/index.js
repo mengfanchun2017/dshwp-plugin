@@ -1560,6 +1560,87 @@ export function apply(ctx, config) {
       },
     }), 'getnote: tag-create route')
 
+    // 12e3) 按课程/书分组：GET /plugins/getnote/lecture-groups?course=&book=
+    //
+    // 为何需要：得到课程的每条划线笔记，镜像头部都带「来源 + 原始链接 + 资源类」：
+    //   来源 = 课程名；
+    //   原始链接 = dedao.cn/course/article?id=XXXX（**一讲一个，固定不变**）。
+    // 所以「哪几条来自同一讲」不用猜，按链接 id 分组就精确。
+    // 纯本地聚合，不联网、不耗配额。
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/plugins/getnote/lecture-groups',
+      handler: async (req, res) => {
+        const send = (code, obj) => {
+          res.writeHead(code, { 'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store' })
+          res.end(JSON.stringify(obj))
+        }
+        if (req.method !== 'GET') return send(405, { ok: false, error: 'GET only' })
+        try {
+          const u = new URL(req.url, 'http://localhost')
+          const args = ['lecture-groups']
+          const course = u.searchParams.get('course') || ''
+          const book = u.searchParams.get('book') || ''
+          if (course) args.push('--course', course)
+          if (book) args.push('--book', book)
+          const out = await runGn(config, resolveCreds(), args, undefined, 120000)
+          const txt = String(out.output || '')
+          const a = txt.indexOf('{')
+          const b = txt.lastIndexOf('}')
+          if (!out.ok || a < 0 || b <= a) {
+            return send(400, { ok: false, error: out.error || txt.slice(0, 400) })
+          }
+          send(200, { ok: true, ...JSON.parse(txt.slice(a, b + 1)) })
+        } catch (error) {
+          send(400, { ok: false, error: String((error && error.message) || error) })
+        }
+      },
+    }), 'getnote: lecture-groups route')
+
+    // 12e4) 归档计划：POST /plugins/getnote/lecture-archive
+    //  body { course?, book?, kb?, tag?, out? } → 只生成计划，不执行。
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/plugins/getnote/lecture-archive',
+      handler: async (req, res) => {
+        const send = (code, obj) => {
+          res.writeHead(code, { 'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store' })
+          res.end(JSON.stringify(obj))
+        }
+        if (req.method !== 'POST') return send(405, { ok: false, error: 'POST only' })
+        try {
+          const chunks = []
+          for await (const c of req) chunks.push(c)
+          const body = JSON.parse(Buffer.concat(chunks).toString('utf-8') || '{}')
+          if (!body.course && !body.book) {
+            return send(400, { ok: false, error: '至少给 course 或 book' })
+          }
+          const st = path.join(cfg(config, 'dataDir', DEFAULT_DATA_DIR), 'state')
+          mkdirSync(st, { recursive: true })
+          const out = path.join(st, 'plan.archive.' + Date.now() + '.json')
+          const args = ['lecture-archive', '--out', out]
+          if (body.course) args.push('--course', String(body.course))
+          if (body.book) args.push('--book', String(body.book))
+          if (body.kb) args.push('--kb', String(body.kb))
+          if (body.tag) args.push('--tag', String(body.tag))
+          const r = await runGn(config, resolveCreds(), args, undefined, 120000)
+          const txt = String(r.output || '')
+          const a = txt.indexOf('{')
+          const b = txt.lastIndexOf('}')
+          if (!r.ok || a < 0 || b <= a) {
+            return send(400, { ok: false, error: r.error || txt.slice(0, 400) })
+          }
+          const parsed = JSON.parse(txt.slice(a, b + 1))
+          invCache.plan = { path: out, at: Date.now() }
+          send(200, { ok: true, planPath: out, ...parsed })
+        } catch (error) {
+          send(400, { ok: false, error: String((error && error.message) || error) })
+        }
+      },
+    }), 'getnote: lecture-archive route')
+
     // 12f) AI 建议 → 计划：POST /plugins/getnote/tag-suggest-plan
     //  body { text: "..." , prune?: bool }
     //  把 AI 回的标签清单（JSON 或行式）生成为 apply 计划；不执行。

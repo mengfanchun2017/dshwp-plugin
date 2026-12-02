@@ -3737,6 +3737,210 @@ def cmd_tag_plan(args):
                  "dry_run_next": f"gn.py apply {out} --dry-run",
                  "apply_next": f"gn.py apply {out} --confirm CONFIRM"}))
     return 0
+def cmd_lecture_archive(args):
+    """把「同一讲的所有划线」归成一组，并生成归档计划（不执行）。
+
+    背景（实测）：得到课程的每一条划线笔记，本地镜像头部都有：
+      · 来源    = 课程名（如「万维钢·精英日课6（年度日更）」）
+      · 原始链接 = dedao.cn/course/article?id=XXXX  ← 一讲一个，固定不变
+      · 资源类型 = course_article / ebook
+    所以「哪几条来自同一讲」不用猜，按链接 id 分组就精确。
+
+    输出是一份可直接 apply 的计划，包含：
+      1) kb_ensure：确保「待清理」知识库存在（幂等）
+      2) kb_batch_add：把本讲的旧笔记移进去（每 20 条一批）
+      3) tag_add：给旧笔记打「已合并」标记，以后能检索回来
+
+    为何一定要走计划：这是会真的移动 100+ 条笔记归属的操作，
+    必须先干跑看清楚再确认。
+    """
+    base = DATA_DIR / (getattr(args, "into", "") or "current")
+    if not base.is_dir():
+        raise ApiError(f"镜像目录不存在：{base}")
+
+    want_course = (getattr(args, "course", "") or "").strip()
+    want_book = (getattr(args, "book", "") or "").strip()
+    if not want_course and not want_book:
+        raise ApiError("至少给 --course（课程名关键词）或 --book（书名关键词）")
+
+    groups = {}
+    for f in sorted(base.glob("*.md")):
+        try:
+            txt = f.read_text(encoding="utf-8", errors="replace")[:4096]
+        except OSError:
+            continue
+
+        def grab(pat):
+            m = re.search(pat, txt, re.M)
+            return m.group(1).strip() if m else ""
+
+        nid = grab(r"- note_id: `(\d+)`")
+        if not nid:
+            continue
+        src = grab(r"^- 来源: (.+)$")
+        lnk = grab(r"^- 原始链接: (.+)$")
+        ttl = grab(r"^# (.+)$")
+        if want_course and want_course not in src:
+            continue
+        if want_book and want_book not in ttl:
+            continue
+        if not lnk:
+            continue
+        g = groups.setdefault(lnk, {"title": ttl, "ids": [], "src": src})
+        g["ids"].append(str(nid))
+
+    if not groups:
+        raise ApiError(f"没找到匹配的笔记（course={want_course!r} book={want_book!r}）")
+
+    trash_kb = (getattr(args, "kb", "") or "待清理").strip()
+    mark_tag = (getattr(args, "tag", "") or "已合并").strip()
+
+    actions = []
+    actions.append({"op": "kb_ensure",
+                    "reason": f"确保归档库「{trash_kb}」存在",
+                    "args": {"name": trash_kb,
+                             "description": "Mgetbrain：已合并进整篇的旧划线，可随时删"}})
+    total = 0
+    for link, g in groups.items():
+        ids = g["ids"]
+        total += len(ids)
+        for i in range(0, len(ids), 20):
+            chunk = ids[i:i + 20]
+            actions.append({
+                "op": "kb_batch_add",
+                "reason": f"归档：{g['title'][:40]} 第 {i // 20 + 1} 批（{len(chunk)} 条）",
+                "args": {"topic_name": trash_kb, "note_ids": chunk},
+            })
+        for nid in ids:
+            actions.append({"op": "tag_add",
+                            "reason": f"标记已合并：{g['title'][:30]}",
+                            "args": {"note_id": nid, "tags": [mark_tag]}})
+
+    plan = {"version": 1, "source": "lecture-archive",
+            "summary": f"{len(groups)} 讲 / {total} 条笔记 → 移入「{trash_kb}」并打「{mark_tag}」",
+            "actions": actions, "generated_at": now_iso()}
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(jdump({
+        "plan": str(out), "groups": len(groups), "notes": total,
+        "actions": len(actions), "trash_kb": trash_kb, "mark_tag": mark_tag,
+        "per_lecture": [{"title": g["title"][:50], "notes": len(g["ids"])}
+                        for g in groups.values()],
+        "dry_run_next": f"gn.py apply {out} --dry-run",
+        "apply_next": f"gn.py apply {out} --confirm CONFIRM",
+    }))
+    return 0
+
+def _scan_source_notes(into="current"):
+    """扫镜像，把带「来源 + 原始链接」的笔记按链接分组。
+
+    为何以**链接**为分组键而不是标题：
+      标题对划线笔记就是正文首句（平台 display_title 如此），经常改、经常重复；
+      而 dedao 的 article id 是内容本身的 id，一讲一个、永久不变。
+    """
+    base = DATA_DIR / (into or "current")
+    if not base.is_dir():
+        return []
+    rows = []
+    for f in sorted(base.glob("*.md")):
+        try:
+            txt = f.read_text(encoding="utf-8", errors="replace")[:4096]
+        except OSError:
+            continue
+
+        def grab(pat):
+            m = re.search(pat, txt, re.M)
+            return m.group(1).strip() if m else ""
+
+        nid = grab(r"- note_id: `(\d+)`")
+        if not nid:
+            continue
+        rows.append({
+            "note_id": str(nid),
+            "source": grab(r"^- 来源: (.+)$"),
+            "title": grab(r"^# (.+)$"),
+            "url": grab(r"^- 原始链接: (.+)$"),
+            "kind": grab(r"^- 资源类型: (.+)$"),
+            "topic": grab(r"^- 知识库: (.+)$"),
+            "tags": grab(r"^- 标签: (.+)$"),
+        })
+    return rows
+
+
+def cmd_lecture_groups(args):
+    """列出「课程 → 书（《》）→ 讲（链接 id）」的分组统计（纯只读）。
+
+    为何需要：用户在侧边栏要能先看清「哪些能整、整完会变成多少」
+    再决定动哪个，而不是盲目跑合并。
+    """
+    rows = _scan_source_notes(getattr(args, "into", "") or "current")
+    want_course = (getattr(args, "course", "") or "").strip()
+    want_book = (getattr(args, "book", "") or "").strip()
+
+    # course → book → {link: {...}}
+    tree = {}
+    for r in rows:
+        src = r["source"]
+        if not src:
+            continue
+        if want_course and want_course not in src:
+            continue
+        ttl = r["title"]
+        m = re.search(r"《([^》]+)》", ttl)
+        book = m.group(1) if m else ""
+        if want_book and want_book not in book and want_book not in ttl:
+            continue
+        if not r["url"]:
+            continue
+        course_node = tree.setdefault(src, {})
+        book_node = course_node.setdefault(book, {})
+        lec = book_node.setdefault(r["url"], {"title": ttl, "ids": [], "done": 0})
+        lec["ids"].append(r["note_id"])
+        # 已归档判定：两种信号任一成立就算做过
+        #   ① 镜像里带了「已合并」标签（下载会滞后，不可靠）
+        #   ② 镜像里已经存在**同名、但 note_id 不同**的新笔记（合并产物）
+        # 只看①会把刚做完的误报成「未归档」，因为增量下载会跳过没变化的文件。
+        # 只看①会把刚做完的误报成「未归档」，因为增量下载会跳过没变化的文件。
+        if getattr(args, "tag", "已合并") in r["tags"]:
+            lec["done"] += 1
+
+    # 信号②：如果某讲的标题已经有另一篇笔记（id 不在本组 ids 里），
+    # 说明这一讲已经并出来了（新篇的标题就是我们指定的题目）。
+    title_owner = {}
+    for r in rows:
+        title_owner.setdefault(r["title"], set()).add(r["note_id"])
+    for _src, books in tree.items():
+        for _book, lecs in books.items():
+            for lec in lecs.values():
+                same = title_owner.get(lec["title"], set())
+                extra = same - set(lec["ids"])
+                if extra:
+                    lec["merged_into"] = sorted(extra)[0]
+
+    out = []
+    for src, books in sorted(tree.items(), key=lambda kv: -sum(
+            len(l["ids"]) for b in kv[1].values() for l in b.values())):
+        b_list = []
+        for book, lecs in sorted(books.items()):
+            l_list = [{"title": l["title"], "url": u, "notes": len(l["ids"]),
+                       "archived": l["done"],
+                       "mergedInto": l.get("merged_into", ""),
+                       "ids": l["ids"]}
+                      for u, l in lecs.items()]
+            l_list.sort(key=lambda x: (-x["notes"]))
+            b_list.append({"book": book or "（无书名）",
+                           "notes": sum(x["notes"] for x in l_list),
+                           "lectures": len(l_list), "items": l_list})
+        b_list.sort(key=lambda x: -x["notes"])
+        out.append({"course": src,
+                    "notes": sum(b["notes"] for b in b_list),
+                    "books": b_list})
+
+    print(jdump({"courses": out,
+                 "total_notes": sum(c["notes"] for c in out),
+                 "total_courses": len(out)}))
+    return 0
 
 
 def cmd_tag_create(args):
@@ -4044,11 +4248,18 @@ def cmd_merge(args):
             first = first[:30] + "…"
         title = f"合并 {len(titles)} 篇 · {first or '未命名'}"
 
-    # 正文拼接：每段前面写清来源（id + 原标题 + 链接），
-    # 否则半年后看到一串没有出处的文字，等于把信息归了个零。
+    # 正文拼接。
+    #
+    # ❗ 曾经的错：直接拿 n['title'] 当小节标题。但平台对划线笔记的
+    # display_title 就是**正文首句**（实测：「对世界观的重构。所谓世界观…」），
+    # 于是小标题与紧随其后的正文几乎一字不差，读起来像重复粘贴。
+    #
+    # 改成「第 N/M 条」编号做小标题，正文原样跟在后面；
+    # 需要追溯时看 note_id / 原始链接，不靠标题认。
     chunks = []
-    for n, body in parts:
-        head = f"## 来源：{n['title'] or n['note_id']}"
+    total = len(parts)
+    for i, (n, body) in enumerate(parts, 1):
+        head = f"### {i}/{total}"
         meta = f"- note_id: `{n['note_id']}`"
         if n["url"]:
             meta += f"\n- 原始链接: {n['url']}"
@@ -5057,6 +5268,24 @@ def build_parser():
     tc.add_argument("--into", default="current", help="镜像子目录（用于判断是否已存在）")
     tc.add_argument("--out", required=True, help="计划文件输出路径")
     tc.set_defaults(func=cmd_tag_create)
+
+    la = sub.add_parser("lecture-archive",
+                        help="按讲分组，生成归档计划（移入待清理库 + 打已合并标签）；不执行")
+    la.add_argument("--course", default="", help="课程名关键词（匹配「来源」字段）")
+    la.add_argument("--book", default="", help="书名关键词（匹配标题里的《》）")
+    la.add_argument("--kb", default="待清理", help="归档到哪个知识库（默认「待清理」）")
+    la.add_argument("--tag", default="已合并", help="给旧笔记打什么标记（默认「已合并」）")
+    la.add_argument("--into", default="current", help="镜像子目录")
+    la.add_argument("--out", required=True, help="计划文件输出路径")
+    la.set_defaults(func=cmd_lecture_archive)
+
+    lg = sub.add_parser("lecture-groups",
+                        help="按「课程 → 书 → 讲」分组统计（纯只读，供侧边栏展示）")
+    lg.add_argument("--course", default="", help="课程名关键词")
+    lg.add_argument("--book", default="", help="书名关键词")
+    lg.add_argument("--tag", default="已合并", help="已归档标记（用于标出做过的讲）")
+    lg.add_argument("--into", default="current", help="镜像子目录")
+    lg.set_defaults(func=cmd_lecture_groups)
     sp = sub.add_parser("tag-suggest-plan",
                          help="把 AI 回的标签清单生成为计划（不执行）")
     sp.add_argument("--input", required=True, help="AI 回的清单文件（JSON 或行式）")
