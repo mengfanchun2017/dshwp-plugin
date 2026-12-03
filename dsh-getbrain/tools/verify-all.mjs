@@ -56,6 +56,7 @@ const STEPS = [
   ['标签计划生成', NODE, [path.join(ROOT, 'tools', 'tagplan-test.mjs')]],
   ['撤销语义', NODE, [path.join(ROOT, 'tools', 'undo-test.mjs')]],
   ['新建标签过滤', NODE, [path.join(ROOT, 'tools', 'createtag-test.mjs')]],
+  ['按课程整理', NODE, [path.join(ROOT, 'tools', 'lecture-test.mjs')]],
 ]
 
 let failed = 0

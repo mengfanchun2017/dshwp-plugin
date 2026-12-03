@@ -73,8 +73,8 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.19.0'
-const VER_DATE = '2026-12-02'
+const VER = '2.20.0'
+const VER_DATE = '2026-12-03'
 
 const zh = {
   nav: 'Mgetbrain',
@@ -97,6 +97,14 @@ const zh = {
   cgGenWhy: '先在上面搜索框输入课程或书名关键词，避免误操作',
   cgGenNote: '生成后会跳到「执行 / 回退」页，那里干跑与确认',
   cgGenFail: '失败：',
+  cgMerge: '合并',
+  cgMergeWhy: '把这一讲的划线并成一篇（先干跑）',
+  cgMergeFew: '这一讲只有 1 条，不需要合并',
+  cgMerged: '已合并',
+  cgPreviewTitle: '预览：{t}',
+  cgPreviewBody: '将把 {n} 条划线并成 1 篇，旧笔记不删。',
+  cgConfirmMerge: '确认合并（会得到新的 note_id）',
+  cgMergedOk: '已合并成一篇，新 note_id：{id}',
   tabStructure: '分类调整',
   tabOverview: '笔记现状',
   tabSuggest: '处理建议',
@@ -619,6 +627,14 @@ const en = {
   cgGenWhy: 'Type a course or book keyword above first, to avoid mistakes',
   cgGenNote: 'Jumps to Review & apply, where you dry-run and confirm',
   cgGenFail: 'Failed: ',
+  cgMerge: 'Merge',
+  cgMergeWhy: 'Merge this lecture into one note (dry-run first)',
+  cgMergeFew: 'Only one highlight here; nothing to merge',
+  cgMerged: 'Merged',
+  cgPreviewTitle: 'Preview: {t}',
+  cgPreviewBody: 'Will merge {n} highlights into one note; old notes are kept.',
+  cgConfirmMerge: 'Confirm merge (creates a new note_id)',
+  cgMergedOk: 'Merged into one note, new note_id: {id}',
   tabStructure: 'Organize',
   tabOverview: 'Current state',
   tabSuggest: 'Suggestions',
@@ -1285,6 +1301,8 @@ window.__ModuleLoader__.load({
       const [cgOpen, setCgOpen] = React.useState(new Set())
       const [cgBusy, setCgBusy] = React.useState(false)
       const [cgResult, setCgResult] = React.useState(null)
+      // 二次确认：记下正在等「再点一次」的那一讲（合并会得到新 id，不能一下就写）
+      const [cgArmed, setCgArmed] = React.useState('')
       // 标签视图：与「按知识库」互斥。数据来自 tag-stats（本地聚合）。
       const [tagView, setTagView] = React.useState(false)
       const [tagStats, setTagStats] = React.useState({ phase: 'idle' })
@@ -1366,6 +1384,37 @@ window.__ModuleLoader__.load({
           setCgResult({ ok: false, error: String((e && e.message) || e) })
         } finally { setCgBusy(false) }
       }, [])
+
+      // 合并一讲：先干跑，把预览存在 cgResult 里；用户再点一次才真写。
+      // 为何两次：合并会得到**全新的 note_id**，旧引用会断，不能一键就写。
+      const mergeLecture = React.useCallback(async (it) => {
+        const ids = (it && it.ids) || []
+        if (ids.length < 2) return
+        const armed = cgArmed === it.url
+        setCgBusy(true); setCgResult(null)
+        try {
+          const r = await fetch('/plugins/getnote/lecture-merge', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+              noteIds: ids, title: it.title,
+              dryRun: !armed, acknowledged: armed,
+            }),
+          })
+          const d = await r.json()
+          setCgResult({ ...d, lectureTitle: it.title, lectureUrl: it.url })
+          if (d && d.ok && d.dryRun) {
+            // 干跑成功 → 进入「再点一次确认」
+            setCgArmed(it.url)
+          } else if (d && d.ok && !d.dryRun) {
+            setCgArmed('')
+            // 刷新列表，让这一讲变成「已合并」
+            loadCourseGroups()
+          }
+        } catch (e) {
+          setCgResult({ ok: false, error: String((e && e.message) || e) })
+        } finally { setCgBusy(false) }
+      }, [cgArmed, loadCourseGroups])
 
       // 标签聚合：只在进「标签」视图时拉（扫 4000+ 文件，不便宜）
       const loadTagStats = React.useCallback(async () => {
@@ -2184,7 +2233,7 @@ window.__ModuleLoader__.load({
         delPickFromSel, preview, loadPreview, previewFromSel, previewKey, clearPreview,
         // 按课程整理（得到课程 → 书 → 讲）
         cg, cgQ, setCgQ, cgOpen, setCgOpen, cgBusy, cgResult,
-        loadCourseGroups, runCourseArchive,
+        loadCourseGroups, runCourseArchive, mergeLecture, cgArmed, setCgArmed,
         // 标签视图
         tagView, setTagView, tagStats, loadTagStats,
         // 834 个标签的过滤/排序状态（全部单层，不做检索找不到）
@@ -2655,12 +2704,29 @@ window.__ModuleLoader__.load({
         setOpen(next)
       }
 
-      const renderLecture = (it) =>
-        h('div', { key: 'lc-' + it.url, style: { ...P.treeRow, paddingLeft: 26 } },
-          h('span', { style: P.treeChev }, it.mergedInto ? '✓' : '·'),
-          h('span', { style: { ...P.treeName, opacity: it.mergedInto ? 0.72 : 1 } },
-            (it.title || '').slice(0, 60)),
-          h('span', { style: P.treeCount }, String(it.notes)))
+      // 每一讲一行，右侧直接给「合并」按钮 —— 用户不需要再把 note_id 抄到别处。
+      // 已合并的讲不给按钮（避免重复建），改显「已合并」。
+      const renderLecture = (it) => {
+        const done = !!it.mergedInto
+        const canMerge = !done && (it.ids || []).length >= 2
+        return h('div', { key: 'lc-' + it.url,
+          style: { ...P.treeRow, paddingLeft: 26, cursor: 'default' } },
+        h('span', { style: P.treeChev }, done ? '✓' : '·'),
+        h('span', { style: { ...P.treeName, opacity: done ? 0.72 : 1 } },
+          (it.title || '').slice(0, 60)),
+        h('span', { style: P.treeCount }, String(it.notes)),
+        done
+          ? h('span', { style: { ...P.muted, fontSize: 11, marginLeft: 8 } },
+              T('cgMerged', '已合并'))
+          : h('button', {
+              style: { ...P.btn, marginLeft: 8, padding: '2px 8px', fontSize: 11 },
+              disabled: !!act.cgBusy || !canMerge,
+              title: canMerge
+                ? T('cgMergeWhy', '把这一讲的划线并成一篇（先干跑）')
+                : T('cgMergeFew', '这一讲只有 1 条，不需要合并'),
+              onClick: () => act.mergeLecture && act.mergeLecture(it),
+            }, T('cgMerge', '合并')))
+      }
 
       const renderBook = (b, ckey) => {
         const key = ckey + '\u0000' + b.book
@@ -2715,6 +2781,33 @@ window.__ModuleLoader__.load({
             act.cgBusy ? T('cgGenBusy', '正在生成…') : T('cgGen', '为当前搜索词生成归档计划')),
             h('span', { style: { ...P.muted, fontSize: 11 } },
               T('cgGenNote', '生成后会跳到「执行 / 回退」页，那里干跑与确认'))),
+          // 合并预览：干跑成功后把「会建什么」讲清楚，再让用户确认
+          act.cgResult && act.cgResult.ok && act.cgResult.dryRun
+            ? h('div', { style: { ...P.card, marginTop: 10,
+                borderColor: 'var(--dsw-alias-brand-primary)' } },
+                h('p', { style: { ...P.muted, fontSize: 12 } },
+                  T('cgPreviewTitle', '预览：{t}')
+                    .replace('{t}', String(act.cgResult.lectureTitle || '').slice(0, 40))),
+                h('p', { style: { fontSize: 12 } },
+                  T('cgPreviewBody', '将把 {n} 条划线并成 1 篇，旧笔记不删。')
+                    .replace('{n}', act.cgResult.count || 0)),
+                act.cgArmed
+                  ? h('button', { style: { ...P.btn, ...P.primary, marginTop: 6 },
+                      disabled: !!act.cgBusy,
+                      onClick: () => act.mergeLecture && act.mergeLecture({
+                        url: act.cgResult.lectureUrl,
+                        title: act.cgResult.lectureTitle,
+                        ids: (act.cgResult.noteIds || []),
+                      }) },
+                    T('cgConfirmMerge', '确认合并（会得到新的 note_id）'))
+                  : null)
+            : null,
+          // 合并已写入：告诉用户新 id
+          act.cgResult && act.cgResult.ok && !act.cgResult.dryRun
+            ? h('p', { style: { color: 'var(--dsw-alias-state-success-primary)', fontSize: 12, marginTop: 8 } },
+              T('cgMergedOk', '已合并成一篇，新 note_id：{id}')
+                .replace('{id}', act.cgResult.newNoteId || '?'))
+            : null,
           act.cgResult && !act.cgResult.ok
             ? h('p', { style: { color: 'var(--dsw-alias-state-error-primary)', fontSize: 11.5 } },
               T('cgGenFail', '失败：') + String(act.cgResult.error || ''))

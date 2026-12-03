@@ -1,8 +1,8 @@
 {
   "name": "dsh-getbrain",
-  "version": "2.19.0",
-  "private": true,
-  "description": "正式 Cordis 插件（Bundle）：通过官方 OpenAPI 整理得到大脑（原 Get笔记）。本插件服务于「一个共享账号里混着三个人的内容」这一现实——同一个 Get笔记 账号同时装着我的工作与 AI 思考、孩子的学习与升学、老婆的部门会议，由我一个人维护分类；插件把内容按「我 / 孩子 / 老婆 / 共用 / 未知」分开，让 AI Agent 分清「谁的事」，而不是做多用户协作或多租户权限。全文字下载到统一数据目录（默认 = 仓库同级 data-getbrain，自动创建、不进 Git），默认只读、写操作需确认、删除双重闸门；附 SKILL.md 整理纪律。在「设置 → Mgetbrain」侧边栏配置 API Key/Client ID/dataDir 等，保存即时生效、无需重启；侧边栏 Mgetbrain 工作台提供真实的「知识库→目录→书→讲」层级树（本地重建）、分类调整（勾选层级→生成计划→干跑→双点真写）与真实审计日志。",
+  "version": "2.20.0",
+  "description": "Mgetbrain：把得到大脑（原 Get 笔记）里的零散划线，按「课程 → 书 → 讲」整理成一篇篇完整笔记。它不猜、不靠标签——得到给每条划线都存了出处（课程名 + 那一讲的固定链接 id），插件直接用这个确定信息分组。面向真实场景：一个共享账号里混着三个人的内容，共 4321 条笔记、其中 3979 条带出处。全部写操作走「计划 → 干跑 → 确认 → 执行 → 可撤销」，默认只读。",
+  "license": "MIT",
   "type": "module",
   "main": "index.js",
   "files": [
@@ -15,6 +15,7 @@
     "settings.example.json",
     "README.md",
     "SKILL.md",
+    "ADR.md",
     "locale/*.json",
     "icon.svg",
     "tools/*.mjs",
@@ -43,12 +44,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/<your-account>/dsh-getbrain.git",
+    "url": "https://github.com/mengfanchun2017/dshwp-plugin.git",
     "directory": "dsh-getbrain"
   },
-  "homepage": "https://github.com/<your-account>/dsh-getbrain#readme",
+  "homepage": "https://github.com/mengfanchun2017/dshwp-plugin/tree/main/dsh-getbrain#readme",
   "bugs": {
-    "url": "https://github.com/<your-account>/dsh-getbrain/issues"
+    "url": "https://github.com/mengfanchun2017/dshwp-plugin/issues"
   },
   "dsh": {
     "bundle": {

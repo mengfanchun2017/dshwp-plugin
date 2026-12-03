@@ -3905,16 +3905,35 @@ def cmd_lecture_groups(args):
         if getattr(args, "tag", "已合并") in r["tags"]:
             lec["done"] += 1
 
-    # 信号②：如果某讲的标题已经有另一篇笔记（id 不在本组 ids 里），
-    # 说明这一讲已经并出来了（新篇的标题就是我们指定的题目）。
-    title_owner = {}
+    # 信号②：如果同一课程里已经有另一篇同名笔记（id 不在本组 ids 里），
+    # 说明这一讲已经并出来了（新篇标题就是我们指定的题目）。
+    #
+    # 两个必须做对的点：
+    #   ① 按「课程」分别建索引，不能用全量：不同专栏里常有完全同名的讲
+    #      （同一本书被两个老师讲过很常见），全量索引会误配到别课程。
+    #   ② 合并产物本身**没有「来源」**（它是 note/save 建的普通笔记），
+    #      所以不能把无出处的笔记直接跳过——那等于把要找的东西筛掉了。
+    title_owner = {}      # 有出处：source -> title -> ids
+    orphan_by_title = {}  # 无出处：title -> ids（合并产物的候选）
     for r in rows:
-        title_owner.setdefault(r["title"], set()).add(r["note_id"])
-    for _src, books in tree.items():
+        if r["source"]:
+            title_owner.setdefault(r["source"], {}).setdefault(
+                r["title"], set()).add(r["note_id"])
+        else:
+            orphan_by_title.setdefault(r["title"], set()).add(r["note_id"])
+
+    for src, books in tree.items():
+        own = title_owner.get(src, {})
         for _book, lecs in books.items():
             for lec in lecs.values():
-                same = title_owner.get(lec["title"], set())
+                same = set(own.get(lec["title"], set()))
+                if not same:
+                    # 本课程里没有这个标题的讲，就不做合并产物判定
+                    continue
                 extra = same - set(lec["ids"])
+                # 无出处的同名笔记：只可能属于「有这个讲的课程」
+                extra |= orphan_by_title.get(lec["title"], set())
+                extra -= set(lec["ids"])
                 if extra:
                     lec["merged_into"] = sorted(extra)[0]
 

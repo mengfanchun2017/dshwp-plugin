@@ -1641,6 +1641,61 @@ export function apply(ctx, config) {
       },
     }), 'getnote: lecture-archive route')
 
+    // 12e5) 一键合并一讲：POST /plugins/getnote/lecture-merge
+    //  body { noteIds: [...], title, dryRun?, acknowledged? }
+    //
+    // 这是「按课程整理」页上直接点的那个按钮。它把一讲的 N 条划线并成一篇。
+    // 安全：默认干跑；真写需 dryRun=false 且 acknowledged=true（承认会得到新 id）。
+    // 合并**不删旧笔记**，旧笔记靠 /lecture-archive 另行归档。
+    webCtx.effect(() => webCtx.webServer.register({
+      kind: 'exact',
+      path: '/plugins/getnote/lecture-merge',
+      handler: async (req, res) => {
+        const send = (code, obj) => {
+          res.writeHead(code, { 'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store' })
+          res.end(JSON.stringify(obj))
+        }
+        if (req.method !== 'POST') return send(405, { ok: false, error: 'POST only' })
+        try {
+          const chunks = []
+          for await (const c of req) chunks.push(c)
+          const body = JSON.parse(Buffer.concat(chunks).toString('utf-8') || '{}')
+          const ids = Array.isArray(body.noteIds)
+            ? body.noteIds.map((x) => String(x).trim()).filter(Boolean) : []
+          if (ids.length < 2) {
+            return send(400, { ok: false, error: '一讲至少要两条划线才能合并' })
+          }
+          if (ids.length > 50) return send(400, { ok: false, error: '一次最多 50 条' })
+          for (const id of ids) {
+            if (!/^\d{10,25}$/.test(id)) {
+              return send(400, { ok: false, error: 'note_id 格式不对：' + id })
+            }
+          }
+          const dryRun = body.dryRun !== false
+          if (!dryRun && body.acknowledged !== true) {
+            return send(400, { ok: false,
+              error: '真写需要 acknowledged: true（我知道会得到一个全新的 note_id）' })
+          }
+          const argv = ['merge', ...ids]
+          if (body.title) argv.push('--title', String(body.title))
+          if (!dryRun) argv.push('--apply', '--i-understand-new-id')
+          const out = await runGn(config, resolveCreds(), argv, undefined, 300000)
+          const txt = String(out.output || '')
+          const m = txt.match(/已建新笔记：(\S+)/)
+          send(200, {
+            ok: !!out.ok, dryRun, count: ids.length,
+            newNoteId: (m && m[1]) || null,
+            noteIds: ids,
+            output: txt.slice(0, 30000),
+            error: out.ok ? undefined : (out.error || 'merge 失败'),
+          })
+        } catch (error) {
+          send(400, { ok: false, error: String((error && error.message) || error) })
+        }
+      },
+    }), 'getnote: lecture-merge route')
+
     // 12f) AI 建议 → 计划：POST /plugins/getnote/tag-suggest-plan
     //  body { text: "..." , prune?: bool }
     //  把 AI 回的标签清单（JSON 或行式）生成为 apply 计划；不执行。

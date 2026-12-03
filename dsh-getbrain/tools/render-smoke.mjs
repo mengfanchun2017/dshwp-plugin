@@ -161,7 +161,7 @@ const SLOT = {
   aiAdvice: slot('aiAdvice'),
   // 按课程整理页
   cg: slot('cg'), cgQ: slot('cgQ'), cgOpen: slot('cgOpen'),
-  cgBusy: slot('cgBusy'), cgResult: slot('cgResult'),
+  cgBusy: slot('cgBusy'), cgResult: slot('cgResult'), cgArmed: slot('cgArmed'),
 }
 
 function seed() {
@@ -187,6 +187,7 @@ function seed() {
   state[SLOT.cgOpen] = new Set()
   state[SLOT.cgBusy] = false
   state[SLOT.cgResult] = null
+  state[SLOT.cgArmed] = ''
 }
 
 let pass = 0
@@ -417,7 +418,27 @@ seed(); state[SLOT.view] = 'course'; state[SLOT.cg] = CG
 state[SLOT.cgOpen] = new Set(['c-万维钢·精英日课6', 'c-万维钢·精英日课6\u0000心智重构'])
 // 展开后应看到：书名、书级汇总（26 条 / 2 讲）、以及讲那一层的标题
 run('course + 展开到讲', { must: ['《心智重构》', '26 条 / 2 讲', '《心智重构》1：对大脑编程', '《心智重构》2：日常多巴胺'] })
+// 讲那一行必须有「合并」按钮（已合并的那条应显「已合并」而不是按钮）
+seed(); state[SLOT.view] = 'course'; state[SLOT.cg] = CG
+state[SLOT.cgOpen] = new Set(['c-万维钢·精英日课6', 'c-万维钢·精英日课6\u0000心智重构'])
+run('course + 每讲有合并按钮', {
+  must: ['合并', '已合并'],
+  // 已合并那一讲（mergedInto=999）不能再给按钮，所以「已合并」必须存在
+})
 
+// 合并预览：干跑结果出来后，要能看到预览与确认按钮
+seed(); state[SLOT.view] = 'course'; state[SLOT.cg] = CG
+state[SLOT.cgOpen] = new Set(['c-万维钢·精英日课6', 'c-万维钢·精英日课6\u0000心智重构'])
+state[SLOT.cgResult] = { ok: true, dryRun: true, count: 2,
+  lectureTitle: '《心智重构》1：对大脑编程',
+  lectureUrl: 'u1', noteIds: ['1', '2'] }
+state[SLOT.cgArmed] = 'u1'
+run('course + 合并预览', { must: ['预览：', '并成 1 篇', '确认合并'] })
+
+// 合并成功：显示新 id
+seed(); state[SLOT.view] = 'course'; state[SLOT.cg] = CG
+state[SLOT.cgResult] = { ok: true, dryRun: false, newNoteId: '1900000000000000999' }
+run('course + 合并成功', { must: ['已合并成一篇', '1900000000000000999'] })
 seed(); state[SLOT.view] = 'course'; state[SLOT.cg] = CG
 state[SLOT.cgQ] = '熊太行'
 run('course + 搜索命中', { must: ['显示 1 / 2 门', '熊太行·关系攻略'] })

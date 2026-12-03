@@ -1,0 +1,255 @@
+#!/usr/bin/env node
+// Mgetbrain 按课程整理回归 —— 盯 `lecture-groups` 与 `lecture-archive`。
+//
+// 为什么必须单独测：
+//   这两个命令是整个「按课程整理」功能的地基，但它们的行为完全依赖
+//   镜像头部的三个字段（来源 / 原始链接 / 资源类型）。一旦解析格式变了、
+//   或者分组键选错了，界面上会显示错误的课程/书/讲归类 —— 而用户很难看出来，
+//   因为名字看起来都很像。
+//
+//   尤其要守住两条：
+//     ① 分组键必须是**链接 id**，不是标题（标题对划线笔记就是正文首句，天天变）；
+//     ② 「已合并」的判定不能只靠镜像标签（增量下载会跳过未变化文件）。
+//
+// 安全边界：
+//   · 只读 `tag-stats`/`lecture-groups` 这类纯本地命令，不联网、不需要凭据。
+//   · 沙箱目录建在系统临时区，跑完即删，绝不碰真实镜像。
+//
+// 用法：  node tools/lecture-test.mjs
+// 退出码：0 = 全部通过；1 = 有失败。
+
+import fs from 'node:fs'
+import path from 'node:path'
+import os from 'node:os'
+import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const ROOT = path.resolve(HERE, '..')
+const GN = path.join(ROOT, 'gn.py')
+
+function findPython() {
+  const home = process.env.USERPROFILE || process.env.HOME || os.homedir()
+  const win = path.join(
+    home, '.dsh', 'dsh-runtimes', 'dsh-primary-runtime',
+    'dependencies', 'python', 'python.exe'
+  )
+  if (fs.existsSync(win)) return win
+  const posix = path.join(
+    home, '.dsh', 'dsh-runtimes', 'dsh-primary-runtime',
+    'dependencies', 'python', 'bin', 'python3'
+  )
+  if (fs.existsSync(posix)) return posix
+  return process.platform === 'win32' ? 'python' : 'python3'
+}
+
+const PY = findPython()
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'getbrain-lecture-'))
+const DATA = path.join(TMP, 'data')
+const MIRROR = path.join(DATA, 'current')
+fs.mkdirSync(MIRROR, { recursive: true })
+
+// ── 造镜像 ──────────────────────────────────────────────
+// 设计要点：
+//   · 同一讲多条 → 必须聚成一组（c1 有 3 条）
+//   · 不同讲同标题 → 不能混（c2/c3 标题相同但链接不同）
+//   · 同一本书跨多讲 → 书下面挂多个讲
+//   · 已合并标记 → 一条带「已合并」标签，一条靠「同名新笔记」识别
+const NOTES = [
+  // 《测试书》1：三条划线，同一链接
+  { id: '1900000000000000001', title: '《测试书》1：第一节', src: '某课程·测试',
+    url: 'https://dedao.cn/course/article?id=AAA', tags: ['得到', '某课程·测试'] },
+  { id: '1900000000000000002', title: '《测试书》1：第一节', src: '某课程·测试',
+    url: 'https://dedao.cn/course/article?id=AAA', tags: ['得到', '某课程·测试'] },
+  { id: '1900000000000000003', title: '《测试书》1：第一节', src: '某课程·测试',
+    url: 'https://dedao.cn/course/article?id=AAA', tags: ['得到', '某课程·测试'] },
+
+  // 《测试书》2：两条，另一链接
+  { id: '1900000000000000004', title: '《测试书》2：第二节', src: '某课程·测试',
+    url: 'https://dedao.cn/course/article?id=BBB', tags: ['得到', '某课程·测试'] },
+  { id: '1900000000000000005', title: '《测试书》2：第二节', src: '某课程·测试',
+    url: 'https://dedao.cn/course/article?id=BBB', tags: ['得到', '某课程·测试'] },
+
+  // 无书名的散篇
+  { id: '1900000000000000006', title: '一篇没有书名的划线', src: '某课程·测试',
+    url: 'https://dedao.cn/course/article?id=CCC', tags: ['得到'] },
+
+  // 另一门课，同名标题但不同链接 —— 不能串
+  { id: '1900000000000000007', title: '《测试书》1：第一节', src: '另一课程',
+    url: 'https://dedao.cn/course/article?id=DDD', tags: ['得到'] },
+
+  // 已合并：带「已合并」标签
+  { id: '1900000000000000008', title: '《已合并书》1', src: '某课程·测试',
+    url: 'https://dedao.cn/course/article?id=EEE', tags: ['得到', '已合并'] },
+
+  // 已合并：靠「同名新笔记」识别（旧笔记本身没有标签）
+  { id: '1900000000000000009', title: '《已合并书》2', src: '某课程·测试',
+    url: 'https://dedao.cn/course/article?id=FFF', tags: ['得到'] },
+  // ↑ 它的合并产物（同标题、新 id、无出处）
+  { id: '1900000000000000099', title: '《已合并书》2', src: '',
+    url: 'https://www.biji.com/note/1900000000000000099', tags: [] },
+
+  // 没有出处的笔记（不该出现在课程分组里）
+  { id: '1900000000000000010', title: '一条普通手记', src: '',
+    url: 'https://www.biji.com/note/1900000000000000010', tags: [] },
+]
+
+function tagRepr(names) {
+  if (!names.length) return 'None'
+  return '[' + names.map((n, i) =>
+    `{'id': '${100 + i}', 'name': '${n}', 'type': 'manual'}`).join(', ') + ']'
+}
+
+for (const n of NOTES) {
+  const lines = [
+    `# ${n.title}`,
+    '',
+    `- note_id: \`${n.id}\``,
+    '- 类型: ref',
+    `- 标签: ${tagRepr(n.tags)}`,
+    '- 知识库: None',
+    '- 创建: 2026-12-01 09:00:00  更新: 2026-12-01 09:00:00',
+    `- 原始链接: ${n.url}`,
+  ]
+  if (n.src) {
+    lines.push(`- 来源: ${n.src}`)
+    lines.push('- 资源类型: course_article')
+  }
+  lines.push('', '## 原文（全文字）', '', 'x', '')
+  fs.writeFileSync(path.join(MIRROR, `${n.id}_${n.title.replace(/[/\\:*?"<>|]/g, '_')}.md`),
+    lines.join('\n'), 'utf8')
+}
+
+// ── 跑命令 ──────────────────────────────────────────────
+function run(args) {
+  const out = execFileSync(PY, [GN, ...args], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    env: { ...process.env, GETNOTE_DATA_DIR: DATA, PYTHONIOENCODING: 'utf-8' },
+    maxBuffer: 32 * 1024 * 1024,
+  })
+  const a = out.indexOf('{')
+  const b = out.lastIndexOf('}')
+  if (a < 0 || b <= a) throw new Error('没输出 JSON：' + out.slice(0, 400))
+  return JSON.parse(out.slice(a, b + 1))
+}
+
+let pass = 0
+let fail = 0
+function check(label, ok, detail) {
+  if (ok) { pass++; console.log(`  ok   ${label}`) }
+  else { fail++; console.log(`  FAIL ${label}  — ${detail}`) }
+}
+
+console.log('Mgetbrain 按课程整理回归\n')
+
+try {
+  // ── lecture-groups ────────────────────────────────
+  const g = run(['lecture-groups'])
+  const byCourse = {}
+  for (const c of g.courses) byCourse[c.course] = c
+
+  check('识别出 2 门课程', g.courses.length === 2,
+    JSON.stringify(g.courses.map((c) => c.course)))
+  check('无出处的笔记不计入', g.total_notes === 9, `实际 ${g.total_notes}`)
+
+  const t = byCourse['某课程·测试']
+  check('主课程存在', !!t, JSON.stringify(Object.keys(byCourse)))
+  check('主课程 8 条', t && t.notes === 8, t && `${t.notes}`)
+
+  const books = {}
+  for (const b of (t ? t.books : [])) books[b.book] = b
+  check('《测试书》聚合 5 条', books['测试书'] && books['测试书'].notes === 5,
+    books['测试书'] && `${books['测试书'].notes}`)
+  check('《测试书》有 2 讲', books['测试书'] && books['测试书'].lectures === 2,
+    books['测试书'] && `${books['测试书'].lectures}`)
+  check('无书名的归入「（无书名）」', !!books['（无书名）'],
+    JSON.stringify(Object.keys(books)))
+
+  // ❗ 分组键必须是链接：同一讲的 3 条要在同一个 item 里
+  const lec1 = (books['测试书'] ? books['测试书'].items : [])
+    .find((x) => x.url.indexOf('AAA') >= 0)
+  check('同一链接的 3 条聚成一组', lec1 && lec1.notes === 3,
+    lec1 && `${lec1.notes}`)
+
+  // ❗ 不同课程的同名标题不能串
+  const other = byCourse['另一课程']
+  check('另一课程独立成组', other && other.notes === 1, other && `${other.notes}`)
+  check('另一课程里的同名标题没被并进主课程',
+    other && other.books[0].items[0].url.indexOf('DDD') >= 0,
+    other && other.books[0].items[0].url)
+
+  // ── 已归档判定的两个信号 ──────────────────────────
+  const merged1 = (t ? t.books : []).flatMap((b) => b.items)
+    .find((x) => x.url.indexOf('EEE') >= 0)
+  check('信号①：带「已合并」标签计入 archived',
+    merged1 && merged1.archived === 1, merged1 && JSON.stringify(merged1.archived))
+
+  const merged2 = (t ? t.books : []).flatMap((b) => b.items)
+    .find((x) => x.url.indexOf('FFF') >= 0)
+  check('信号②：同名新笔记被识别', merged2 && !!merged2.mergedInto,
+    merged2 && JSON.stringify(merged2.mergedInto))
+  check('  且指向正确的新 id',
+    merged2 && merged2.mergedInto === '1900000000000000099',
+    merged2 && merged2.mergedInto)
+
+  // 未处理的讲不应被误标
+  check('未合并的讲没有 mergedInto', lec1 && !lec1.mergedInto,
+    lec1 && JSON.stringify(lec1.mergedInto))
+
+  // ── 过滤参数 ──────────────────────────────────────
+  const gBook = run(['lecture-groups', '--book', '测试书'])
+  // 注意：书名可能跨多门课（同一本书被两个老师讲过），所以命中 2 门是**对的**。
+  // 真正要验的是「只留下带这本书的条目」：主课程 5 条 + 另一课程 1 条。
+  check('--book 能过滤（含跨课程的同名书）',
+    gBook.courses.length === 2 && gBook.total_notes === 6,
+    `${gBook.courses.length} 门 / ${gBook.total_notes} 条`)
+  // 而每一条命中都必须含这本书
+  const allHaveBook = gBook.courses.every((c) =>
+    c.books.some((b) => b.book === '测试书'))
+  check('  每个命中的课程都确实含这本书', allHaveBook,
+    JSON.stringify(gBook.courses.map((c) => c.books.map((b) => b.book))))
+
+  const gCourse = run(['lecture-groups', '--course', '另一课程'])
+  check('--course 能过滤', gCourse.courses.length === 1 && gCourse.total_notes === 1,
+    `${gCourse.courses.length} 门 / ${gCourse.total_notes} 条`)
+
+  // ── lecture-archive（只生成计划，不执行）──────────
+  const planPath = path.join(TMP, 'arch.json')
+  const a = run(['lecture-archive', '--course', '某课程·测试',
+    '--book', '测试书', '--out', planPath])
+  check('归档计划已生成', fs.existsSync(planPath), planPath)
+  check('覆盖 2 讲', a.groups === 2, `${a.groups}`)
+  check('覆盖 5 条笔记', a.notes === 5, `${a.notes}`)
+
+  const plan = JSON.parse(fs.readFileSync(planPath, 'utf8'))
+  const ops = {}
+  for (const x of plan.actions) ops[x.op] = (ops[x.op] || 0) + 1
+  check('计划含 kb_ensure 1 个', ops.kb_ensure === 1, JSON.stringify(ops))
+  check('计划含 kb_batch_add', (ops.kb_batch_add || 0) >= 1, JSON.stringify(ops))
+  check('计划含 5 个 tag_add', ops.tag_add === 5, JSON.stringify(ops))
+
+  // 每个动作都必须有 args（apply 只认 args）
+  const noArgs = plan.actions.filter((x) => !x.args || typeof x.args !== 'object')
+  check('所有动作都带 args', noArgs.length === 0, JSON.stringify(noArgs.slice(0, 2)))
+
+  // kb_ensure 用名字引用，kb_batch_add 用 topic_name，执行时由 apply 解析
+  const ens = plan.actions.find((x) => x.op === 'kb_ensure')
+  check('kb_ensure 用名字（幂等）', ens && !!ens.args.name, JSON.stringify(ens))
+
+  // ── 空结果要报错，不能给个空计划 ──────────────────
+  let erred = false
+  try {
+    run(['lecture-archive', '--course', '不存在的课程', '--out',
+      path.join(TMP, 'none.json')])
+  } catch { erred = true }
+  check('找不到笔记时报错', erred, '没有报错')
+} catch (e) {
+  fail++
+  console.log('  FAIL 运行异常  ' + String((e && e.message) || e).slice(0, 400))
+} finally {
+  try { fs.rmSync(TMP, { recursive: true, force: true }) } catch { /* 忽略 */ }
+}
+
+console.log(`\n${pass} 项通过，${fail} 项失败`)
+process.exit(fail ? 1 : 0)
