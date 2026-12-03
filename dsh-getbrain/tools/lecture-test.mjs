@@ -151,11 +151,13 @@ try {
 
   check('识别出 2 门课程', g.courses.length === 2,
     JSON.stringify(g.courses.map((c) => c.course)))
-  check('无出处的笔记不计入', g.total_notes === 9, `实际 ${g.total_notes}`)
+  // 2026-12-03 改：合并产物（无「来源」但标题能找回课程）现在**要**计入，
+  // 否则用户合并完就"看不见了"。所以 9 → 10（多出的正是 0099 那条产物）。
+  check('合并产物找回课程后计入', g.total_notes === 10, `实际 ${g.total_notes}`)
 
   const t = byCourse['某课程·测试']
   check('主课程存在', !!t, JSON.stringify(Object.keys(byCourse)))
-  check('主课程 8 条', t && t.notes === 8, t && `${t.notes}`)
+  check('主课程 9 条（含 1 条合并产物）', t && t.notes === 9, t && `${t.notes}`)
 
   const books = {}
   for (const b of (t ? t.books : [])) books[b.book] = b
@@ -163,7 +165,10 @@ try {
     books['测试书'] && `${books['测试书'].notes}`)
   check('《测试书》有 2 讲', books['测试书'] && books['测试书'].lectures === 2,
     books['测试书'] && `${books['测试书'].lectures}`)
-  check('无书名的归入「（无书名）」', !!books['（无书名）'],
+  // 2026-12-03 改：不再伪造「（无书名）」这个伪书组。
+  // 它其实不是一本书，而是"这些笔记没有书名"；实测 177/194 都是它，
+  // 界面上满屏《（无书名）》。现在用空串表示，前端跳过书层。
+  check('无书名的用空串表示（不再伪造占位）', !!books[''],
     JSON.stringify(Object.keys(books)))
 
   // ❗ 分组键必须是链接：同一讲的 3 条要在同一个 item 里
@@ -197,6 +202,32 @@ try {
   check('未合并的讲没有 mergedInto', lec1 && !lec1.mergedInto,
     lec1 && JSON.stringify(lec1.mergedInto))
 
+  // ── 合并产物必须看得见（2026-12-03 用户报「合并完就看不见了」）──
+  //
+  // 根因：合并产物是 note/save 建的普通笔记，没有「来源」字段，
+  // 而旧逻辑 `if not src: continue` 直接把它跳过。
+  // 现在按标题反查课程，并打 isMerged 标记。
+  {
+    const line = run(['lecture-groups', '--course', '某课程·测试'])
+    const books2 = {}
+    for (const c of line.courses) for (const b of c.books) books2[b.book] = b
+    const mergedBook = books2['已合并书']
+    const products = mergedBook
+      ? mergedBook.items.filter((i) => i.isMerged) : []
+    check('合并产物出现在结构里（不再消失）', products.length === 1,
+      '实际 ' + products.length)
+    check('  产物用 isMerged 标记，便于界面区分', !!products[0] && products[0].isMerged === true,
+      JSON.stringify(products[0] && products[0].isMerged))
+    check('  产物的 url 用 note: 前缀（不是讲链接）',
+      !!products[0] && String(products[0].url).startsWith('note:'),
+      products[0] && products[0].url)
+    // 原讲仍然在，且被标为已合并（两块不能互相吞掉）
+    const orig = mergedBook
+      ? mergedBook.items.filter((i) => !i.isMerged && i.mergedInto) : []
+    check('  原讲与产物同时存在（不是一个盖掉另一个）', orig.length >= 1,
+      '实际 ' + orig.length)
+  }
+
   // ── 过滤参数 ──────────────────────────────────────
   const gBook = run(['lecture-groups', '--book', '测试书'])
   // 注意：书名可能跨多门课（同一本书被两个老师讲过），所以命中 2 门是**对的**。
@@ -204,6 +235,7 @@ try {
   check('--book 能过滤（含跨课程的同名书）',
     gBook.courses.length === 2 && gBook.total_notes === 6,
     `${gBook.courses.length} 门 / ${gBook.total_notes} 条`)
+  // 合并产物不该被 --book 带出来（它属于「已合并书」，不是「测试书」）
   // 而每一条命中都必须含这本书
   const allHaveBook = gBook.courses.every((c) =>
     c.books.some((b) => b.book === '测试书'))

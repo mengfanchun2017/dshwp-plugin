@@ -605,6 +605,25 @@ run('course + 合并记录可见', {
 seed(); state[SLOT.sub] = 'course'; state[SLOT.cg] = CG
 run('course + 没有记录时不显示记录区', { mustNot: ['合并记录'] })
 
+// ── 知识库结构：首次进入要自动展开，不能一片折叠 ──
+//
+// 2026-12-03 用户报「点知识库 tab 没有效果」。
+// 真实原因是 setSub 没传（已在 structure-check 里加断言），
+// 但即使切过去了，全折叠也会让用户觉得"还是没内容"。
+seed(); state[SLOT.sub] = 'kb'
+state[SLOT.openKb] = new Set(['__auto__'])
+run('kb + 首次进入自动展开关键节点', {
+  // 关键：课程A 只有在「我的库」被展开后才出现。
+  // 自动展开生效 → 它必须在；不生效 → 它不在。
+  must: ['我的库', '课程A'],
+  mustNot: ['正在本地重建层级'],
+})
+
+// 顺手守住：没展开时不该把子节点也画出来
+seed(); state[SLOT.sub] = 'kb'
+state[SLOT.openKb] = new Set()
+run('kb + 全折叠时不画子节点', { must: ['我的库'], mustNot: ['课程A'] })
+
 // ── 勾选级联：点一个不连累同层 ─────────────────────────────
 //
 // 2026-12-03 用户报「点某一个文档会选中同层所有的」。

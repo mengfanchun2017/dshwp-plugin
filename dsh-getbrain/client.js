@@ -73,7 +73,7 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.23.0'
+const VER = '2.24.0'
 const VER_DATE = '2026-12-03'
 
 // 合并一次最多几条。必须与 gn.py 的 MAX_MERGE_IDS 一致。
@@ -121,6 +121,7 @@ const zh = {
   cgWorking: '正在算这一讲怎么并…',
   cgCancel: '取消',
   cgMerged: '已合并',
+  cgProduct: '★ 已合并的成品',
   cgPreviewTitle: '预览：{t}',
   cgPreviewBody: '将把 {n} 条划线并成 1 篇，旧笔记不删。',
   cgConfirmMerge: '确认合并（会得到新的 note_id）',
@@ -667,6 +668,7 @@ const en = {
   cgWorking: 'Working out how to merge this lecture…',
   cgCancel: 'Cancel',
   cgMerged: 'Merged',
+  cgProduct: '★ Merged product',
   cgPreviewTitle: 'Preview: {t}',
   cgPreviewBody: 'Will merge {n} highlights into one note; old notes are kept.',
   cgConfirmMerge: 'Confirm merge (creates a new note_id)',
@@ -1404,7 +1406,10 @@ function lectureKeysUnder(kbs, key) {
       const [plan, setPlan] = React.useState({ data: null })
       const [log, setLog] = React.useState({ lines: [] })
       // 树的展开状态：用 Set 存 key，分三层（知识库 / 目录 / 书）
-      const [openKb, setOpenKb] = React.useState(new Set())
+      // 默认展开：第一个真知识库 + 「未归知识库」。
+      // 全折叠时用户一进来看到一堆未展开的行，会以为"没加载出来"。
+      // 这里只展开两个，避免 124 个节点一次全铺开。
+      const [openKb, setOpenKb] = React.useState(new Set(['__auto__']))
       const [openCourse, setOpenCourse] = React.useState(new Set())
       const [openBook, setOpenBook] = React.useState(new Set())
       const [sel, setSel] = React.useState(new Set())
@@ -2375,9 +2380,13 @@ function lectureKeysUnder(kbs, key) {
       if (view === 'organize') {
         // 「整理笔记」：同一批对象的两个切法，用分段控件互切。
         content = renderOrganize(T, h, P, sub, act, {
+          // ⚠ setSub 必须传：分段控件靠它切换子视图。
+          // 漏了它的后果正是用户报的「点知识库结构没有效果」——
+          // onClick 里 `ctx.setSub && ctx.setSub(id)` 静默什么都不做，
+          // 不报错、界面不动。
+          setSub,
           inv, sum, pkm, srch,
-          // AI 子页还要两个东西：带入结果、以及从树里带入选中的讲。
-          pick: act.aiPick, aiPickFromTree: act.aiPickFromTree,
+          pick: act.aiPick,
         })
       } else if (view === 'auto') content = renderAuto(T, h, P, autoPlan,
         { onAutoPlan, goApply: goApplyFromAuto, go: setView, inv,
@@ -2911,22 +2920,31 @@ function lectureKeysUnder(kbs, key) {
       // 每一讲一行，右侧直接给「合并」按钮 —— 用户不需要再把 note_id 抄到别处。
       // 已合并的讲不给按钮（避免重复建），改显「已合并」。
       const renderLecture = (it) => {
-        const done = !!it.mergedInto
+        // 三类行要分得清：
+        //   isMerged  —— 这一条本身就是合并出来的成品（要能看见！以前完全看不到）
+        //   mergedInto —— 原讲，已经并过了（显示 ✓ 已合并）
+        //   其它       —— 还没整理的碎片
+        const isProduct = !!it.isMerged
+        const done = !!it.mergedInto && !isProduct
         // 上限要在这里就拦住，不能等用户点了才报错。
         // 实测单本电子书最多 130 条，而 cmd_merge 的上限是 MAX_MERGE_IDS（200），
         // 两者同一个数字，否则会出现「按钮可点但一跑就抬」的坑。
         const tooBig = (it.ids || []).length > MERGE_MAX
-        const canMerge = !done && !tooBig && (it.ids || []).length >= 2
+        const canMerge = !done && !isProduct && !tooBig && (it.ids || []).length >= 2
         // 这一讲是不是正在处理 / 刚算完的那个。
         const isActive = act.cgActive === it.url
         const res = act.cgResult && act.cgResult.lectureUrl === it.url ? act.cgResult : null
         const row = h('div', { key: 'lc-' + it.url,
           style: { ...P.treeRow, paddingLeft: 26, cursor: 'default' } },
-        h('span', { style: P.treeChev }, done ? '✓' : '·'),
+        h('span', { style: P.treeChev }, isProduct ? '★' : (done ? '✓' : '·')),
         h('span', { style: { ...P.treeName, opacity: done ? 0.72 : 1 } },
           (it.title || '').slice(0, 60)),
         h('span', { style: P.treeCount }, String(it.notes)),
-        done
+        isProduct
+          ? h('span', { style: { ...P.muted, fontSize: 11, marginLeft: 8,
+              color: 'var(--dsw-alias-state-success-primary)' } },
+              T('cgProduct', '★ 已合并的成品'))
+          : done
           ? h('span', { style: { ...P.muted, fontSize: 11, marginLeft: 8 } },
               T('cgMerged', '已合并'))
           : h('button', {
@@ -2981,6 +2999,13 @@ function lectureKeysUnder(kbs, key) {
       const renderBook = (b, ckey) => {
         const key = ckey + '\u0000' + b.book
         const isOpen = open.has(key)
+        // 没有书名（空字符串）= 这批笔记本来就不属于某本书（训练营、专栏、自己记的）。
+        // 此时**不画书这一行**，讲直接接在课程下面。
+        // 以前后端会填「（无书名）」占位，于是界面上 91% 的书组都是《（无书名）》——
+        // 那不是一本书，是"没有书名"，画一层反而制造噪声。
+        if (!b.book) {
+          return b.items.map((it) => renderLecture(it))
+        }
         return [
           h('div', { key: 'bk-' + key, style: { ...P.treeRow, paddingLeft: 14, cursor: 'pointer' },
             onClick: () => toggle(key) },
@@ -3487,7 +3512,23 @@ function lectureKeysUnder(kbs, key) {
     }
 
     function renderStructure(T, h, P, inv, act) {
-      const [openKb, setOpenKb] = act.openKb
+      // __auto__：首次进入时自动展开「未归知识库」与第一个真库。
+      // 若直接把占位符当 key 用，等于一个都不展开——
+      // 用户会以为"点了没反应 / 没加载出来"。
+      const rawOpenKb = act.openKb
+      const [openKb, setOpenKb] = (function () {
+        const set = rawOpenKb && rawOpenKb[0]
+        if (!set || !set.has || !set.has('__auto__')) return rawOpenKb
+        // inv 是这个函数的参数（不是 act.inv）：写成 act.inv 会永远拿不到数据。
+        const d = (inv && inv.data) || {}
+        const kbs = d.knowledge_bases || []
+        const firstReal = kbs.find((k) => k.kind === 'kb')
+        const unt = kbs.find((k) => k.kind === 'untopiced')
+        const next = new Set()
+        if (unt) next.add(unt.name)
+        if (firstReal) next.add(firstReal.name)
+        return [next, rawOpenKb[1]]
+      })()
       const [openCourse, setOpenCourse] = act.openCourse
       const [openBook, setOpenBook] = act.openBook
       const sel = act.sel[0]

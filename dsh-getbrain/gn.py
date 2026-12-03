@@ -1086,7 +1086,11 @@ def cmd_topics(args):
 def _parse_md_head(path):
     """从镜像 Markdown 头部抽出分类所需的几个字段（不解析全文）。"""
     out = {"note_id": None, "type": None, "topics": [], "topic_ids": {},
-           "tags": [], "tag_pairs": [], "source": None, "title": None, "url": None}
+           "tags": [], "tag_pairs": [], "source": None, "title": None, "url": None,
+           # kind：course_article / ebook / audio_book / unknown / 空。
+           # 为何要它：电子书的标题就是书名本身（不带《》），
+           # 不靠 kind 区分，_book_of() 会把 2162 条电子书全判成「无书名」。
+           "kind": None}
     try:
         txt = path.read_text(encoding="utf-8", errors="replace")[:4096]
     except OSError:
@@ -1117,6 +1121,9 @@ def _parse_md_head(path):
         # 用 dict 会把其中一个悄悄吃掉（实测标签「AI」就有两个 id）。
         out["tag_pairs"] = [(tid, nm) for tid, nm in
                             re.findall(r"'id': '([^']*)', 'name': '([^']+)'", raw_tags) if tid and nm]
+    m = re.search(r"^- 资源类型: (.+)$", txt, re.M)
+    if m:
+        out["kind"] = m.group(1).strip()
     m = re.search(r"^- 来源: (.+)$", txt, re.M)
     if m:
         out["source"] = m.group(1).strip()
@@ -1168,7 +1175,15 @@ def _book_of(head):
     """
     art = head.get("title") or ""
     m = re.match(r"^《([^》]+)》", art)
-    return m.group(1) if m else None
+    if m:
+        return m.group(1)
+    # 电子书：标题**就是书名本身**，不带《》。
+    # 实测（2026-12-03）：2162 条 ebook 笔记，标题与「来源」100% 相同。
+    # 旧逻辑只认《》，于是 420 个书组里 395 个是空的，
+    # 界面上满屏「《（无书名）》」——那不是"没有书名"，是我们没认出来。
+    if (head.get("kind") or "") in ("ebook", "audio_book"):
+        return (art or "").strip() or None
+    return None
 
 # ── 账号归属（persona）：一个账号，三个人 ─────────────────────────
 #
@@ -2991,7 +3006,12 @@ def cmd_inventory(args):
                     lec_out = lectures
                 # 空 book_name = 没有书名的单篇：不造「书」层，
                 # 直接把这批讲抬到目录层，前端就不会多一层空壳。
-                if not book_name:
+                #
+                # 还有一种要展平的情况：**书层与目录同名**。
+                # 电子书的标题就是书名，而它的「系列」也是书名，
+                # 于是会画出「研究的方法 → 研究的方法」两层完全相同的东西。
+                # 实测 2162 条电子书全部如此，占了有书名笔记的 73%。
+                if not book_name or book_name.strip() == (course_name or "").strip():
                     flat.extend(lec_out)
                     continue
                 blist.append({"name": book_name, "count": len(notes),
@@ -3887,16 +3907,65 @@ def cmd_lecture_groups(args):
     want_book = (getattr(args, "book", "") or "").strip()
 
     # course → book → {link: {...}}
+    # 先建一个「标题 -> 课程」索引，供合并产物找回自己的课程。
+    #
+    # 为何需要：合并产物是 note/save 建的普通笔记，没有「来源」字段。
+    # 直接跳过无来源笔记会让它从结构里彻底消失——
+    # 用户合并完就"看不见了"（2026-12-03 反馈）。
+    # 它的标题是合并时指定的（通常就是原讲标题），
+    # 所以按标题反查它属于哪门课，是可靠的。
+    title_to_course = {}
+    for r in rows:
+        if not r["source"]:
+            continue
+        title_to_course.setdefault((r["title"] or "").strip(), set()).add(r["source"])
+
     tree = {}
     for r in rows:
         src = r["source"]
         if not src:
+            # 无来源 = 合并产物。按标题反查它属于哪门课，找不到就跳过（不猜）。
+            t = (r["title"] or "").strip()
+            owners = title_to_course.get(t) or set()
+            if len(owners) != 1:
+                continue
+            src = next(iter(owners))
+            # 过滤参数对合并产物同样生效，否则 --course / --book 会把
+            # 别的课程也一起带出来（补丁初版漏了这两行，测试当场抓到）。
+            if want_course and want_course not in src:
+                continue
+            book = ""
+            mm = re.search(r"《([^》]+)》", t)
+            if mm:
+                book = mm.group(1)
+            if book and book.strip() == (src or "").strip():
+                book = ""
+            if want_book and want_book not in book and want_book not in t:
+                continue
+            _cn = tree.setdefault(src, {})
+            _bn = _cn.setdefault(book, {})
+            # key 必须与原讲的链接 id 不同，否则会和原讲合并成一条。
+            # 用 note_id 前加前缀，既能唯一标识，又能在输出里认出来。
+            _bn["\u0001merged:" + str(r["note_id"])] = {
+                "title": t, "ids": [r["note_id"]], "done": 0,
+                "merged_product": True,
+            }
             continue
         if want_course and want_course not in src:
             continue
         ttl = r["title"]
+        # 与 inventory 用同一套判定（_book_of 认《》也认电子书），
+        # 否则两个视图对"有没有书名"的结论不一致。
         m = re.search(r"《([^》]+)》", ttl)
-        book = m.group(1) if m else ""
+        if m:
+            book = m.group(1)
+        elif (r.get("kind") or "") in ("ebook", "audio_book"):
+            book = (ttl or "").strip()
+        else:
+            book = ""
+        # 书名与课程同名时不要在书层重复一次（电子书就是这种情况）。
+        if book and book.strip() == (src or "").strip():
+            book = ""
         if want_book and want_book not in book and want_book not in ttl:
             continue
         if not r["url"]:
@@ -3950,13 +4019,25 @@ def cmd_lecture_groups(args):
             len(l["ids"]) for b in kv[1].values() for l in b.values())):
         b_list = []
         for book, lecs in sorted(books.items()):
-            l_list = [{"title": l["title"], "url": u, "notes": len(l["ids"]),
+            l_list = [{"title": l["title"],
+                       # 合并产物没有"讲链接"（它是 note/save 建的新笔记），
+                       # 用 note_id 做稳定 key，界面才能给它单独的状态。
+                       "url": u if not str(u).startswith("\u0001merged")
+                              else "note:" + (l["ids"][0] if l["ids"] else ""),
+                       "notes": len(l["ids"]),
                        "archived": l["done"],
                        "mergedInto": l.get("merged_into", ""),
+                       # 这一条本身就是"合并出来的成品"：界面要标出来，
+                       # 否则用户看不出哪些是他整理过的成果、哪些是待整理的碎片。
+                       "isMerged": bool(l.get("merged_product")),
                        "ids": l["ids"]}
                       for u, l in lecs.items()]
             l_list.sort(key=lambda x: (-x["notes"]))
-            b_list.append({"book": book or "（无书名）",
+            # 空 book 不再伪造「（无书名）」这个书组。
+            # 实测：177/194 都是这个名字，界面上满屏「《（无书名）》」，
+            # 但它其实不是一本书——是"这些笔记没有书名"。
+            # 用空字符串表示，前端会跳过书层，把这批讲直接挂在课程下。
+            b_list.append({"book": book,
                            "notes": sum(x["notes"] for x in l_list),
                            "lectures": len(l_list), "items": l_list})
         b_list.sort(key=lambda x: -x["notes"])

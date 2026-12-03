@@ -259,6 +259,28 @@ test('面板根样式含 padding / 滚动 / macOS 净空', () => {
   return 'padding / 净空 / 滚动 三项齐备'
 })
 
+// ── H3. 分段控件的 setter 必须真的传进去 ──
+//
+// 2026-12-03 用户报「点知识库结构没有效果」。
+// 根因：renderOrganize 内部写的是 \`ctx.setSub && ctx.setSub(id)\`，
+// 而调用处漏传 setSub —— 于是点击静默什么都不做，不报错、界面不动。
+// 这类"&& 兜底吞掉缺失依赖"的写法最容易漏，必须机器抢。
+test('分段控件的 setter 已传入 renderOrganize', () => {
+  const src = read(CLIENT)
+  const call = src.match(/renderOrganize\(T, h, P, sub, act, \{[\s\S]{0,400}?\}\)/)
+  if (!call) throw new Error('找不到 renderOrganize 调用处')
+  // 必须先去注释再判断：注释里也写着 setSub（解释这个坑），
+  // 不去掉会让「删掉代码但留着注释」的情况假通过——实测踩到过。
+  const code = call[0]
+    .split('\n')
+    .filter((l) => !/^\s*\/\//.test(l))
+    .join('\n')
+  if (!/(^|[\s{,])setSub\s*[,}]/m.test(code)) {
+    throw new Error('renderOrganize 的 ctx 缺 setSub（分段控件会点了没反应）')
+  }
+  return 'setSub 已传入（已排除注释干扰）'
+})
+
 // ── I. package.json exports（缺 ./client 会导致界面不显示且不报错）──
 test('package.json exports 含 ./client 等三项', () => {
   const pkg = JSON.parse(read(PKG))
