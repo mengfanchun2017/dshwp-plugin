@@ -167,6 +167,7 @@ const SLOT = {
   // 按课程整理页
   cg: slot('cg'), cgQ: slot('cgQ'), cgOpen: slot('cgOpen'),
   cgBusy: slot('cgBusy'), cgResult: slot('cgResult'), cgArmed: slot('cgArmed'),
+  cgActive: slot('cgActive'),
 }
 
 function seed() {
@@ -196,6 +197,7 @@ function seed() {
   state[SLOT.cgBusy] = false
   state[SLOT.cgResult] = null
   state[SLOT.cgArmed] = ''
+  state[SLOT.cgActive] = ''
 }
 
 let pass = 0
@@ -335,6 +337,21 @@ state[SLOT.preview] = { phase: 'ready', notes: [], error: '只预览前 20 条�
 run('structure + 预览多条', { must: ['笔记预览'] })
 seed(); state[SLOT.preview] = { phase: 'error', error: 'boom' }; run('structure + 预览失败', { must: ['boom'] })
 seed(); state[SLOT.preview] = { phase: 'loading' }; run('structure + 预览加载中')
+
+// 7b) 主从切换：有预览时必须是「整宽预览 + 返回按钮」，树不再占半宽。
+//     这条盯的是本次修复：以前是 30%/70% 并排，窄栏里看着像「只占左边一小块」。
+seed()
+state[SLOT.preview] = { phase: 'ready', notes: [
+  { note_id: '1', title: '一条', type: 'ref', topics: ['库'], tags: ['a'], body: '正文' },
+] }
+run('structure + 预览是整宽主从（有返回）', {
+  must: ['← 返回列表', '一条'],
+  mustNot: ['我的库'],
+})
+
+// 7c) 没有预览时必须显示树（不能被空预览挡住）
+seed()
+run('structure + 无预览时显示树', { must: ['我的库'], mustNot: ['← 返回列表'] })
 
 // 8) 目录口径说明已渲染（不再有标签层开关）
 seed(); run('structure + 目录口径说明')
@@ -489,11 +506,17 @@ state[SLOT.cgResult] = { ok: true, dryRun: true, count: 2,
   lectureTitle: '《心智重构》1：对大脑编程',
   lectureUrl: 'u1', noteIds: ['1', '2'] }
 state[SLOT.cgArmed] = 'u1'
-run('course + 合并预览', { must: ['预览：', '并成 1 篇', '确认合并'] })
+state[SLOT.cgActive] = 'u1'
+// 就地渲染：结果展开在那一讲下面，不再跳到页尾的「预览：{标题}」卡片。
+// 因此断言「并成 1 篇 + 确认合并」同时**不该**出现页尾的『预览：』前缀。
+run('course + 合并预览（就地）', { must: ['并成 1 篇', '确认合并'], mustNot: ['预览：'] })
 
 // 合并成功：显示新 id
 seed(); state[SLOT.view] = 'organize'; state[SLOT.sub] = 'course'; state[SLOT.cg] = CG
-state[SLOT.cgResult] = { ok: true, dryRun: false, newNoteId: '1900000000000000999' }
+state[SLOT.cgResult] = { ok: true, dryRun: false, newNoteId: '1900000000000000999', lectureUrl: 'u2' }
+state[SLOT.cgActive] = 'u2'
+// 必须展开到 u2 所在的书，否则那一讲没渲染，面板自然也不在
+state[SLOT.cgOpen] = new Set(['c-万维钢·精英日课6', 'c-万维钢·精英日课6\u0000心智重构'])
 run('course + 合并成功', { must: ['已合并成一篇', '1900000000000000999'] })
 seed(); state[SLOT.view] = 'organize'; state[SLOT.sub] = 'course'; state[SLOT.cg] = CG
 state[SLOT.cgQ] = '熊太行'
@@ -522,8 +545,9 @@ run('nav + 默认落地在整理笔记', { must: ['整理笔记'] })
 
 // 「整理笔记」内部三段：按课程合并 / 按知识库 / AI 帮我想
 seed()
-run('organize + 三段齐全', {
-  must: ['按课程合并', '按知识库', 'AI 帮我想'],
+run('organize + 三段齐全（含自动/手动）', {
+  // 标签里必须能看出「自动 vs 手动」——这是本次修复的核心
+  must: ['自动合并 · 按课程', '手动合并 · 按知识库', 'AI 帮我想'],
   mustNot: ['执行日志'],
 })
 
@@ -557,7 +581,13 @@ seed()
 // role/aria 是组件调用参数、不进字符串，所以断言「渲染位置」而不是属性名。
 // 真浏览器里这两个属性确实写了（见 client.js 的 Seg）。
 // 这里改用「三段的标题文字同时存在」来证明分段条已渲染。
-run('seg + 三段标题已渲染', { must: ['按课程合并', '按知识库', 'AI 帮我想'] })
+run('seg + 三段标题已渲染', { must: ['自动合并 · 按课程', '手动合并 · 按知识库', 'AI 帮我想'] })
+
+// 自动/手动必须各有自己的说明行（不只靠标签名）
+seed()
+run('seg + 自动模式的说明', { must: ['自动：按平台记录的「同一讲」分组'] })
+seed(); state[SLOT.sub] = 'kb'
+run('seg + 手动模式的说明', { must: ['手动：勾选任意笔记'] })
 
 console.log(`\n${pass} 项通过，${fail} 项失败`)
 process.exit(fail ? 1 : 0)

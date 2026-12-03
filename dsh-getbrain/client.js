@@ -73,7 +73,7 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.21.0'
+const VER = '2.22.0'
 const VER_DATE = '2026-12-03'
 
 // 合并一次最多几条。必须与 gn.py 的 MAX_MERGE_IDS 一致。
@@ -105,6 +105,13 @@ const zh = {
   cgMergeWhy: '把这一讲的划线并成一篇（先干跑）',
   cgMergeFew: '这一讲只有 1 条，不需要合并',
   cgMergeTooBig: '这一讲有 {n} 条，超过单次 {m} 条上限，需要分批',
+  pvBack: '← 返回列表',
+
+  segCourseHint: '自动：按平台记录的「同一讲」分组，每讲一个合并按钮。旧笔记不删。',
+  segKbHint: '手动：勾选任意笔记（可跨讲）→ 选「移动到」哪个知识库，或在下方合并成一篇。',
+  segAiHint: '只读：把选中的笔记打包给 AI 看，不写线上。',
+  cgWorking: '正在算这一讲怎么并…',
+  cgCancel: '取消',
   cgMerged: '已合并',
   cgPreviewTitle: '预览：{t}',
   cgPreviewBody: '将把 {n} 条划线并成 1 篇，旧笔记不删。',
@@ -638,6 +645,13 @@ const en = {
   cgMergeWhy: 'Merge this lecture into one note (dry-run first)',
   cgMergeFew: 'Only one highlight here; nothing to merge',
   cgMergeTooBig: 'This lecture has {n} highlights, over the {m}-per-merge cap — needs batching',
+  pvBack: '← Back to list',
+
+  segCourseHint: 'Automatic: grouped by the platform\'s own "same lecture" ids. One merge button per lecture; old notes are never deleted.',
+  segKbHint: 'Manual: tick any notes (across lectures) → choose a knowledge base to move them to, or merge them below.',
+  segAiHint: 'Read-only: bundle the selected notes for the AI; writes nothing.',
+  cgWorking: 'Working out how to merge this lecture…',
+  cgCancel: 'Cancel',
   cgMerged: 'Merged',
   cgPreviewTitle: 'Preview: {t}',
   cgPreviewBody: 'Will merge {n} highlights into one note; old notes are kept.',
@@ -1313,6 +1327,13 @@ window.__ModuleLoader__.load({
       const [cgOpen, setCgOpen] = React.useState(new Set())
       const [cgBusy, setCgBusy] = React.useState(false)
       const [cgResult, setCgResult] = React.useState(null)
+      // 正在处理哪一讲（存它的 url）。
+      //
+      // 为何需要它：合并的预览原来只渲染在页面**底部**的
+      // 「生成归档计划」卡片里，而用户在树中间点按钮——
+      // 点完界面看上去没任何变化（用户反馈「点了没反应」就是这么来的）。
+      // 现在用它把状态与结果**就地展开在那一讲下面**。
+      const [cgActive, setCgActive] = React.useState('')
       // 二次确认：记下正在等「再点一次」的那一讲（合并会得到新 id，不能一下就写）
       const [cgArmed, setCgArmed] = React.useState('')
       // 标签视图：与「按知识库」互斥。数据来自 tag-stats（本地聚合）。
@@ -1403,6 +1424,8 @@ window.__ModuleLoader__.load({
         const ids = (it && it.ids) || []
         if (ids.length < 2) return
         const armed = cgArmed === it.url
+        // 立刻把「正在处理这一讲」标出来：就地给反馈，别让用户以为没点上。
+        setCgActive(it.url)
         setCgBusy(true); setCgResult(null)
         try {
           const r = await fetch('/plugins/getnote/lecture-merge', {
@@ -1420,6 +1443,7 @@ window.__ModuleLoader__.load({
             setCgArmed(it.url)
           } else if (d && d.ok && !d.dryRun) {
             setCgArmed('')
+            setCgActive('')
             // 刷新列表，让这一讲变成「已合并」
             loadCourseGroups()
           }
@@ -1427,6 +1451,13 @@ window.__ModuleLoader__.load({
           setCgResult({ ok: false, error: String((e && e.message) || e) })
         } finally { setCgBusy(false) }
       }, [cgArmed, loadCourseGroups])
+
+      // 取消：把就地展开的面板收起来（不发任何请求）。
+      const clearLectureMerge = React.useCallback(() => {
+        setCgActive('')
+        setCgArmed('')
+        setCgResult(null)
+      }, [])
 
       // 标签聚合：只在进「标签」视图时拉（扫 4000+ 文件，不便宜）
       const loadTagStats = React.useCallback(async () => {
@@ -2255,6 +2286,7 @@ window.__ModuleLoader__.load({
         // 按课程整理（得到课程 → 书 → 讲）
         cg, cgQ, setCgQ, cgOpen, setCgOpen, cgBusy, cgResult,
         loadCourseGroups, runCourseArchive, mergeLecture, cgArmed, setCgArmed,
+        cgActive, cgClear: clearLectureMerge,
         // 标签视图
         tagView, setTagView, tagStats, loadTagStats,
         // 834 个标签的过滤/排序状态（全部单层，不做检索找不到）
@@ -2734,11 +2766,17 @@ window.__ModuleLoader__.load({
      *   但没有「写线上」能力，所以放第三段，不占一级入口。
      */
     function renderOrganize(T, h, P, subview, act, ctx) {
+      // 三段的名字里就把「自动 / 手动」写进去。
+      //
+      // 为何：用户反馈「按知识库和按标签的操作和意图有些弄不清」，
+      // 而他对两个页面的理解（前一个自动、后一个手动勾选再合并）
+      // 本来就是对的——是界面没把这个区别说出来。
+      // 自动 = 工具知道哪几条属于同一讲；手动 = 工具不知道，得你挑。
       const items = [
-        { id: 'course', label: T('segCourse', '按课程合并'),
-          title: T('segCourseWhy', '得到课程与电子书的划线：按每一讲合并成一篇') },
-        { id: 'kb', label: T('segKb', '按知识库整理'),
-          title: T('segKbWhy', '按知识库/系列/书逐层展开，可勾选后批量移动或合并') },
+        { id: 'course', label: T('segCourse', '自动合并 · 按课程'),
+          title: T('segCourseWhy', '工具按「同一讲」自动分组，你点一下就合。不用自己挑。') },
+        { id: 'kb', label: T('segKb', '手动合并 · 按知识库'),
+          title: T('segKbWhy', '你自己勾选任意几条，再决定合成一篇并放到哪个库。') },
         { id: 'ai', label: T('segAi', 'AI 帮我想'),
           title: T('segAiWhy', '只读：取素材、给提示词，不写线上') },
       ]
@@ -2746,6 +2784,14 @@ window.__ModuleLoader__.load({
         items, value: subview, label: T('segOrganizeLabel', '整理方式'),
         onChange: (id) => ctx.setSub && ctx.setSub(id),
       })
+      // 分段条下面跟一行说明：这是「这一页在干什么」的一句话，
+      // 让用户不用点开就知道自动/手动的区别。
+      const hint = h('p', { style: { ...P.muted, fontSize: 11.5, margin: '2px 0 10px' } },
+        subview === 'kb'
+          ? T('segKbHint', '手动：勾选任意笔记（可跨讲）→ 选「移动到」哪个知识库，或在下方合并成一篇。')
+          : subview === 'ai'
+            ? T('segAiHint', '只读：把选中的笔记打包给 AI 看，不写线上。')
+            : T('segCourseHint', '自动：按平台记录的「同一讲」分组，每讲一个合并按钮。旧笔记不删。'))
       let body
       if (subview === 'kb') body = renderStructure(T, h, P, ctx.inv, act)
       else if (subview === 'ai') {
@@ -2758,7 +2804,7 @@ window.__ModuleLoader__.load({
             setActiveAction: ctx.setActiveAction, buildPayload: ctx.buildPayload,
             payload: ctx.payload, copyPayload: ctx.copyPayload })
       } else body = renderCourse(T, h, P, act)
-      return h('div', null, bar, body)
+      return h('div', null, bar, hint, body)
     }
 
     /**
@@ -2835,7 +2881,10 @@ window.__ModuleLoader__.load({
         // 两者同一个数字，否则会出现「按钮可点但一跑就抬」的坑。
         const tooBig = (it.ids || []).length > MERGE_MAX
         const canMerge = !done && !tooBig && (it.ids || []).length >= 2
-        return h('div', { key: 'lc-' + it.url,
+        // 这一讲是不是正在处理 / 刚算完的那个。
+        const isActive = act.cgActive === it.url
+        const res = act.cgResult && act.cgResult.lectureUrl === it.url ? act.cgResult : null
+        const row = h('div', { key: 'lc-' + it.url,
           style: { ...P.treeRow, paddingLeft: 26, cursor: 'default' } },
         h('span', { style: P.treeChev }, done ? '✓' : '·'),
         h('span', { style: { ...P.treeName, opacity: done ? 0.72 : 1 } },
@@ -2855,6 +2904,42 @@ window.__ModuleLoader__.load({
                   : T('cgMergeFew', '这一讲只有 1 条，不需要合并'),
               onClick: () => act.mergeLecture && act.mergeLecture(it),
             }, T('cgMerge', '合并')))
+
+        // ── 就地反馈：在哪儿点，就在哪儿出结果 ──
+        //
+        // 以前预览写在页面底部，点完按钮后树里什么都不变（用户以为没点上）。
+        // 现在：正在算 → 显示「正在算…」；算完 → 就地展开条数与确认按钮。
+        const panel = !isActive ? null : h('div', {
+          style: { paddingLeft: 40, paddingRight: 4, marginTop: 4, marginBottom: 6 },
+        },
+          !res
+            ? h('p', { style: { ...P.muted, fontSize: 11.5 } },
+                T('cgWorking', '正在算这一讲怎么并…'))
+            : !res.ok
+              ? h('p', { style: { color: 'var(--dsw-alias-state-error-primary)', fontSize: 11.5 } },
+                  T('cgGenFail', '失败：') + String(res.error || ''))
+              : res.dryRun
+                ? h('div', { style: { ...P.cardInset } },
+                    h('p', { style: { fontSize: 12, margin: '0 0 4px' } },
+                      T('cgPreviewBody', '将把 {n} 条划线并成 1 篇，旧笔记不删。')
+                        .replace('{n}', res.count || 0)),
+                    h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
+                      h('button', {
+                        style: { ...P.btn, ...P.primary, padding: '3px 10px', fontSize: 11.5 },
+                        disabled: !!act.cgBusy,
+                        onClick: () => act.mergeLecture && act.mergeLecture({
+                          url: it.url, title: it.title, ids: (it.ids || []),
+                        }),
+                      }, T('cgConfirmMerge', '确认合并（会得到新 note_id）')),
+                      h('button', {
+                        style: { ...P.btn, padding: '3px 10px', fontSize: 11.5 },
+                        onClick: () => act.cgClear && act.cgClear(),
+                      }, T('cgCancel', '取消'))))
+                : h('p', { style: { color: 'var(--dsw-alias-state-success-primary)', fontSize: 11.5 } },
+                    T('cgMergedOk', '已合并成一篇，新 note_id：{id}')
+                      .replace('{id}', res.newNoteId || '?')))
+
+        return panel ? [row, panel] : row
       }
 
       const renderBook = (b, ckey) => {
@@ -2910,33 +2995,6 @@ window.__ModuleLoader__.load({
             act.cgBusy ? T('cgGenBusy', '正在生成…') : T('cgGen', '为当前搜索词生成归档计划')),
             h('span', { style: { ...P.muted, fontSize: 11 } },
               T('cgGenNote', '生成后会跳到「执行 / 回退」页，那里干跑与确认'))),
-          // 合并预览：干跑成功后把「会建什么」讲清楚，再让用户确认
-          act.cgResult && act.cgResult.ok && act.cgResult.dryRun
-            ? h('div', { style: { ...P.card, marginTop: 10,
-                borderColor: 'var(--dsw-alias-brand-primary)' } },
-                h('p', { style: { ...P.muted, fontSize: 12 } },
-                  T('cgPreviewTitle', '预览：{t}')
-                    .replace('{t}', String(act.cgResult.lectureTitle || '').slice(0, 40))),
-                h('p', { style: { fontSize: 12 } },
-                  T('cgPreviewBody', '将把 {n} 条划线并成 1 篇，旧笔记不删。')
-                    .replace('{n}', act.cgResult.count || 0)),
-                act.cgArmed
-                  ? h('button', { style: { ...P.btn, ...P.primary, marginTop: 6 },
-                      disabled: !!act.cgBusy,
-                      onClick: () => act.mergeLecture && act.mergeLecture({
-                        url: act.cgResult.lectureUrl,
-                        title: act.cgResult.lectureTitle,
-                        ids: (act.cgResult.noteIds || []),
-                      }) },
-                    T('cgConfirmMerge', '确认合并（会得到新的 note_id）'))
-                  : null)
-            : null,
-          // 合并已写入：告诉用户新 id
-          act.cgResult && act.cgResult.ok && !act.cgResult.dryRun
-            ? h('p', { style: { color: 'var(--dsw-alias-state-success-primary)', fontSize: 12, marginTop: 8 } },
-              T('cgMergedOk', '已合并成一篇，新 note_id：{id}')
-                .replace('{id}', act.cgResult.newNoteId || '?'))
-            : null,
           act.cgResult && !act.cgResult.ok
             ? h('p', { style: { color: 'var(--dsw-alias-state-error-primary)', fontSize: 11.5 } },
               T('cgGenFail', '失败：') + String(act.cgResult.error || ''))
@@ -3683,9 +3741,22 @@ window.__ModuleLoader__.load({
       )
 
       const totalSel = sel.size
-      // 两栏：左边树与操作，右边预览。
-      // 为何预览要独立一栏：用户要求「点哪个就预览哪个」——预览和勾选是两件事，
-      // 勾选服务于合并/移动（可多个），预览服务于看内容（点哪看哪）。
+      // 单栏（master-detail），不再左右分栏。
+      //
+      // 为何改：这一页原来占一整页时，30%（树） + 70%（预览）是合理的；
+      // 但它现在是「整理笔记」里的第二段，中栏最窄只有 400px，于是用户看到
+      // 「上半截全宽、下半截只占左边一小块」的割裂感（本次反馈就是这么来的）。
+      // SIDEBAR-DESIGN §2.2 的规则也是：400px 宽里不做并排两栏。
+      //
+      // 现在：默认整宽显示树；点某一行进入预览（整宽）；预览顶部有「← 返回」。
+      const previewing = !!(act.preview && act.preview.phase && act.preview.phase !== 'idle')
+      if (previewing) {
+        return h('div', null,
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10, flexWrap: 'wrap' } },
+            h('button', { style: P.btn, onClick: () => act.clearPreview && act.clearPreview() },
+              T('pvBack', '← 返回列表'))),
+          renderPreview(T, h, P, act.preview, act))
+      }
       return h('div', null,
         // 说明全宽（在两栏之上）
         h('p', { style: { ...P.muted, marginBottom: 10 } },
@@ -3698,16 +3769,13 @@ window.__ModuleLoader__.load({
             onClick: () => act.setTagView(false) }, T('viewKb', '按知识库')),
           h('button', { style: { ...P.btn, ...(act.tagView ? P.primary : {}) },
             onClick: () => act.setTagView(true) }, T('viewTag', '按标签'))),
-        h('div', { style: { display: 'flex', gap: 12, alignItems: 'flex-start' } },
-          // 左 30%：树（标题太长则换行）
-          h('div', { style: { flex: '0 0 30%', minWidth: 0 } },
-            h('div', { style: P.treeBox }, kbNodes),
-            h('p', { style: P.dirLine },
-              T('invStat', '共 {t} 条笔记，未归知识库 {u} 条，无来源 {s} 条。')
-                .replace('{t}', d.total).replace('{u}', d.untopiced).replace('{s}', d.no_source)))),
-          // 右 70%：移动操作在最上，然后是合并 / 删除 / 预览
-          h('div', { style: { flex: '1 1 70%', minWidth: 0 } },
-            totalSel
+        // 整宽：树在上，勾选栏与各操作区在下（不再左右分栏）
+        h('div', { style: { display: 'flex', flexDirection: 'column', gap: 10 } },
+          h('div', { style: P.treeBox }, kbNodes),
+          h('p', { style: P.dirLine },
+            T('invStat', '共 {t} 条笔记，未归知识库 {u} 条，无来源 {s} 条。')
+              .replace('{t}', d.total).replace('{u}', d.untopiced).replace('{s}', d.no_source)),
+          totalSel
               ? h('div', { style: P.selBar },
               h('span', null, T('selCount', '已选 {n} 项').replace('{n}', totalSel)),
               h('button', { style: P.btn, onClick: () => act.setSel(new Set()) },
@@ -3775,10 +3843,11 @@ window.__ModuleLoader__.load({
               T('selHint', '勾选笔记（可多选）后，在下方选「移动到」哪个知识库，再生成计划。')),
             renderMerge(T, h, P, act),
             renderDelete(T, h, P, act),
-            // 预览在右栏底部（移动操作下面）
-            renderPreview(T, h, P, act.preview, act),
+            // 预览不再常驻：点行进入（见函数开头的 previewing 分支），
+            // 这里只留「AI 建议」，避免同一页出现两块预览。
             // AI 建议：面板出意图 → 对话里的 AI 出决策 → 生成计划
-            renderAiAdvice(T, h, P, act)))
+            renderAiAdvice(T, h, P, act))
+      )
     }
 
     /**
@@ -4781,6 +4850,11 @@ window.__ModuleLoader__.load({
           border: bd, borderRadius: 10, padding: 16,
           background: 'var(--dsw-alias-bg-layer-2)',
         },
+        // 就地面板用的小块：比 card 更轻，嵌在树里不抢视觉。
+        cardInset: {
+          border: bd, borderRadius: 8, padding: '8px 10px',
+          background: 'var(--dsw-alias-bg-layer-1)',
+        },
         cardTitle: { margin: '0 0 8px', fontSize: 14, fontWeight: 600 },
         // —— 按钮 / 表单控件 ——
         btn: {
@@ -5651,6 +5725,8 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
+
 
 
 
