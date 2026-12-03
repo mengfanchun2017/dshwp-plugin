@@ -230,13 +230,19 @@ git -C C:\dsh\dshplug config http.sslBackend openssl
 
 > 之后改源码**即时生效**（`link:` Junction），不用再跑 install；
 > 只有「另一台也要拿到」时才跑 `plugpush.ps1` + 那边 `git pull`。
+## 写侧边栏面板之前先读 SIDEBAR-DESIGN.md
+
+四个带面板的插件（getbrain / larkcli / gitok / synchub）共用一套 UI 规范：**入口数、纵深、分段控件用法、颜色 token、四态、危险操作闸门、批量上限**。
+
+**→ [SIDEBAR-DESIGN.md](SIDEBAR-DESIGN.md)**
+
+里面全部平台数字都是源码级实测（中栏最小 400px、面板无 padding、切换即卸载 等），不是拍脑袋。改面板 UI 前先过一遍，改完按第 7 节清单自查。
+
+> 已知待修：`dsh-getbrain` 的 `panelStyles()` 尚未处理 `--dsh-frame-top-clearance`（macOS 上顶栏会被流量灯压住），且 7 个一级入口尚未按 ADR-009 收敛到 4 个。
+
+---
 
 ## 插件同步 vs 状态同步（边界）
-
-**skill / MCP / AGENTS.md 到底存在哪、谁管、界面在哪 —— 见 [ARCHITECTURE.md](ARCHITECTURE.md)。**
-那份文档写死了 2026-11-12 的证据快照（技能扫描根、MCP 配置行、凭据库优先级），
-本仓库任何涉及这三者的讨论都先从那页开始。
-
 | 东西 | 归谁管 | 为什么 |
 |---|---|---|
 | 插件源码 + 清单 | **本仓库**（`plugpush.ps1` 显式推） | 需要版本、tag、可回滚 |
