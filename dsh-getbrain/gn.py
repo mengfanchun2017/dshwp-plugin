@@ -4220,6 +4220,81 @@ def _note_body(c, note_id):
             "raw": note}
 
 
+# ── 合并模板 ─────────────────────────────────────────────────────────
+#
+# 三种模板，共用同一个"把 N 条并成 1 条"的动作，差别只在**正文长什么样**。
+#
+# 为什么要分模板（2026-12-03 用户反馈「合并后内容有些多」）：
+#   实测这条课程的一讲有 9–31 条划线，而**划线本身中位数只有 55 字**，
+#   但旧模板给每条都挂两行元数据（note_id + 原始链接 ≈ 90 字）。
+#   于是元数据比正文还长——读者（和 AI）看到的是一堆 ID，不是内容。
+#
+# 所以：结构上只保留"第几条"，追溯信息默认不写。
+# 需要追溯时用 --template plain 或去 App 里看，不牺牲可读性。
+#
+# ⚠ 内容一律原样保留。模板只动**元数据与小标题**，不删不改任何正文——
+#   删内容会让"合并"变成"提纯"，那是另一件事（见 AI 动作），不能混。
+
+MERGE_TEMPLATES = ("plain", "structure", "book")
+
+
+def _squash(text):
+    """把正文压成单段：去掉段间空行与行首空白。
+
+    为何要压：一条划线的正文常常是"一句话 + 一个空行 + 一句话"，
+    拼起来后满屏空隙，AI 读起来也是断的。压成一段更像"一条要点"。
+    """
+    lines = [ln.strip() for ln in str(text or "").splitlines()]
+    lines = [ln for ln in lines if ln]
+    return " ".join(lines)
+
+
+def _merge_chunk(style, i, total, note, body):
+    """生成合并正文里的一段。
+
+    plain     —— 旧样式：### i/N + note_id + 原始链接 + 正文（追溯优先）
+    structure —— 只要 ### i/N + 正文（可读优先，推荐给课程划线）
+    book      —— 一本书的几讲：## 第 i 讲 + 要点列表（给"整本书"用）
+    """
+    if style == "structure":
+        # 只留序号，不留 ID/链接：一一对应关系从"第几条"已经能看出来。
+        return f"### {i}/{total}\n\n{_squash(body)}"
+
+    if style == "book":
+        # 一本书：**每讲一节**，讲内要点用列表。
+        #
+        # 重要：这个模板的输入应当是"每讲一条"（已按讲合并过的新笔记），
+        # 而不是"每讲内的每条划线"。若直接拿原始划线来跑，会出现
+        # "第 1 讲 / 第 2 讲" 其实是同一讲的两条划线（实测踩到）。
+        # 正确用法见 MERGE-PLAYBOOK：先把每讲合出来，再把几讲合成本书。
+        title = (note.get("title") or "").strip().lstrip("#").strip()
+        if len(title) > 60:
+            title = title[:60] + "…"
+        # 讲内已经是"### i/N + 段落"时，把 ### 小节降级成要点，不要套两层标题。
+        points = []
+        for ln in str(body or "").splitlines():
+            ln = ln.strip()
+            if not ln:
+                continue
+            if ln.startswith("#"):
+                continue          # 丢掉内层小节标题（那是上一级合并的分隔符）
+            # 上一级若已经写成列表，这里不要变成「- - 双重列表」。
+            if ln.startswith("- "):
+                ln = ln[2:].strip()
+            if not ln:
+                continue
+            points.append(ln)
+        listed = "\n".join(f"- {p}" for p in points) if points else "- （这一讲没有内容）"
+        return f"## {title or ('第 %d 讲' % i)}\n\n{listed}"
+
+    # plain：旧版，保留完整追溯信息
+    head = f"### {i}/{total}"
+    meta = f"- note_id: `{note['note_id']}`"
+    if note["url"]:
+        meta += f"\n- 原始链接: {note['url']}"
+    return head + "\n\n" + meta + "\n\n" + body
+
+
 def cmd_merge(args):
     """把多条笔记的正文合并成**一条新笔记**（不删旧的，删旧另开一步）。
 
@@ -4294,14 +4369,13 @@ def cmd_merge(args):
     # 需要追溯时看 note_id / 原始链接，不靠标题认。
     chunks = []
     total = len(parts)
+    style = getattr(args, "template", "") or "plain"
     for i, (n, body) in enumerate(parts, 1):
-        head = f"### {i}/{total}"
-        meta = f"- note_id: `{n['note_id']}`"
-        if n["url"]:
-            meta += f"\n- 原始链接: {n['url']}"
-        chunks.append(head + "\n\n" + meta + "\n\n" + body)
-    sep = "\n\n---\n\n"
-    content = "\n\n".join(chunks) if args.style == "sections" else sep.join(chunks)
+        chunks.append(_merge_chunk(style, i, total, n, body))
+
+    # plain 用分隔线，structure 用空行（已是紧凑列表，不需要额外分隔）。
+    sep = "\n\n" if style == "structure" else "\n\n---\n\n"
+    content = sep.join(chunks)
 
     print("=" * 72)
     print(f"合并预览：{len(parts)} 条 → 1 条新笔记")
@@ -5371,8 +5445,10 @@ def build_parser():
     mg.add_argument("--title", help="新笔记标题（默认按来源自动起名）")
     mg.add_argument("--tags", nargs="*", help="给新笔记打标签（可选）")
     mg.add_argument("--topic-id", help="新笔记直接放进某个知识库（可选）")
-    mg.add_argument("--style", choices=["sections", "divider"], default="sections",
-                    help="拼接风格：sections=每段带来源小节；divider=只用分隔线")
+    mg.add_argument("--template", choices=list(MERGE_TEMPLATES), default="structure",
+                    help="合并模板：structure=只要序号+正文（默认，推荐给课程划线）；"
+                         "book=一本书的多讲，每讲一节+要点列表；"
+                         "plain=保留 note_id 与原始链接（旧版，用于追溯）")
     mg.add_argument("--show", action="store_true", help="干跑时打印将创建的正文前 2000 字")
     mg.add_argument("--i-understand-new-id", action="store_true",
                     help="确认已知会得到全新 note_id、旧引用会断")

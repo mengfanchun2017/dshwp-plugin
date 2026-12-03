@@ -168,6 +168,7 @@ const SLOT = {
   cg: slot('cg'), cgQ: slot('cgQ'), cgOpen: slot('cgOpen'),
   cgBusy: slot('cgBusy'), cgResult: slot('cgResult'), cgArmed: slot('cgArmed'),
   cgActive: slot('cgActive'),
+  mergeTpl: slot('mergeTpl'), mergeLog: slot('mergeLog'),
 }
 
 function seed() {
@@ -198,6 +199,8 @@ function seed() {
   state[SLOT.cgResult] = null
   state[SLOT.cgArmed] = ''
   state[SLOT.cgActive] = ''
+  state[SLOT.mergeTpl] = 'structure'
+  state[SLOT.mergeLog] = []
 }
 
 let pass = 0
@@ -310,13 +313,6 @@ seed(); state[SLOT.sub] = 'kb'; state[SLOT.inv] = { phase: 'loading' }; run('str
 seed(); state[SLOT.sub] = 'kb'; state[SLOT.inv] = { phase: 'error', error: 'x' }; run('structure error', { mustNot: ['课程A'] })
 seed(); state[SLOT.inv] = { phase: 'ready', data: { knowledge_bases: [], dir: 'C:/x' } }
 run('structure empty', { mustNot: ['课程A'] })
-// 5) AI 页：带入结果 / 带入失败
-seed(); state[SLOT.view] = 'organize'; state[SLOT.sub] = 'ai'
-state[SLOT.aiPick] = { phase: 'ready', notes: [{ note_id: '1', title: 'a' }] }
-run('ai + picker ready', { must: ['一条'] })
-seed(); state[SLOT.view] = 'organize'; state[SLOT.sub] = 'ai'
-state[SLOT.aiPick] = { phase: 'error', error: 'nope' }
-run('ai + picker error', { must: ['nope'] })
 // 6) 分类调整：勾选后出现动作按钮（合并/删除/预览）
 seed()
 state[SLOT.sel] = new Set(['我的库\u0000课程A\u0000书1\u0000讲1'])
@@ -545,10 +541,10 @@ run('nav + 默认落地在整理笔记', { must: ['整理笔记'] })
 
 // 「整理笔记」内部三段：按课程合并 / 按知识库 / AI 帮我想
 seed()
-run('organize + 三段齐全（含自动/手动）', {
-  // 标签里必须能看出「自动 vs 手动」——这是本次修复的核心
-  must: ['自动合并 · 按课程', '手动合并 · 按知识库', 'AI 帮我想'],
-  mustNot: ['执行日志'],
+run('organize + 两个维度齐全', {
+  // 用户 2026-12-03 明确了模型：两个维度、同一套合并动作，没有第三个 AI 页
+  must: ['课程结构', '知识库结构'],
+  mustNot: ['执行日志', 'AI 帮我想'],
 })
 
 // 切到第二段必须真变成知识库树（不是还渲课程页）
@@ -581,17 +577,59 @@ seed()
 // role/aria 是组件调用参数、不进字符串，所以断言「渲染位置」而不是属性名。
 // 真浏览器里这两个属性确实写了（见 client.js 的 Seg）。
 // 这里改用「三段的标题文字同时存在」来证明分段条已渲染。
-run('seg + 三段标题已渲染', { must: ['自动合并 · 按课程', '手动合并 · 按知识库', 'AI 帮我想'] })
+run('seg + 两个维度已渲染', { must: ['课程结构', '知识库结构'], mustNot: ['AI 帮我想'] })
 
 // 自动/手动必须各有自己的说明行（不只靠标签名）
 seed()
-run('seg + 自动模式的说明', { must: ['自动：按平台记录的「同一讲」分组'] })
+run('seg + 课程结构的说明', { must: ['工具解析出的结构：课程 → 书 → 讲'] })
 seed(); state[SLOT.sub] = 'kb'
-run('seg + 手动模式的说明', { must: ['手动：勾选任意笔记'] })
+run('seg + 知识库结构的说明', { must: ['Get笔记 的结构：知识库 → 系列 → 书 → 讲'] })
+
+// ── 合并模板与合并记录 ─────────────────────────────
+seed(); state[SLOT.sub] = 'course'; state[SLOT.cg] = CG
+run('course + 模板选择出现', {
+  must: ['合并模板：', '要点（推荐）', '整本书', '带追溯'],
+})
+
+seed(); state[SLOT.sub] = 'course'; state[SLOT.cg] = CG
+state[SLOT.mergeTpl] = 'book'
+run('course + 选了整本书给出提示', { must: ['整本书请先把每讲合好'] })
+
+seed(); state[SLOT.sub] = 'course'; state[SLOT.cg] = CG
+state[SLOT.mergeLog] = [{ at: '13:56:32', title: '《心智重构》5：再论影响力', count: 31, newId: '1928645392002596504', template: 'structure' }]
+run('course + 合并记录可见', {
+  must: ['合并记录（最近 1 次）', '再论影响力', '1928645392002596504'],
+})
+
+// 没有记录时不该出现那个区块
+seed(); state[SLOT.sub] = 'course'; state[SLOT.cg] = CG
+run('course + 没有记录时不显示记录区', { mustNot: ['合并记录'] })
+
+// ── 勾选级联：点一个不连累同层 ─────────────────────────────
+//
+// 2026-12-03 用户报「点某一个文档会选中同层所有的」。
+// 根因：lectureKeysUnder 漏了对"讲"这一层的比对，点 L1 返回整本书的讲。
+// 直接跑源码里的纯函数，不经过渲染。
+{
+  const m = src.match(/function lectureKeysUnder\(kbs, key\) \{[\s\S]*?\n\}/)
+  if (!m) {
+    fail++; console.log('  FAIL 勾选 + 找不到 lectureKeysUnder')
+  } else {
+    const fn = eval('(' + m[0].replace('function lectureKeysUnder', 'function') + ')')
+    const kbs = [{ name: 'K', courses: [{ name: 'C', books: [
+      { name: 'B', lectures: [{ name: 'L1' }, { name: 'L2' }] }] }] }]
+    const one = fn(kbs, 'K\u0000C\u0000B\u0000L1')
+    const book = fn(kbs, 'K\u0000C\u0000B')
+    const kb = fn(kbs, 'K')
+    if (one.length === 1) { pass++; console.log('  ok   勾选 + 点单讲只选自己  — 1 项') }
+    else { fail++; console.log('  FAIL 勾选 + 点单讲只选自己  — 返回了 ' + one.length + ' 项') }
+    if (book.length === 2) { pass++; console.log('  ok   勾选 + 点整本才级联  — 2 项') }
+    else { fail++; console.log('  FAIL 勾选 + 点整本才级联  — 返回了 ' + book.length + ' 项') }
+    if (kb.length === 2) { pass++; console.log('  ok   勾选 + 点整库才级联  — 2 项') }
+    else { fail++; console.log('  FAIL 勾选 + 点整库才级联  — 返回了 ' + kb.length + ' 项') }
+  }
+}
 
 console.log(`\n${pass} 项通过，${fail} 项失败`)
 process.exit(fail ? 1 : 0)
-
-
-
 

@@ -1666,7 +1666,9 @@ export function apply(ctx, config) {
           if (ids.length < 2) {
             return send(400, { ok: false, error: '一讲至少要两条划线才能合并' })
           }
-          if (ids.length > 50) return send(400, { ok: false, error: '一次最多 50 条' })
+          // 与 gn.py 的 MAX_MERGE_IDS 保持一致（2026-12-03：50 → 200）。
+          // 实测单本电子书最多 130 条划线，50 会让「合并整本书」必然失败。
+          if (ids.length > 200) return send(400, { ok: false, error: '一次最多 200 条' })
           for (const id of ids) {
             if (!/^\d{10,25}$/.test(id)) {
               return send(400, { ok: false, error: 'note_id 格式不对：' + id })
@@ -1679,12 +1681,17 @@ export function apply(ctx, config) {
           }
           const argv = ['merge', ...ids]
           if (body.title) argv.push('--title', String(body.title))
+          // 模板：structure（默认，序号+正文）/ book（一本书的多讲）/ plain（带追溯信息）
+          const TEMPLATES = ['plain', 'structure', 'book']
+          const tpl = TEMPLATES.includes(body.template) ? body.template : 'structure'
+          argv.push('--template', tpl)
           if (!dryRun) argv.push('--apply', '--i-understand-new-id')
           const out = await runGn(config, resolveCreds(), argv, undefined, 300000)
           const txt = String(out.output || '')
           const m = txt.match(/已建新笔记：(\S+)/)
           send(200, {
-            ok: !!out.ok, dryRun, count: ids.length,
+            ok: !!out.ok, dryRun, count: ids.length, template: tpl,
+            completedAt: new Date().toISOString(),
             newNoteId: (m && m[1]) || null,
             noteIds: ids,
             output: txt.slice(0, 30000),

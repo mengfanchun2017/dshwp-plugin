@@ -73,7 +73,7 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.22.0'
+const VER = '2.23.0'
 const VER_DATE = '2026-12-03'
 
 // 合并一次最多几条。必须与 gn.py 的 MAX_MERGE_IDS 一致。
@@ -109,7 +109,15 @@ const zh = {
 
   segCourseHint: '自动：按平台记录的「同一讲」分组，每讲一个合并按钮。旧笔记不删。',
   segKbHint: '手动：勾选任意笔记（可跨讲）→ 选「移动到」哪个知识库，或在下方合并成一篇。',
-  segAiHint: '只读：把选中的笔记打包给 AI 看，不写线上。',
+  tplLabel: '合并模板：',
+  tplStructure: '要点（推荐）',
+  tplStructureWhy: '只留「第几条」+ 正文，不带 id 和链接。给 AI 读最干净。',
+  tplBook: '整本书',
+  tplBookWhy: '一本书的多讲合成一篇：每讲一节 + 要点列表。',
+  tplBookTip: '整本书请先把每讲合好，再勾选这几讲合成一本',
+  tplPlain: '带追溯',
+  tplPlainWhy: '保留 note_id 与原始链接，篇幅更长，用于回溯来源。',
+  mergeLogTitle: '合并记录（最近 {n} 次）',
   cgWorking: '正在算这一讲怎么并…',
   cgCancel: '取消',
   cgMerged: '已合并',
@@ -237,10 +245,8 @@ const zh = {
   segOrganizeLabel: '整理方式',
   segCourse: '按课程合并',
   segKb: '按知识库',
-  segAi: 'AI 帮我想',
   segCourseWhy: '得到课程与电子书的划线：按每一讲合并成一篇',
   segKbWhy: '按知识库 / 系列 / 书逐层展开，可勾选后批量移动或合并',
-  segAiWhy: '只读：取素材、给提示词，不写线上',
   segStatusLabel: '查看哪一项',
   segNow: '笔记现状',
   segLog: '执行日志',
@@ -649,7 +655,15 @@ const en = {
 
   segCourseHint: 'Automatic: grouped by the platform\'s own "same lecture" ids. One merge button per lecture; old notes are never deleted.',
   segKbHint: 'Manual: tick any notes (across lectures) → choose a knowledge base to move them to, or merge them below.',
-  segAiHint: 'Read-only: bundle the selected notes for the AI; writes nothing.',
+  tplLabel: 'Merge template:',
+  tplStructure: 'Key points (recommended)',
+  tplStructureWhy: 'Only "part i of N" + text. No ids or links — cleanest for the AI to read.',
+  tplBook: 'Whole book',
+  tplBookWhy: 'Several lectures of one book into one note: one section per lecture with bullet points.',
+  tplBookTip: 'For a whole book, merge each lecture first, then merge those lectures',
+  tplPlain: 'With provenance',
+  tplPlainWhy: 'Keeps note_id and source link. Longer, for tracing back.',
+  mergeLogTitle: 'Merge log (last {n})',
   cgWorking: 'Working out how to merge this lecture…',
   cgCancel: 'Cancel',
   cgMerged: 'Merged',
@@ -772,10 +786,8 @@ const en = {
   segOrganizeLabel: 'How to organize',
   segCourse: 'by lecture',
   segKb: 'by topic',
-  segAi: 'AI with me',
   segCourseWhy: 'Highlights from courses and ebooks, merged one lecture at a time',
   segKbWhy: 'Browse topic / series / book, tick items, then move or merge in bulk',
-  segAiWhy: 'Read-only: fetch source material and prompts, writes nothing',
   segStatusLabel: 'What to show',
   segNow: 'library status',
   segLog: 'audit log',
@@ -1306,6 +1318,32 @@ window.__ModuleLoader__.load({
      *  —— 纯本地文件扫描（data/current/*.md 头部元数据），**不调 API、不耗配额**。
      *  这样即使凭据失效/断网，面板依然能显示本地镜像的真实状况。
      */
+
+// 收集一个层级下的所有「讲」键（级联勾选用）。
+// key 形态：kb / kb\0co / kb\0co\0book / kb\0co\0book\0lecture
+//
+// 抽成模块级纯函数是为了**能测**：它曾有一个静默 bug——点某一讲返回的是
+// 整本书下所有讲（漏了对 parts[3] 的比对），界面上表现为「点一个文档，
+// 同层全被选中」。闭包里的函数没法单测，所以挪出来，显式传 kbs。
+function lectureKeysUnder(kbs, key) {
+  const parts = String(key).split('\u0000')
+  const out = []
+  for (const kb of (kbs || [])) {
+    if (parts[0] && kb.name !== parts[0]) continue
+    for (const co of (kb.courses || [])) {
+      if (parts[1] && co.name !== parts[1]) continue
+      for (const bk of (co.books || [])) {
+        if (parts[2] && (bk.name || '\u0001flat') !== parts[2]) continue
+        for (const lc of (bk.lectures || [])) {
+          if (parts[3] && lc.name !== parts[3]) continue
+          out.push(kb.name + '\u0000' + co.name + '\u0000' + (bk.name || '\u0001flat') + '\u0000' + lc.name)
+        }
+      }
+    }
+  }
+  return out
+}
+
     function GetnoteWorkbench(props) {
       const t = (props && props.t) || (() => '')
       const T = (k, fb) => {
@@ -1334,6 +1372,13 @@ window.__ModuleLoader__.load({
       // 点完界面看上去没任何变化（用户反馈「点了没反应」就是这么来的）。
       // 现在用它把状态与结果**就地展开在那一讲下面**。
       const [cgActive, setCgActive] = React.useState('')
+      // 合并模板：structure（默认，序号+正文）/ book（一本书多讲）/ plain（带 ID 链接）
+      // 为何要能选：用户 2026-12-03 反馈"合并后内容有些多"——旧模板给每条
+      // 都挂 note_id 与原始链接，而划线中位数只有 55 字，元数据比正文还长。
+      const [mergeTpl, setMergeTpl] = React.useState('structure')
+      // 合并记录：界面上要能看到"刚才那几次成功了吗"。
+      // 只放最新 20 条，够核对最近操作即可。
+      const [mergeLog, setMergeLog] = React.useState([])
       // 二次确认：记下正在等「再点一次」的那一讲（合并会得到新 id，不能一下就写）
       const [cgArmed, setCgArmed] = React.useState('')
       // 标签视图：与「按知识库」互斥。数据来自 tag-stats（本地聚合）。
@@ -1432,7 +1477,7 @@ window.__ModuleLoader__.load({
             method: 'POST', headers: { 'content-type': 'application/json' },
             credentials: 'same-origin',
             body: JSON.stringify({
-              noteIds: ids, title: it.title,
+              noteIds: ids, title: it.title, template: mergeTpl,
               dryRun: !armed, acknowledged: armed,
             }),
           })
@@ -1444,13 +1489,21 @@ window.__ModuleLoader__.load({
           } else if (d && d.ok && !d.dryRun) {
             setCgArmed('')
             setCgActive('')
+            // 记一条：时间 / 讲名 / 条数 / 新 id。用户靠它确认"真的成了"。
+            setMergeLog((rows) => [{
+              at: new Date().toISOString().slice(11, 19),
+              title: String(it.title || '').slice(0, 40),
+              count: ids.length,
+              newId: d.newNoteId || '',
+              template: mergeTpl,
+            }, ...rows].slice(0, 20))
             // 刷新列表，让这一讲变成「已合并」
             loadCourseGroups()
           }
         } catch (e) {
           setCgResult({ ok: false, error: String((e && e.message) || e) })
         } finally { setCgBusy(false) }
-      }, [cgArmed, loadCourseGroups])
+      }, [cgArmed, loadCourseGroups, mergeTpl])
 
       // 取消：把就地展开的面板收起来（不发任何请求）。
       const clearLectureMerge = React.useCallback(() => {
@@ -2139,10 +2192,6 @@ window.__ModuleLoader__.load({
 
       // 进 AI 页时拉一次提示词：用户在文件里改过，也要能立即看到最新版。
       // 放在 loadAI 定义之后，否则会引用到尚未初始化的 const（TDZ）。
-      React.useEffect(() => {
-        // AI 已降为「整理笔记」的第三段，所以判「一级入口 + 分段」。
-        if (view === 'organize' && sub === 'ai' && !aiData) loadAI()
-      }, [view, sub, aiData, loadAI])
 
       const loadPack = React.useCallback(async () => {
         if (!/^\d{6,}$/.test(aiNoteId)) return
@@ -2280,13 +2329,14 @@ window.__ModuleLoader__.load({
         onAutoPlan, goApplyFromAuto, autoPlan,
         // 讲内笔记 / 复制 ID / AI 带入
         lecOpen, lecNotes, toggleLec, copyText, copiedKey,
-        aiPick, aiPickFromTree,
+        aiPick,
         // 从勾选直达：不用先跳去子区再手动选一次
         delPickFromSel, preview, loadPreview, previewFromSel, previewKey, clearPreview,
         // 按课程整理（得到课程 → 书 → 讲）
         cg, cgQ, setCgQ, cgOpen, setCgOpen, cgBusy, cgResult,
         loadCourseGroups, runCourseArchive, mergeLecture, cgArmed, setCgArmed,
         cgActive, cgClear: clearLectureMerge,
+        mergeTpl, setMergeTpl, mergeLog,
         // 标签视图
         tagView, setTagView, tagStats, loadTagStats,
         // 834 个标签的过滤/排序状态（全部单层，不做检索找不到）
@@ -2325,9 +2375,6 @@ window.__ModuleLoader__.load({
       if (view === 'organize') {
         // 「整理笔记」：同一批对象的两个切法，用分段控件互切。
         content = renderOrganize(T, h, P, sub, act, {
-          sub, setSub, aiData, pack, packBusy, packError, sprout, sproutBusy,
-          aiNoteId, setAiNoteId, loadPack, checkSprout, go: setView,
-          activeAction, setActiveAction, buildPayload, payload, copyPayload,
           inv, sum, pkm, srch,
           // AI 子页还要两个东西：带入结果、以及从树里带入选中的讲。
           pick: act.aiPick, aiPickFromTree: act.aiPickFromTree,
@@ -2766,44 +2813,33 @@ window.__ModuleLoader__.load({
      *   但没有「写线上」能力，所以放第三段，不占一级入口。
      */
     function renderOrganize(T, h, P, subview, act, ctx) {
-      // 三段的名字里就把「自动 / 手动」写进去。
+      // 两个维度，不是两个功能。
       //
-      // 为何：用户反馈「按知识库和按标签的操作和意图有些弄不清」，
-      // 而他对两个页面的理解（前一个自动、后一个手动勾选再合并）
-      // 本来就是对的——是界面没把这个区别说出来。
-      // 自动 = 工具知道哪几条属于同一讲；手动 = 工具不知道，得你挑。
+      // 用户 2026-12-03 明确了模型：
+      //   · 「课程结构」= 工具从链接 id 解析出来的：课程 → 书 → 讲
+      //   · 「知识库结构」= Get笔记 里的样子：知识库 → 系列 → 书 → 讲
+      //   两者只是**选中的结构不同**，选中之后的合并动作完全一样。
+      //
+      // 所以不再叫「自动合并」/「手动合并」——那个说法引入了"两种合并"
+      // 的错觉，实际只有一种合并，变的是入口视图。
       const items = [
-        { id: 'course', label: T('segCourse', '自动合并 · 按课程'),
-          title: T('segCourseWhy', '工具按「同一讲」自动分组，你点一下就合。不用自己挑。') },
-        { id: 'kb', label: T('segKb', '手动合并 · 按知识库'),
-          title: T('segKbWhy', '你自己勾选任意几条，再决定合成一篇并放到哪个库。') },
-        { id: 'ai', label: T('segAi', 'AI 帮我想'),
-          title: T('segAiWhy', '只读：取素材、给提示词，不写线上') },
+        { id: 'course', label: T('segCourse', '课程结构'),
+          title: T('segCourseWhy', '按得到课程（来源 + 链接 id）解析出的：课程 → 书 → 讲') },
+        { id: 'kb', label: T('segKb', '知识库结构'),
+          title: T('segKbWhy', '和 Get笔记 里一样的：知识库 → 系列 → 书 → 讲') },
       ]
       const bar = h(Seg, {
-        items, value: subview, label: T('segOrganizeLabel', '整理方式'),
+        items, value: subview, label: T('segOrganizeLabel', '看哪种结构'),
         onChange: (id) => ctx.setSub && ctx.setSub(id),
       })
-      // 分段条下面跟一行说明：这是「这一页在干什么」的一句话，
-      // 让用户不用点开就知道自动/手动的区别。
+      // 说明行：点明"只是结构不同，合并动作一样"。
       const hint = h('p', { style: { ...P.muted, fontSize: 11.5, margin: '2px 0 10px' } },
         subview === 'kb'
-          ? T('segKbHint', '手动：勾选任意笔记（可跨讲）→ 选「移动到」哪个知识库，或在下方合并成一篇。')
-          : subview === 'ai'
-            ? T('segAiHint', '只读：把选中的笔记打包给 AI 看，不写线上。')
-            : T('segCourseHint', '自动：按平台记录的「同一讲」分组，每讲一个合并按钮。旧笔记不删。'))
+          ? T('segKbHint', 'Get笔记 的结构：知识库 → 系列 → 书 → 讲。勾选后同样可以合并、移动。')
+          : T('segCourseHint', '工具解析出的结构：课程 → 书 → 讲。每讲一个合并按钮，旧笔记不删。'))
       let body
-      if (subview === 'kb') body = renderStructure(T, h, P, ctx.inv, act)
-      else if (subview === 'ai') {
-        body = renderAI(T, h, P,
-          { data: ctx.aiData, pack: ctx.pack, packBusy: ctx.packBusy,
-            packError: ctx.packError, sprout: ctx.sprout, sproutBusy: ctx.sproutBusy,
-            pick: ctx.pick },
-          { noteId: ctx.aiNoteId, setNoteId: ctx.setAiNoteId, loadPack: ctx.loadPack,
-            checkSprout: ctx.checkSprout, go: ctx.go, activeAction: ctx.activeAction,
-            setActiveAction: ctx.setActiveAction, buildPayload: ctx.buildPayload,
-            payload: ctx.payload, copyPayload: ctx.copyPayload })
-      } else body = renderCourse(T, h, P, act)
+      if (subview === 'kb') body = renderStructure(T, h, P, ctx.inv, act, ctx)
+      else body = renderCourse(T, h, P, act, ctx)
       return h('div', null, bar, hint, body)
     }
 
@@ -2981,8 +3017,49 @@ window.__ModuleLoader__.load({
           }),
           h('span', { style: { ...P.muted, fontSize: 11.5 } },
             T('cgShown', '显示 {a} / {b} 门').replace('{a}', shown.length).replace('{b}', courses.length))),
+        // 模板选择：合并前先选"并成什么样"。
+        // 放在树上方是因为它对下面每一次合并都生效，不是一次性选项。
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: 8,
+          marginTop: 8, marginBottom: 8, flexWrap: 'wrap' } },
+          h('span', { style: { fontSize: 11.5, color: 'var(--dsw-alias-label-secondary)' } },
+            T('tplLabel', '合并模板：')),
+          ...[
+            { id: 'structure', label: T('tplStructure', '要点（推荐）'),
+              why: T('tplStructureWhy', '只留「第几条」+ 正文，不带 id 和链接。给 AI 读最干净。') },
+            { id: 'book', label: T('tplBook', '整本书'),
+              why: T('tplBookWhy', '一本书的多讲合成一篇：每讲一节 + 要点列表。') },
+            { id: 'plain', label: T('tplPlain', '带追溯'),
+              why: T('tplPlainWhy', '保留 note_id 与原始链接，篇幅更长，用于回溯来源。') },
+          ].map((t) => h('button', {
+            key: 'tpl-' + t.id,
+            title: t.why,
+            style: (act.mergeTpl || 'structure') === t.id
+              ? { ...P.btn, ...P.primary, padding: '3px 10px', fontSize: 11.5 }
+              : { ...P.btn, padding: '3px 10px', fontSize: 11.5 },
+            onClick: () => act.setMergeTpl && act.setMergeTpl(t.id),
+          }, t.label)),
+          h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-tertiary)' } },
+            ((act.mergeTpl || 'structure') === 'book'
+              ? T('tplBookTip', '整本书请先把每讲合好，再勾选这几讲合成一本')
+              : ''))),
         h('div', { style: P.treeBox }, nodes.length ? nodes
           : h('p', { style: { ...P.muted, padding: 10 } }, T('cgEmpty', '没有匹配的课程。'))),
+        // 合并记录：确认"刚才那几次真的成功了"。只显示最近几次，不做分页。
+        (act.mergeLog && act.mergeLog.length)
+          ? h('section', { style: { ...P.card, marginTop: 12 } },
+              h('h2', { style: P.cardTitle },
+                T('mergeLogTitle', '合并记录（最近 {n} 次）').replace('{n}', act.mergeLog.length)),
+              h('div', null, act.mergeLog.map((r, i) => h('div', {
+                key: 'ml-' + i,
+                style: { ...P.rowLine, fontSize: 11.5, alignItems: 'baseline' },
+              },
+                h('span', { style: { color: 'var(--dsw-alias-state-success-primary)' } }, '✓'),
+                h('span', { style: { flex: '0 0 auto', color: 'var(--dsw-alias-label-tertiary)' } }, r.at),
+                h('span', { style: { flex: '1 1 auto', minWidth: 0, overflow: 'hidden',
+                  textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }, r.title),
+                h('span', { style: { flex: '0 0 auto', color: 'var(--dsw-alias-label-secondary)' } },
+                  String(r.count) + T('unitNotes', ' 条') + ' → ' + (r.newId || '?'))))))
+          : null,
         h('section', { style: { ...P.card, marginTop: 12 } },
           h('h2', { style: P.cardTitle }, T('cgActTitle', '生成归档计划')),
           h('p', { style: { ...P.muted, fontSize: 11.5 } },
@@ -3469,24 +3546,6 @@ window.__ModuleLoader__.load({
       // 勾选只负责「选中」（用于合并/移动）；预览走行点击，两者独立。
       // 收集一个层级下的所有「讲」键（级联勾选用）。
       // key 可能是：kb / kb\0co / kb\0co\0book / kb\0co\0book\0lecture。
-      const leafKeysUnder = (key) => {
-        const parts = String(key).split('\u0000')
-        const out = []
-        const kbs = (inv && inv.data && inv.data.knowledge_bases) || []
-        for (const kb of kbs) {
-          if (parts[0] && kb.name !== parts[0]) continue
-          for (const co of (kb.courses || [])) {
-            if (parts[1] && co.name !== parts[1]) continue
-            for (const bk of (co.books || [])) {
-              if (parts[2] && (bk.name || '\u0001flat') !== parts[2]) continue
-              for (const lc of (bk.lectures || [])) {
-                out.push(kb.name + '\u0000' + co.name + '\u0000' + (bk.name || '\u0001flat') + '\u0000' + lc.name)
-              }
-            }
-          }
-        }
-        return out
-      }
 
       // 勾选只负责「选中」（用于合并/移动）；预览走行点击，两者独立。
       // 级联：选上层（库/系列/书）时，默认把它下面的「讲」全部选中；
@@ -3495,7 +3554,7 @@ window.__ModuleLoader__.load({
         const next = new Set(sel)
         const turningOn = !next.has(key)
         if (turningOn) next.add(key); else next.delete(key)
-        const leaves = leafKeysUnder(key)
+        const leaves = lectureKeysUnder((inv && inv.data && inv.data.knowledge_bases) || [], key)
         // 只有上层（含子层）才需要展开；「讲」本身 leaves = [自己]，不影响。
         for (const lk of leaves) {
           if (turningOn) next.add(lk); else next.delete(lk)
@@ -4486,182 +4545,7 @@ window.__ModuleLoader__.load({
         doneBlock)
     }
 
-    /**
-     * 「AI 动作」页：发芽 / 审问 / 连线。
-     * 「AI 动作」页：发芽 / 审问 / 连线。
-     *
-     * 设计要点（为何长这样）：
-     *  · 平台只开了 GET /resource/note/sprout，**没有生成接口**（POST 404），
-     *    所以这里不是「一键生成」，而是：取素材 → 拼提示词 → 交给会话里的 AI。
-     *  · 每个按钮绑一份**可编辑的提示词**。点之前能看见它会怎么问 AI，
-     *    否则用户无法预期结果，也不会信任它。
-     *  · 结果只展示，不写回笔记。改正文不可撤销（见 docs/UNDO-DESIGN.md §7）。
-     */
-    /**
-     * 「从分类调整带入」的结果区。
-     *
-     * 为何不直接填第一条：一个「讲」下可能几十条笔记，默默取第一条
-     * 会让人以为选的就是自己勾的那个。必须列出来让人点。
-     */
-    function renderAiPick(T, h, P, pick, ctl) {
-      const p = pick || { phase: 'idle', notes: [], error: '' }
-      if (p.phase === 'idle') return null
-      if (p.phase === 'loading') {
-        return h('p', { style: { ...P.muted, fontSize: 11.5 } },
-          T('lecNotesLoading', '正在读这一讲的笔记…'))
-      }
-      if (p.phase === 'error') {
-        return h('p', { style: { ...P.muted, fontSize: 11.5, color: 'var(--dsw-alias-state-error-primary)' } },
-          T('aiPickFail', '带入失败：') + String(p.error || ''))
-      }
-      return h('div', { style: { marginTop: 8 } },
-        h('div', { style: P.cardTitle }, T('aiPickTitle', '选一条笔记')),
-        h('p', { style: { ...P.muted, fontSize: 11 } },
-          T('aiPickSub', '这次勾选解析出 {n} 条笔记，点一条填进去。').replace('{n}', p.notes.length)),
-        h('div', null, p.notes.slice(0, 12).map((n, i) => h('div', {
-          key: 'ap-' + i, style: P.rowLine,
-        },
-          h('span', { style: { flex: 1, minWidth: 0, overflow: 'hidden',
-            textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
-            (n.title || '(无标题)').slice(0, 60)),
-          h('span', { style: { ...P.muted, fontVariantNumeric: 'tabular-nums' } },
-            String(n.note_id)),
-          h('button', { style: { ...P.btn, padding: '2px 8px', fontSize: 11 },
-            onClick: () => ctl.setNoteId(String(n.note_id)) },
-            T('aiPickUse', '用它'))))))
-    }
-
-    function renderAI(T, h, P, ai, ctl) {
-      const head = h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 } },
-        h('h2', { style: { ...P.cardTitle, margin: 0 } }, T('aiTitle', 'AI 动作')),
-        h('span', { style: { ...P.muted, fontSize: 11.5 } },
-          T('aiSub', '发芽 / 审问 / 连线：取素材 + 可改的提示词，结果不自动写回')))
-
-      // 与自动归类的分工：这页只读、不写线上；要成批归类去另一页。
-      const cross = h('p', { style: { ...P.muted, fontSize: 11 } },
-        T('aiSeeAuto', '想一次把未归库的笔记成批归好？那会写线上，去「批量归类」。'),
-        h('button', { style: { ...P.btn, marginLeft: 6, padding: '2px 8px', fontSize: 11 },
-          onClick: () => ctl.go && ctl.go('auto') }, T('aiGoAuto', '打开批量归类 →')))
-      const noteId = ctl.noteId || ''
-      const input = h('section', { style: { ...P.card, marginBottom: 12 } },
-        h('p', { style: P.muted }, T('aiHow',
-          '两条路都行：直接填笔记 id；或去「分类调整」勾一个「讲」，回来点下面的「从「分类调整」带入」。')),
-        h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
-          h('input', {
-            style: { ...P.input, width: 220 },
-            placeholder: T('aiNoteIdPh', '笔记 id（数字）'),
-            value: noteId,
-            onChange: (e) => ctl.setNoteId(e.target.value.trim()),
-          }),
-          h('button', {
-            style: { ...P.btn, ...P.primary },
-            disabled: !/^\d{6,}$/.test(noteId) || ctl.packBusy,
-            onClick: () => ctl.loadPack(),
-          }, ctl.packBusy ? T('aiPacking', '正在取素材…') : T('aiLoadPack', '取素材包')),
-          h('button', {
-            style: P.btn,
-            disabled: !/^\d{6,}$/.test(noteId) || ctl.sproutBusy,
-            onClick: () => ctl.checkSprout(),
-          }, T('aiCheckSprout', '查平台发芽')),
-          h('button', {
-            style: P.btn,
-            onClick: () => ctl.pickFromTree(),
-          }, T('aiPickFromTree', '从「分类调整」带入选中的讲'))),
-        h('p', { style: { ...P.muted, fontSize: 11 } }, T('aiPickHint',
-          '不用手填 ID：去「分类调整」勾一个「讲」，再回来点上面的「从「分类调整」带入」。')),
-        ai.sprout && ai.sprout.checked
-          ? h('p', { style: P.dirLine },
-              ai.sprout.hasSprout
-                ? T('aiSproutHas', '平台侧已有发芽内容，已取回。')
-                : T('aiSproutNone', '平台侧还没有发芽。要生成，用下面的按钮由 AI 做；或在得到 App 里点发芽。'))
-          : null,
-        renderAiPick(T, h, P, ai.pick, ctl))
-
-      if (ai.pack && ai.pack.pack) {
-        const pk = ai.pack.pack
-        // 素材包摘要：让用户确认「AI 看到了什么」，而不是黑箱
-        const packView = h('section', { style: { ...P.card, marginBottom: 12 } },
-          h('h2', { style: P.cardTitle }, T('aiPackTitle', '素材包（AI 会看到这些）')),
-          h('div', { style: P.chipWrap },
-            h('span', { style: P.chip }, T('aiPackCenter', '中心：') + (pk.center.title || '').slice(0, 24)),
-            h('span', { style: P.chip }, T('aiPackSiblings', '同系列：') + pk.stats.siblings),
-            h('span', { style: P.chip }, T('aiPackRelated', '跨系列相关：') + pk.stats.related),
-            (pk.keywords || []).map((k) => h('span', { key: 'kw' + k, style: P.chip }, k))),
-          pk.siblings.length
-            ? h('div', { style: { marginTop: 8 } },
-                h('div', { style: { ...P.muted, fontSize: 11 } }, T('aiSibTitle', '同系列的讲：')),
-                pk.siblings.map((s) => h('div', { key: s.note_id, style: { ...P.dirLine, marginTop: 2 } },
-                  '· ' + (s.title || '').slice(0, 60))))
-            : null,
-          pk.related.length
-            ? h('div', { style: { marginTop: 8 } },
-                h('div', { style: { ...P.muted, fontSize: 11 } }, T('aiRelTitle', '跨系列相关（命中词）：')),
-                pk.related.map((r) => h('div', { key: r.note_id, style: { ...P.dirLine, marginTop: 2 } },
-                  '· [' + (r.course || '').slice(0, 12) + '] ' + (r.title || '').slice(0, 40)
-                  + ' — ' + (r.matched || []).join('/'))))
-            : null)
-
-        const acts = (ai.data && ai.data.actions) || []
-        const prompts = (ai.data && ai.data.prompts) || {}
-        const btnRow = h('section', { style: { ...P.card, marginBottom: 12 } },
-          h('h2', { style: P.cardTitle }, T('aiActsTitle', '动作（每个按钮绑一份提示词）')),
-          h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
-            acts.map((a) => h('button', {
-              key: a.id,
-              style: { ...P.btn, ...(a.id === ctl.activeAction ? P.primary : null) },
-              onClick: () => ctl.setActiveAction(a.id),
-              title: a.hint || '',
-            }, a.label || a.id))),
-          ctl.activeAction && prompts[((acts.find((x) => x.id === ctl.activeAction) || {}).prompt)]
-            ? h('div', { style: { marginTop: 10 } },
-                h('div', { style: { ...P.muted, fontSize: 11, marginBottom: 4 } },
-                  T('aiPromptLabel', '它会这样问 AI（可在 dataDir/prompts 里改）：')),
-                h('pre', { style: { ...P.logPre, maxHeight: 200 } },
-                  prompts[(acts.find((x) => x.id === ctl.activeAction) || {}).prompt] || ''))
-            : null,
-          ctl.activeAction
-            ? h('div', { style: { marginTop: 10, display: 'flex', gap: 8 } },
-                h('button', {
-                  style: { ...P.btn, ...P.primary },
-                  onClick: () => ctl.buildPayload(),
-                }, T('aiBuild', '拼好发给 AI 的内容')),
-                h('span', { style: { ...P.muted, fontSize: 11, alignSelf: 'center' } },
-                  T('aiBuildHint', '复制后粘到会话里，或直接说「用这个跑一次」')))
-            : null)
-
-        return h('div', null, head, cross, input, ai.sprout && ai.sprout.checked ? null : null, packView, btnRow,
-          ctl.payload
-            ? h('section', { style: P.card },
-                h('h2', { style: P.cardTitle }, T('aiPayloadTitle', '要发给 AI 的内容')),
-                h('button', { style: { ...P.btn, marginBottom: 8 }, onClick: () => ctl.copyPayload() },
-                  T('aiCopy', '复制')),
-                h('pre', { style: P.logPre }, ctl.payload))
-            : null)
-      }
-
-      if (ai.packBusy) {
-        return h('div', null, head, cross, input,
-          h('section', { style: P.card }, h('p', { style: P.muted }, T('aiPacking2', '正在扫本地镜像找相关上下文…'))))
-      }
-      if (ai.packError) {
-        return h('div', null, head, cross, input,
-          h('section', { style: P.card },
-            h('p', { style: { ...P.muted, color: 'var(--dsw-alias-state-error-primary)' } },
-              T('aiPackFail', '取出失败：') + ai.packError)))
-      }
-      return h('div', null, head, cross, input,
-        h('section', { style: P.card },
-          h('p', { style: P.muted }, T('aiIdle', '先填一个笔记 id 并点「取素材包」。只有素材包存在时，按钮才会出现。'))))
-    }
-
-    /**
-     * 「自动归类」页。
-     *
-     * 这一页存在的理由：2055 条没归库的笔记，靠「分类调整」里手勾「讲」需要
-     * 几百次点击，实际上不可能完成。自动化能做的事必须先被看见、再被确认。
-     * 所以这里是三步而非一键：生成计划（只算）→ 看清单（人看）→ 干跑/真写（闸门）。
-     */
-    function renderAuto(T, h, P, ap, ctl) {
+        function renderAuto(T, h, P, ap, ctl) {
       const head = h('div', { style: { display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 } },
         h('h2', { style: { ...P.cardTitle, margin: 0 } }, T('autoTitle', '自动归类')),
         h('span', { style: { ...P.muted, fontSize: 11.5 } },
@@ -5725,6 +5609,8 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
+
 
 
 
