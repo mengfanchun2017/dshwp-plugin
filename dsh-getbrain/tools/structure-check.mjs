@@ -104,7 +104,15 @@ test('apply 用到的 ctx.* 都在 inject 声明内', () => {
   const injected = new Set([...m[1].matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]))
   // Cordis 上下文自带的方法，不需要 inject。
   const base = new Set(['effect', 'get', 'on', 'logger', 'inject', 'register', 'plugin', 'scope', 'fork', 'emit', 'stop', 'dispose', 'runtime'])
-  const used = new Set([...src.matchAll(/\bctx\.([A-Za-z_][A-Za-z0-9_]*)/g)].map((x) => x[1]))
+  // 只扫 apply 函数体内部。
+  //
+  // 为何要限定范围：全局扫 `ctx.` 会把**局部参数**也算进去。
+  // 例如 `function renderOrganize(T, h, P, subview, act, ctx)` 里的 ctx
+  // 只是个普通对象，它的 ctx.sub / ctx.setSub 跟 Cordis 服务没关系；
+  // 以前全局扫就会报一堆假阳性（2026-12-03 实际踩到：26 个）。
+  const body = section(src, 'apply(ctx) {', /^\s{0,4}\}\s*$/m)
+  if (!body) throw new Error('找不到 apply 函数体')
+  const used = new Set([...body.matchAll(/\bctx\.([A-Za-z_][A-Za-z0-9_]*)/g)].map((x) => x[1]))
   const missing = [...used].filter((u) => !injected.has(u) && !base.has(u)).sort()
   if (missing.length) throw new Error(`未 inject 就被使用：${missing.join(', ')}`)
   return `inject=[${[...injected].join(', ')}]；用到 ${used.size} 个`
@@ -126,11 +134,24 @@ test('P.* 引用的样式键都已定义', () => {
 // ── F. 配色只用 --dsw-alias-* ───────────────────────────────────────
 test('不用 --dsh-* 当颜色、不硬编码 #fff', () => {
   const src = read(CLIENT)
-  const dsh = [...src.matchAll(/--dsh-[A-Za-z0-9-]+/g)].map((x) => x[0])
-  if (dsh.length) throw new Error(`${dsh.length} 处 --dsh-*（全部是布局尺寸，没有颜色）：${[...new Set(dsh)].slice(0, 5).join(', ')}`)
+  // `--dsh-*` 是布局尺寸命名空间，它本身是合法的（项目规则也这么写）。
+  // 禁止的是把它当**颜色**用——那会在深色主题下静默取 fallback。
+  //
+  // 以前的规则是「出现即失败」，2026-12-03 补 macOS 顶栏净空时
+  // `--dsh-frame-top-clearance`（地地道道的尺寸变量）被误报，所以收紧：
+  // 只看它是否出现在颜色相关的属性值里。
+  const COLOR_PROPS = /(?:color|background|backgroundColor|border|borderColor|fill|stroke)\s*:\s*['"][^'"]*--dsh-[A-Za-z0-9-]+/
+  const bad = src.split('\n').filter((l) => COLOR_PROPS.test(l))
+  if (bad.length) {
+    throw new Error(`${bad.length} 处把 --dsh-* 当颜色（应用 --dsw-alias-*）：${bad[0].trim().slice(0, 80)}`)
+  }
+  // 尺寸变量是合法用法，但仍把命中的名字报出来，方便人工看一眼有没有混进颜色。
+  const layout = [...new Set([...src.matchAll(/--dsh-[A-Za-z0-9-]+/g)].map((x) => x[0]))]
   const hex = [...src.matchAll(/#(fff|ffffff)\b/gi)].map((x) => x[0])
-  if (hex.length) throw new Error(`${hex.length} 处硬编码 #fff/#ffffff（深色主题下会白底白字）`)
-  return '0 处 --dsh-*，0 处 #fff'
+  if (hex.length) throw new Error(`${hex.length} 处硬编码 #fff/#ffffff（深色主题下会白底黑字）`)
+  return layout.length
+    ? `0 处把 --dsh-* 当颜色；尺寸变量：${layout.join(', ')}；0 处 #fff`
+    : '0 处 --dsh-*，0 处 #fff'
 })
 
 // ── G. 中英文案对齐 ─────────────────────────────────────────────────
@@ -163,12 +184,79 @@ test("T('key') 引用的文案都存在", () => {
   return `${used.size} 个 T() 调用全部有定义`
 })
 
+// ── G2. 不许留「孤儿文案键」（定义了但没人引用）──
+//
+// 为何要有这条：2026-12-03 合并页签时，旧的一级入口名
+// navCourse / navStructure / navAI / navOverview / navLog 全成了孤儿。
+// 它们不报错、不影响渲染，但下一个人会以为那些入口还在用，
+// 也可能改到一个永远不生效的文案上（本次真实踩到）。
+test('没有未被引用的文案键', () => {
+  const src = read(CLIENT)
+  const zhBody = section(src, 'const zh = {', /^\}/)
+  if (!zhBody) throw new Error('找不到 zh 词典')
+  const defined = [...zhBody.matchAll(/^  ([A-Za-z0-9_]+)\s*:/gm)].map((x) => x[1])
+  const used = new Set()
+  // 两种直接形式都要算：
+  //   T('key')  —— 工作台里的本地包装（带中文回退）
+  //   t('key')  —— 设置页/其它组件用的注入函数
+  // 以前只扫大写 T()，于是设置页那 94 个键全被当成孤儿（本次实际踩到）。
+  for (const m of src.matchAll(/\b[tT]\(\s*'([^']+)'/g)) used.add(m[1])
+  for (const m of src.matchAll(/\b[tT]\(\s*"([^"]+)"/g)) used.add(m[1])
+  // 第三种：**间接引用**——键名字符串作为数据存在表里，
+  // 运行时再 t(f.key) / t(f.label) / t(f.hint) 取。
+  // 间接引用：键名字符串作为**数据**存在表里，运行时再 t(f.label) 取。
+  // 也包括配置字段名（apiKey / dataDir 这类）作为 settings schema 的 key。
+  // 实测：FIELDS 表就是这么干的，不把它算进来就会把字段标签误判为孤儿。
+  for (const m of src.matchAll(/(?:label|hint|key|title|placeholder|text|group|name)\s*:\s*'([A-Za-z0-9_]+)'/g)) {
+    used.add(m[1])
+  }
+  // 配置字段名还会出现在 index.js 的 zod schema 里。
+  const idx = read(INDEX)
+  for (const m of idx.matchAll(/['"]([A-Za-z0-9_]+)['"]/g)) used.add(m[1])
+
+  // 第四种：**动态拼接键**——`t(`usage${n}`)` 循环取 usage1..usage6。
+  // 静态扫看不到这种，不处理就会把 usage1..6 误报为孤儿（本次真实踩到）。
+  for (const m of src.matchAll(/[tT]\(\s*`([A-Za-z0-9_]+)\$\{/g)) {
+    const prefix = m[1]
+    for (const k of defined) if (k.startsWith(prefix)) used.add(k)
+  }
+  // 只守**导航类**键（nav* / tab* / scen* / seg*）。
+  //
+  // 为何不守全部：存量里还有一批历史死键（apiKeyHint / autoDry /
+  // groupAdvanced 等 15 个），它们与本次重构无关，一次性全清风险大于收益；
+  // 而导航键是「改了结构就会变孤儿」的高危区——本次就是这么产生 14 个的。
+  const NAV_KEY = /^(nav|tab|scen|seg)[A-Z]/
+  const orphans = defined.filter((k) => NAV_KEY.test(k) && !used.has(k)).sort()
+  if (orphans.length) {
+    throw new Error(`${orphans.length} 个定义了但没引用：${orphans.slice(0, 8).join(', ')}`)
+  }
+  return `导航类 ${defined.filter((k) => NAV_KEY.test(k)).length} 个键均已引用`
+})
+
 // ── H. slot 注册：id 与 key 必须用同一个 PANEL_ID ───────────────────
 test('sidebar id 与 main key 都用 PANEL_ID', () => {
   const src = read(CLIENT)
   if (!/id:\s*PANEL_ID/.test(src)) throw new Error('sidebar.panellist 没用 id: PANEL_ID')
   if (!/key:\s*PANEL_ID/.test(src)) throw new Error('main 没用 key: PANEL_ID')
   return 'id / key 一致'
+})
+
+// ── H2. 面板根样式必须自带 padding / 滚动 / macOS 净空 ──
+//
+// 为何要断言：平台给 main 面板**不留 padding、不给滚动条**，
+// 也不处理 macOS 的窗口红绿灯净空。这三项漏一项就会「内容贴边/
+// 不能滚/顶栏被压住」，而且全都不报错（2026-12-03 实际漏了净空）。
+// 这三项都是静默失败，所以必须机器抢。
+test('面板根样式含 padding / 滚动 / macOS 净空', () => {
+  const src = read(CLIENT)
+  const body = section(src, 'function panelStyles() {', /^\s{0,4}\}\s*$/m)
+  if (!body) throw new Error('找不到 panelStyles 函数体')
+  if (!/padding:\s*'[^']+'/.test(body)) throw new Error('root 缺 padding（平台不提供）')
+  if (!/--dsh-frame-top-clearance/.test(body)) {
+    throw new Error('缺 --dsh-frame-top-clearance（macOS 顶栏会被红绿灯压住）')
+  }
+  if (!/overflow/.test(body)) throw new Error('缺 overflowY（平台不提供滚动条）')
+  return 'padding / 净空 / 滚动 三项齐备'
 })
 
 // ── I. package.json exports（缺 ./client 会导致界面不显示且不报错）──

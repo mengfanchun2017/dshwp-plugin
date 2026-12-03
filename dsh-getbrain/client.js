@@ -73,14 +73,18 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.20.0'
+const VER = '2.21.0'
 const VER_DATE = '2026-12-03'
+
+// 合并一次最多几条。必须与 gn.py 的 MAX_MERGE_IDS 一致。
+// 两处不同步的后果是：界面允许点、后端一跑就拒（或反之：界面白白置灰）。
+// 实测单本电子书最多 130 条划线，所以这个数不能低于 130。
+const MERGE_MAX = 200
 
 const zh = {
   nav: 'Mgetbrain',
   // 左侧边栏图标的名字（sidebar.panellist 的 label）
   panelName: 'Mgetbrain',
-  navCourse: '按课程整理',
   cgTitle: '按课程整理',
   cgSub: '按「每讲」把同一讲的划线聚成一篇；旧划线移入待清理',
   cgRefresh: '重新扫描',
@@ -100,16 +104,12 @@ const zh = {
   cgMerge: '合并',
   cgMergeWhy: '把这一讲的划线并成一篇（先干跑）',
   cgMergeFew: '这一讲只有 1 条，不需要合并',
+  cgMergeTooBig: '这一讲有 {n} 条，超过单次 {m} 条上限，需要分批',
   cgMerged: '已合并',
   cgPreviewTitle: '预览：{t}',
   cgPreviewBody: '将把 {n} 条划线并成 1 篇，旧笔记不删。',
   cgConfirmMerge: '确认合并（会得到新的 note_id）',
   cgMergedOk: '已合并成一篇，新 note_id：{id}',
-  tabStructure: '分类调整',
-  tabOverview: '笔记现状',
-  tabSuggest: '处理建议',
-  tabApply: '确认执行',
-  tabLog: '执行日志',
   localFirst: '本地优先',
   subtitle: '先在这里看真实层级、改分类，确认后才写线上。',
   // —— 分类调整页 ——
@@ -149,7 +149,6 @@ const zh = {
   secUnknownHint: '未拉取 scope 缓存，分不出是库还是书架',
   secUnknownAction: '跑一次 gn.py kb-scopes 就能分清楚。',
   // —— 自动归类页 ——
-  tabAuto: '自动归类',
   autoTitle: '自动归类',
   autoSub: '按作者 / 训练营 / 大课程成批归库，只生成计划',
   autoWhy: '规则一共四条，每条都能解释：① 作者系列（如「万维钢·精英日课6」→ 万维钢）；② 训练营；③ 单目录 ≥ 30 条；④ 其余不动。',
@@ -181,7 +180,6 @@ const zh = {
   autoDry: '先干跑（不发包）',
   autoRunning: '执行中…',
   // —— AI 动作页 ——
-  tabAI: 'AI 动作',
   aiTitle: 'AI 动作',
   aiSub: '发芽 / 审问 / 连线：取素材 + 可改的提示词，结果不自动写回',
   aiHow: '两条路都行：直接填笔记 id；或去「分类调整」勾一个「讲」，回来点「从「分类调整」带入」。',
@@ -221,13 +219,29 @@ const zh = {
   aiPickTitle: '选一条笔记',
   aiPickSub: '这次勾选解析出 {n} 条笔记，点一条填进去。',
   aiPickUse: '用它',
-  // —— 导航（一行六项，取代原「场景条 + 页签」两行）——
-  navStructure: '归整笔记',
+  // —— 导航（一级 4 项：整理 / 归类 / 执行 / 现状）——
+  // 为何从 7 项压到 4 项：M3 tabs 明写 5 个以上就挤、Apple tab bar ≤5、
+  // Windows Top ≤5，没有一家为 7 背书；中栏最小只有 400px。
+  navOrganize: '整理笔记',
+  navStatus: '现状与日志',
+  // —— 「整理笔记」页内的分段控件 ——
+  // 分段控件的语义是「原地换一种看法」，不是「跳到另一个地方」，
+  // 所以文案用动宾短语而不是页面名。
+  segOrganizeLabel: '整理方式',
+  segCourse: '按课程合并',
+  segKb: '按知识库',
+  segAi: 'AI 帮我想',
+  segCourseWhy: '得到课程与电子书的划线：按每一讲合并成一篇',
+  segKbWhy: '按知识库 / 系列 / 书逐层展开，可勾选后批量移动或合并',
+  segAiWhy: '只读：取素材、给提示词，不写线上',
+  segStatusLabel: '查看哪一项',
+  segNow: '笔记现状',
+  segLog: '执行日志',
+  // 旧一级入口的文案已删（navStructure / navAI / navOverview / navLog）：
+  // 合并后它们不再是一级入口，留着只会让下一个人以为还能用。
+  // 三个入口名已改为 navOrganize / navStatus / seg*。
   navAuto: '批量归类',
   navApply: '执行 / 回退',
-  navAI: 'AI 帮我想',
-  navOverview: '笔记现状',
-  navLog: '执行日志',
   // —— 勾选后直接操作 / 预览 / 拖拽 ——
   selMerge: '合并',
   selMergeHint: '把勾选解析成笔记，带进下面的合并区',
@@ -305,12 +319,6 @@ const zh = {
   pvOpen: '打开原文',
   pvBtn: '预览',
   // —— 场景导航（已合入上面的一行导航）——
-  scenLabel: '我要：',
-  scenStruct: '归整一批笔记',
-  scenAuto: '一次归完未归库的',
-  scenApply: '执行 / 回退',
-  scenAI: '让 AI 帮我想',
-  scenOverview: '看库的情况',
   // —— 确认执行页 ——
   applyStepTitle: '三步走完才写线上',
   applyStep1: '① 看清单：下面每一行都是一个真实动作。',
@@ -610,7 +618,6 @@ const zh = {
 const en = {
   nav: 'Mgetbrain',
   panelName: 'Mgetbrain',
-  navCourse: 'By course',
   cgTitle: 'Organize by course',
   cgSub: 'Merge one lecture out of its highlights; old ones go to Trash',
   cgRefresh: 'Rescan',
@@ -630,16 +637,12 @@ const en = {
   cgMerge: 'Merge',
   cgMergeWhy: 'Merge this lecture into one note (dry-run first)',
   cgMergeFew: 'Only one highlight here; nothing to merge',
+  cgMergeTooBig: 'This lecture has {n} highlights, over the {m}-per-merge cap — needs batching',
   cgMerged: 'Merged',
   cgPreviewTitle: 'Preview: {t}',
   cgPreviewBody: 'Will merge {n} highlights into one note; old notes are kept.',
   cgConfirmMerge: 'Confirm merge (creates a new note_id)',
   cgMergedOk: 'Merged into one note, new note_id: {id}',
-  tabStructure: 'Organize',
-  tabOverview: 'Current state',
-  tabSuggest: 'Suggestions',
-  tabApply: 'Review & apply',
-  tabLog: 'Activity log',
   localFirst: 'Local first',
   subtitle: 'See the real hierarchy here, adjust categories, and only write to the server after you confirm.',
   invTitle: 'Hierarchy',
@@ -678,7 +681,6 @@ const en = {
   secUnknownHint: 'scope cache missing — cannot tell KBs from shelves',
   secUnknownAction: 'Run gn.py kb-scopes once to tell them apart.',
   // —— auto-classify tab ——
-  tabAuto: 'Auto-classify',
   autoTitle: 'Auto-classify',
   autoSub: 'Group by author / bootcamp / large series; builds a plan only',
   autoWhy: 'Four rules, each explainable: (1) author series (e.g. Wan Weigang · Elite Daily 6 → 万维钢); (2) bootcamps; (3) a single series with 30+ notes; (4) everything else untouched.',
@@ -706,7 +708,6 @@ const en = {
   autoDry: 'Dry-run (sends nothing)',
   autoRunning: 'Running…',
   // —— AI actions tab ——
-  tabAI: 'AI actions',
   aiTitle: 'AI actions',
   aiSub: 'Sprout / Interrogate / Link: fetch context + editable prompts; results are never written back',
   aiHow: 'Two ways: type a note id, or tick a lecture under Organize and click “Use the lecture selected in Organize”.',
@@ -750,13 +751,23 @@ const en = {
   aiPickTitle: 'Pick one note',
   aiPickSub: 'That selection resolves to {n} notes — click one to fill the box.',
   aiPickUse: 'Use this',
-  // —— navigation (one row of six, replaces the old scenario bar + tabs) ——
-  navStructure: 'organize',
+  // —— navigation (4 top-level entries) ——
+  navOrganize: 'organize',
+  navStatus: 'status & log',
+  // —— segmented control inside "organize" ——
+  segOrganizeLabel: 'How to organize',
+  segCourse: 'by lecture',
+  segKb: 'by topic',
+  segAi: 'AI with me',
+  segCourseWhy: 'Highlights from courses and ebooks, merged one lecture at a time',
+  segKbWhy: 'Browse topic / series / book, tick items, then move or merge in bulk',
+  segAiWhy: 'Read-only: fetch source material and prompts, writes nothing',
+  segStatusLabel: 'What to show',
+  segNow: 'library status',
+  segLog: 'audit log',
+  // old top-level labels removed (see the zh block for why)
   navAuto: 'batch file',
   navApply: 'execute / undo',
-  navAI: 'AI with me',
-  navOverview: 'library status',
-  navLog: 'audit log',
   // —— pick-from-selection / preview / move ——
   selMerge: 'Merge',
   selMergeHint: 'Resolve the ticked levels into notes and load them into the merge box below',
@@ -834,12 +845,6 @@ const en = {
   pvOpen: 'Open original',
   pvBtn: 'Preview',
   // —— scenario nav (merged into the row above) ——
-  scenLabel: 'I want to:',
-  scenStruct: 'organize a batch',
-  scenAuto: 'file everything unfiled',
-  scenApply: 'execute / roll back',
-  scenAI: 'have AI think with me',
-  scenOverview: 'see how the library is',
   // —— apply page ——
   applyStepTitle: 'Three steps before anything is written',
   applyStep1: '1. Read the list: every row below is a real action.',
@@ -1292,7 +1297,14 @@ window.__ModuleLoader__.load({
       const T = (k, fb) => {
         try { const v = t(k); return (v && v !== k) ? v : fb } catch { return fb }
       }
-      const [view, setView] = React.useState('structure')
+      // 默认落地在「整理笔记」（使用频次最高的那个），不是事后页。
+      const [view, setView] = React.useState('organize')
+      // 「整理笔记」页内的分段控件：course=按课程合并、kb=按知识库整理、ai=AI 帮我想。
+      // 为何放一级内部而不占一级入口：三者展示的是同一批对象的不同切法，
+      // 按规则应该用分段控件而不是并列页签（Apple HIG / M3）。
+      const [sub, setSub] = React.useState('course')
+      // 「现状与日志」页内的分段控件：now=笔记现状、log=执行日志。
+      const [subSt, setSubSt] = React.useState('now')
       const [sum, setSum] = React.useState({ phase: 'loading' })
       const [inv, setInv] = React.useState({ phase: 'loading' })
       // 按课程整理：得到课程 → 书（《》）→ 讲（链接 id）。纯本地聚合。
@@ -1490,10 +1502,11 @@ window.__ModuleLoader__.load({
             error: String((e && e.message) || e) })
         }
       }, [])
-      // 进「笔记现状」页才拉：这是诊断信息，不是首屏必需
+      // 进「笔记现状」才拉：这是诊断信息，不是首屏必需。
+      // 合并后它住在「现状与日志」的第 1 段（view='status' 且 subSt='now'）。
       React.useEffect(() => {
-        if (view === 'overview' && pkm.phase === 'idle') loadPkm()
-      }, [view, pkm.phase, loadPkm])
+        if (view === 'status' && subSt === 'now' && pkm.phase === 'idle') loadPkm()
+      }, [view, subSt, pkm.phase, loadPkm])
 
       // ── 本地检索 / 发布 ──
       // 检索走本地 sqlite 索引（/find），不联网、不耗配额，所以可以边打字边搜。
@@ -1590,18 +1603,25 @@ window.__ModuleLoader__.load({
       }, [])
 
 
-      // 切到某个页时才补拉它的数据：首屏只拉当前页，避免一进面板就打 4 个本地扫描。
+      // 切到某个子视图时才补拉它的数据：首屏只拉当前段，
+      // 避免一进面板就打 4 个本地扫描。
+      //
+      // 合并页签后，这里的判断要跟着变成「一级入口 + 分段」两条件，
+      // 否则新页面永远不触发加载（表面上是转了、结果是空白）。
       React.useEffect(() => {
-        if (view === 'structure' && inv.phase === 'loading' && !inv.__tried) {
+        const onKb = view === 'organize' && sub === 'kb'
+        const onCourse = view === 'organize' && sub === 'course'
+        if (onKb && inv.phase === 'loading' && !inv.__tried) {
           setInv((x) => ({ ...x, __tried: true }))
           loadInv()
         }
-        if (view === 'log' && log.phase === undefined) loadLog()
+        if (view === 'status' && subSt === 'log' && log.phase === undefined) loadLog()
         // 按课程整理：首次进页时扫一次（扫 4000+ 文件头，不便宜）
-        if (view === 'course' && cg.phase === 'idle') loadCourseGroups()
-        // 标签视图：进「归整笔记」且切到标签模式时拉聚合
-        if (view === 'structure' && tagView && tagStats.phase === 'idle') loadTagStats()
-      }, [view, tagView, tagStats.phase, loadTagStats, loadInv, cg.phase, loadCourseGroups])
+        if (onCourse && cg.phase === 'idle') loadCourseGroups()
+        // 标签视图：进「按知识库」且切到标签模式时拉聚合
+        if (onKb && tagView && tagStats.phase === 'idle') loadTagStats()
+      }, [view, sub, subSt, tagView, tagStats.phase, loadTagStats,
+          loadInv, inv.phase, inv.__tried, cg.phase, loadCourseGroups, log.phase, loadLog])
 
       // 勾选「讲」→ 生成计划（纯本地，不发写请求）
       // 勾选「讲」→ 交给 Host 解析成 note_id 并生成计划（只写计划文件，不执行）
@@ -2089,8 +2109,9 @@ window.__ModuleLoader__.load({
       // 进 AI 页时拉一次提示词：用户在文件里改过，也要能立即看到最新版。
       // 放在 loadAI 定义之后，否则会引用到尚未初始化的 const（TDZ）。
       React.useEffect(() => {
-        if (view === 'ai' && !aiData) loadAI()
-      }, [view, aiData, loadAI])
+        // AI 已降为「整理笔记」的第三段，所以判「一级入口 + 分段」。
+        if (view === 'organize' && sub === 'ai' && !aiData) loadAI()
+      }, [view, sub, aiData, loadAI])
 
       const loadPack = React.useCallback(async () => {
         if (!/^\d{6,}$/.test(aiNoteId)) return
@@ -2204,21 +2225,21 @@ window.__ModuleLoader__.load({
         setView('apply')
       }, [autoPlan])
 
-      // 页签顺序 = 工作流顺序：先造计划（分类调整 / 自动归类），再执行（确认执行）。
-      // 两个「造计划」页是二选一，不是两步。
-      // 导航只留一行：以前「我要…」场景条 + 页签行是同一份东西列两遍，
-      // 点这边跳那边，用户反馈「重复了、点击会互相切换」。现在一行六项，
-      // 标签写成「我要干什么」，页面本体的大标题仍然写页面名。
+      // 导航：一级入口压到 4 个。
+      //
+      // 为何从 7 个改：M3 tabs 明写「5 个以上就挤」、Apple tab bar ≤ 5、
+      // Windows Top 导航 ≤ 5，没有任何一家为 7 个背书；而中栏最小只有 400px，
+      // 中文长标签肯定溢——溢出菜单在窄布局里恰恰最难找。
+      //
+      // 合并的依据是数据，不是感觉：「按课程整理」与「归整笔记」展示的是
+      // 同一批对象的两个切法（实测两向分组冲突数均为 0），所以收成一页两段；
+      // 「批量归类」作用在「未归库的 2147 篇」上，输入不相交，所以独立保留。
       const nav = [
-        // 「按课程整理」放在第一位：这是用户真实的主场景（得到课程划线），
-        // 其他页签都是它的辅助（执行/回退、笔记现状）。
-        { id: 'course', label: T('navCourse', '按课程整理') },
-        { id: 'structure', label: T('navStructure', '归整笔记') },
+        // ① 默认落地页：使用频次最高的那个，不是「执行日志」这类事后页。
+        { id: 'organize', label: T('navOrganize', '整理笔记') },
         { id: 'auto', label: T('navAuto', '批量归类') },
         { id: 'apply', label: T('navApply', '执行 / 回退') },
-        { id: 'ai', label: T('navAI', 'AI 帮我想') },
-        { id: 'overview', label: T('navOverview', '笔记现状') },
-        { id: 'log', label: T('navLog', '执行日志') },
+        { id: 'status', label: T('navStatus', '现状与日志') },
       ]
       const act = { openKb: [openKb, setOpenKb], openCourse: [openCourse, setOpenCourse],
         srch: { set: (patch) => setSrch((x) => ({ ...x, ...patch })), run: runFind },
@@ -2264,20 +2285,32 @@ window.__ModuleLoader__.load({
           ids: [mgIds, setMgIds], run: runMerge, fromSel: mergeFromSel },
         selPaths: Array.from(sel) }
 
+      // 一级入口 → 渲染。四个入口，内部用分段控件切子视图。
+      //
+      // 旧 id（course / structure / ai / overview / log）不再是一级入口，
+      // 但仍保留可直达能力（goView 兼容），免得内部链接和旧状态失效。
       let content
-      if (view === 'course') content = renderCourse(T, h, P, act)
-      else if (view === 'structure') content = renderStructure(T, h, P, inv, act)
-      else if (view === 'overview') content = renderOverview(sum, T, h, P, pkm, srch, act)
+      if (view === 'organize') {
+        // 「整理笔记」：同一批对象的两个切法，用分段控件互切。
+        content = renderOrganize(T, h, P, sub, act, {
+          sub, setSub, aiData, pack, packBusy, packError, sprout, sproutBusy,
+          aiNoteId, setAiNoteId, loadPack, checkSprout, go: setView,
+          activeAction, setActiveAction, buildPayload, payload, copyPayload,
+          inv, sum, pkm, srch,
+          // AI 子页还要两个东西：带入结果、以及从树里带入选中的讲。
+          pick: act.aiPick, aiPickFromTree: act.aiPickFromTree,
+        })
+      } else if (view === 'auto') content = renderAuto(T, h, P, autoPlan,
+        { onAutoPlan, goApply: goApplyFromAuto, go: setView, inv,
+          // 从「批量归类」跳 AI：AI 已降为「整理笔记」的第三段，
+          // 所以要先切一级入口、再切分段，单一 setView 做不到。
+          goOrganize: (id) => { setSub(id); setView('organize') } })
       else if (view === 'apply') content = renderApply(T, h, P, { ...plan, result },
         { run: runApply, busy, armed, setArmed,
           undo: undos, onUndo, undoResult, undoBusy, undoArmed, setUndoArmed })
-      else if (view === 'auto') content = renderAuto(T, h, P, autoPlan,
-        { onAutoPlan, goApply: goApplyFromAuto, go: setView, inv })
-      else if (view === 'ai') content = renderAI(T, h, P,
-        { data: aiData, pack, packBusy, packError, sprout, sproutBusy, pick: aiPick },
-        { noteId: aiNoteId, setNoteId: setAiNoteId, loadPack, checkSprout, go: setView,
-          activeAction, setActiveAction, buildPayload, payload, copyPayload })
-      else content = renderLog(T, h, P, log, loadLog)
+      else content = renderStatus(T, h, P,
+        { sub: subSt, setSub: setSubSt, sum, pkm, srch, log, reloadLog: loadLog, act })
+
 
 
 
@@ -2297,6 +2330,37 @@ window.__ModuleLoader__.load({
           }, x.label))),
 
         h('main', { style: P.body }, content))
+    }
+
+    /**
+     * 分段控件（segmented control）。
+     *
+     * 为何不用「一排页签」：Apple HIG 明确 segmented control 用于
+     * 「closely related choices that affect an object, state, or view」，
+     * 例子恰好是 inspector 面板；M3 也限定它用于 2–5 项、语义是
+     * 「switch views」。我们要切的正是同一个对象的不同视图，不是互不相关的模块，
+     * 所以用分段控件而不是一级页签。
+     *
+     * 为何不直接用平台的 SegmentedTabs：
+     *   它不在 asar 的 node_modules 里（只以 bundle 模块形式存在），
+     *   而插件与它的契约只能从使用侧推断。本插件已经有一整套自绘的
+     *   样式（S/P 两套），自绘一个 20 行的分段控件比引入未验证依赖更稳。
+     *   代价：无障碍属性要自己写（已写 role/aria-selected）。
+     */
+    function Seg({ items, value, onChange, label }) {
+      return h('div', { style: P.segBar, role: 'tablist', 'aria-label': label || '' },
+        items.map((it) => {
+          const on = it.id === value
+          return h('button', {
+            key: 'seg-' + it.id,
+            type: 'button',
+            role: 'tab',
+            'aria-selected': on ? 'true' : 'false',
+            title: it.title || '',
+            style: on ? { ...P.segItem, ...P.segItemOn } : P.segItem,
+            onClick: () => onChange && onChange(it.id),
+          }, it.label)
+        }))
     }
 
     /** 一个数字卡片。 */
@@ -2659,6 +2723,64 @@ window.__ModuleLoader__.load({
     //  删除一律走双重闸门（勾选 + 输入词），与 gn.py 的 CLI 保持一致。
     // ────────────────────────────────────────────────────────────────
     /**
+     * 「整理笔记」：一级入口 #1，内部分段切三个子视图。
+     *
+     * 为何把「按课程整理」与「归整笔记」放在同一页：
+     *   2026-12-03 实测（镜像 4417 篇）同一课程内「(课程,标题)→链接」与
+     *    「链接→标题」两向映射冲突数均为 0 —— 它们是同一棵树的两个切法，
+     *    不是一个功能，所以用分段控件而不是两个并列页签。
+     *
+     * 为何 AI 也收进来：它同样只读、同样作用在当前这批笔记上，
+     *   但没有「写线上」能力，所以放第三段，不占一级入口。
+     */
+    function renderOrganize(T, h, P, subview, act, ctx) {
+      const items = [
+        { id: 'course', label: T('segCourse', '按课程合并'),
+          title: T('segCourseWhy', '得到课程与电子书的划线：按每一讲合并成一篇') },
+        { id: 'kb', label: T('segKb', '按知识库整理'),
+          title: T('segKbWhy', '按知识库/系列/书逐层展开，可勾选后批量移动或合并') },
+        { id: 'ai', label: T('segAi', 'AI 帮我想'),
+          title: T('segAiWhy', '只读：取素材、给提示词，不写线上') },
+      ]
+      const bar = h(Seg, {
+        items, value: subview, label: T('segOrganizeLabel', '整理方式'),
+        onChange: (id) => ctx.setSub && ctx.setSub(id),
+      })
+      let body
+      if (subview === 'kb') body = renderStructure(T, h, P, ctx.inv, act)
+      else if (subview === 'ai') {
+        body = renderAI(T, h, P,
+          { data: ctx.aiData, pack: ctx.pack, packBusy: ctx.packBusy,
+            packError: ctx.packError, sprout: ctx.sprout, sproutBusy: ctx.sproutBusy,
+            pick: ctx.pick },
+          { noteId: ctx.aiNoteId, setNoteId: ctx.setAiNoteId, loadPack: ctx.loadPack,
+            checkSprout: ctx.checkSprout, go: ctx.go, activeAction: ctx.activeAction,
+            setActiveAction: ctx.setActiveAction, buildPayload: ctx.buildPayload,
+            payload: ctx.payload, copyPayload: ctx.copyPayload })
+      } else body = renderCourse(T, h, P, act)
+      return h('div', null, bar, body)
+    }
+
+    /**
+     * 「现状与日志」：一级入口 #4，内部分段切两个只读子视图。
+     * 两者都是「不写线上、偶尔来查」，合并后仍是两段，用户随时能到。
+     */
+    function renderStatus(T, h, P, ctx) {
+      const items = [
+        { id: 'now', label: T('segNow', '笔记现状') },
+        { id: 'log', label: T('segLog', '执行日志') },
+      ]
+      const bar = h(Seg, {
+        items, value: ctx.sub, label: T('segStatusLabel', '查看哪一项'),
+        onChange: (id) => ctx.setSub && ctx.setSub(id),
+      })
+      const body = ctx.sub === 'log'
+        ? renderLog(T, h, P, ctx.log, ctx.reloadLog)
+        : renderOverview(ctx.sum, T, h, P, ctx.pkm, ctx.srch, ctx.act)
+      return h('div', null, bar, body)
+    }
+
+    /**
      * 按课程整理：得到课程 → 书（《》）→ 讲（链接 id）。
      *
      * 为何这一页最重要：用户的绝大部分笔记是得到课程的划线。
@@ -2708,7 +2830,11 @@ window.__ModuleLoader__.load({
       // 已合并的讲不给按钮（避免重复建），改显「已合并」。
       const renderLecture = (it) => {
         const done = !!it.mergedInto
-        const canMerge = !done && (it.ids || []).length >= 2
+        // 上限要在这里就拦住，不能等用户点了才报错。
+        // 实测单本电子书最多 130 条，而 cmd_merge 的上限是 MAX_MERGE_IDS（200），
+        // 两者同一个数字，否则会出现「按钮可点但一跑就抬」的坑。
+        const tooBig = (it.ids || []).length > MERGE_MAX
+        const canMerge = !done && !tooBig && (it.ids || []).length >= 2
         return h('div', { key: 'lc-' + it.url,
           style: { ...P.treeRow, paddingLeft: 26, cursor: 'default' } },
         h('span', { style: P.treeChev }, done ? '✓' : '·'),
@@ -2723,7 +2849,10 @@ window.__ModuleLoader__.load({
               disabled: !!act.cgBusy || !canMerge,
               title: canMerge
                 ? T('cgMergeWhy', '把这一讲的划线并成一篇（先干跑）')
-                : T('cgMergeFew', '这一讲只有 1 条，不需要合并'),
+                : tooBig
+                  ? T('cgMergeTooBig', '这一讲有 {n} 条，超过单次 {m} 条上限，需要分批')
+                      .replace('{n}', (it.ids || []).length).replace('{m}', MERGE_MAX)
+                  : T('cgMergeFew', '这一讲只有 1 条，不需要合并'),
               onClick: () => act.mergeLecture && act.mergeLecture(it),
             }, T('cgMerge', '合并')))
       }
@@ -4491,7 +4620,7 @@ window.__ModuleLoader__.load({
       const cross = h('p', { style: { ...P.muted, fontSize: 11, marginTop: 8 } },
         T('autoSeeAI', '只想让 AI 帮你想、不想它改分类？去「AI 帮我想」。'),
         h('button', { style: { ...P.btn, marginLeft: 6, padding: '2px 8px', fontSize: 11 },
-          onClick: () => ctl.go && ctl.go('ai') }, T('autoGoAI', '打开 AI 动作 →')))
+          onClick: () => ctl.goOrganize && ctl.goOrganize('ai') }, T('autoGoAI', '打开 AI 动作 →')))
       if (ap.phase === 'idle') {
         return h('div', null, head, explain, cross,
           h('section', { style: P.card },
@@ -4590,7 +4719,12 @@ window.__ModuleLoader__.load({
       return {
         root: {
           display: 'flex', flexDirection: 'column', height: '100%',
-          minHeight: 0, padding: '18px 20px 0', boxSizing: 'border-box',
+          minHeight: 0, boxSizing: 'border-box',
+          padding: '18px 20px 0',
+          // macOS 的窗口红绿灯是浮在内容上的，平台给了一个净空变量；
+          // 不加上就会被压住顶部（平台自己的 Plugins 页也这么做）。
+          // Windows 下该变量通常不存在，fallback 0 不影响。
+          paddingTop: 'calc(18px + var(--dsh-frame-top-clearance, 0px))',
           color: 'var(--dsw-alias-label-primary)',
         },
         header: { display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 14 },
@@ -4611,6 +4745,25 @@ window.__ModuleLoader__.load({
         },
         scenChipActive: {
           background: 'var(--dsw-alias-interactive-bg-hover)',
+          color: 'var(--dsw-alias-label-primary)', fontWeight: 600,
+        },
+        // 分段控件：一整条底槽 + 选中项浮起。
+        // 与 scenChip（胶囊）故意区分：胶囊是「跳到另一个地方」，
+        // 分段是「在原地换一种看法」，形状不一样才不会误点。
+        segBar: {
+          display: 'flex', alignItems: 'stretch', gap: 2,
+          padding: 2, marginBottom: 12, borderRadius: 8,
+          background: 'var(--dsw-alias-bg-layer-1)',
+          border: bd,
+        },
+        segItem: {
+          flex: '1 1 0', minWidth: 0, font: 'inherit', fontSize: 12,
+          cursor: 'pointer', padding: '5px 8px', borderRadius: 6,
+          border: 'none', background: 'transparent', color: txt2,
+          whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+        },
+        segItemOn: {
+          background: 'var(--dsw-alias-bg-layer-3)',
           color: 'var(--dsw-alias-label-primary)', fontWeight: 600,
         },
         tabs: { display: 'flex', gap: 4, borderBottom: bd },
@@ -5498,3 +5651,8 @@ window.__ModuleLoader__.load({
     }
   },
 })
+
+
+
+
+

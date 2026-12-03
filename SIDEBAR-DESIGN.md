@@ -73,7 +73,9 @@ root: {
 body: { flex: 1, minHeight: 0, overflowY: 'auto', paddingBottom: 20 }
 ```
 
-> **现存偏差（`dsh-getbrain` v2.20.0 实测）**：`panelStyles()` 里有正确的 `overflow: 'auto'` 与 `padding`，但**没有处理 `--dsh-frame-top-clearance`**（全文件命中数 0）。macOS 上会被流量灯压住顶部。这条列为本规范落地时的必修项。
+> **落地现状（`dsh-getbrain` v2.21.0）**：`panelStyles()` 已按本节处理
+> `paddingTop` 与 `--dsh-frame-top-clearance`，并在结构体检里加了断言，
+> 防止被人改回去。旧版（v2.20.0）漏了这一项，macOS 上会被红绿灯压住。
 
 ### 1.2 状态必须放 store，不能放组件 state
 
@@ -377,3 +379,4 @@ $env:ELECTRON_RUN_AS_NODE=1
 不要用         var(--dsh-sidebar-width)（全 asar 无定义）
              window.confirm（承载不了数字）
 ```
+

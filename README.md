@@ -238,7 +238,7 @@ git -C C:\dsh\dshplug config http.sslBackend openssl
 
 里面全部平台数字都是源码级实测（中栏最小 400px、面板无 padding、切换即卸载 等），不是拍脑袋。改面板 UI 前先过一遍，改完按第 7 节清单自查。
 
-> 已知待修：`dsh-getbrain` 的 `panelStyles()` 尚未处理 `--dsh-frame-top-clearance`（macOS 上顶栏会被流量灯压住），且 7 个一级入口尚未按 ADR-009 收敛到 4 个。
+> 首个落地案例：`dsh-getbrain` v2.21.0 已按本规范把 7 个一级入口收敛到 4 个（ADR-009），并补齐了 macOS 净空。
 
 ---
 
@@ -284,3 +284,4 @@ git -C C:\dsh\dshplug config http.sslBackend openssl
 - 0.x 的 caret 不跨 minor：插件若锁 `engines.dsh`，升级 DSH 后要同步更新。
 - `list.json` 只是本机注册表，不是 npm registry；`dsh plugin add <包名>` 仍会去 npm 找，
   所以自研插件一律用 `install.ps1`（`link:` 路径）。
+

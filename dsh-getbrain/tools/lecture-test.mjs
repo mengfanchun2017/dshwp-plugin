@@ -244,6 +244,39 @@ try {
       path.join(TMP, 'none.json')])
   } catch { erred = true }
   check('找不到笔记时报错', erred, '没有报错')
+
+  // ── 合并上限：必须能装下真实数据的最大组 ──────────
+  //
+  // 背景：旧上限是 50，而实测单本电子书最多 130 条划线（云端革命），
+  // 结果是「合并整本书」对最大的六本书全部失败，用户还不知道要拆批。
+  // 这里不测「超大能过」（那要造 200 条笔记），而是测**上限常量本身**
+  // 已经改到足够大，并且报错文案会带上新数字（而不是写死 50）。
+  const lim = (() => {
+    const src = fs.readFileSync(GN, 'utf8')
+    const m = src.match(/^MAX_MERGE_IDS\s*=\s*(\d+)/m)
+    return m ? Number(m[1]) : NaN
+  })()
+  check('合并上限已提到 >= 130（实测最大组）', lim >= 130, '当前 = ' + lim)
+
+  // 两个方向都要测，否则可能把「上限改大」写成「上限取消」：
+  //   ① 51 条（旧上限 50 的边界外）不能再撞「一次最多」
+  //   ② 201 条（新上限 200 之外）**必须**仍撞上
+  // 上限检查在「读凭据」之前执行，所以这两个判断不需要真凭据。
+  const many = Array.from({ length: 51 }, (_, i) => '9990' + String(i).padStart(6, '0'))
+  let capHit51 = ''
+  try { run(['merge', ...many]) } catch (e) {
+    capHit51 = String((e && (e.stderr || e.message)) || e)
+  }
+  check('51 条不再被上限拦住',
+    capHit51.indexOf('一次最多') < 0, '仍被拦住：' + capHit51.slice(0, 80))
+
+  const tooMany = Array.from({ length: 201 }, (_, i) => '9990' + String(i).padStart(6, '0'))
+  let capHit201 = ''
+  try { run(['merge', ...tooMany]) } catch (e) {
+    capHit201 = String((e && (e.stderr || e.message)) || e)
+  }
+  check('201 条仍会被上限拦住（上限没被取消）',
+    capHit201.indexOf('一次最多') >= 0, '没拦住：' + capHit201.slice(0, 80))
 } catch (e) {
   fail++
   console.log('  FAIL 运行异常  ' + String((e && e.message) || e).slice(0, 400))
