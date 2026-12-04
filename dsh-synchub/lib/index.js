@@ -544,27 +544,37 @@ function mergeConfig(base, patch) {
   }
   /* 代码仓库清单：白名单式规范化。
      为什么不在前端随便传路径：一条错误的路径会让同步去 commit 不相干的目录，
-     所以这里严格校验 —— 必须是绝对路径、去重、按 id 稳定排序。 */
+     所以这里严格校验 —— 必须是绝对路径、去重。
+
+     id 撞名不再静默丢弃（0.19.0 修）：以前 id 默认取目录名，两个同名不同路径的仓库
+     （C:\a\repo 与 C:\b\repo）第二条会被直接跳过，用户完全看不到。
+     现在按「路径」去重（同路径只留一条），id 撞名时用父目录名 / 路径短哈希兜底，
+     保证一条都不丢。 */
   if (Array.isArray(patch.codeRepos)) {
-    const seen = new Set();
-    const list = [];
+    const byPath = new Map();
+    const usedIds = new Set();
     for (const r of patch.codeRepos) {
       if (!r || typeof r !== 'object') continue;
       const p = String(r.path || '').trim();
       if (!p) continue;
       /* 只收绝对路径：相对路径会随 cwd 飘移，同步目标变得不可预测。 */
       if (!path.isAbsolute(p)) continue;
-      const id = String(r.id || path.basename(p)).trim() || path.basename(p);
-      if (seen.has(id)) continue;
-      seen.add(id);
-      list.push({
-        id,
-        path: p,
-        enabled: r.enabled !== false,
-        autoCommitMinutes: Math.min(1440, Math.max(0, Math.trunc(Number(r.autoCommitMinutes) || 0))),
-      });
+      const key = path.resolve(p).toLowerCase();
+      if (byPath.has(key)) continue;
+      let id = String(r.id || path.basename(p)).trim() || path.basename(p);
+      if (usedIds.has(id.toLowerCase())) {
+        const parent = path.basename(path.dirname(p));
+        let alt = parent ? `${parent}-${id}` : id;
+        if (usedIds.has(alt.toLowerCase())) {
+          const h = crypto.createHash('sha256').update(key).digest('hex').slice(0, 8);
+          alt = `${id}-${h}`;
+        }
+        id = alt;
+      }
+      usedIds.add(id.toLowerCase());
+      byPath.set(key, { id, path: p, enabled: r.enabled !== false });
     }
-    out.codeRepos = list;
+    out.codeRepos = [...byPath.values()];
   }
   if (Number.isFinite(Number(patch.codeRepoAutoMinutes))) {
     out.codeRepoAutoMinutes = Math.min(1440, Math.max(0, Math.trunc(Number(patch.codeRepoAutoMinutes))));
@@ -1460,7 +1470,7 @@ async function divergeInfo(cfg) {
  * 刻意不做（与 ADR-028 同一取舍）：三方合并、自动解决冲突、force push。
  * ========================================================================== */
 
-/** 仓库清单：cfg.codeRepos = [{ id, path, enabled, autoCommitMinutes, remote, branch }] */
+/** 仓库清单：cfg.codeRepos = [{ id, path, enabled }] */
 function codeRepoList(cfg) {
   const list = Array.isArray(cfg && cfg.codeRepos) ? cfg.codeRepos : [];
   return list.filter(r => r && r.path);
@@ -1495,7 +1505,6 @@ async function codeRepoState(repo) {
     diverged: false,
     upstream: null,
     remote: repo.remote || '',
-    autoCommitMinutes: Number(repo.autoCommitMinutes) || 0,
     lastCommit: null,
     error: null,
   };
@@ -1589,6 +1598,117 @@ async function codeReposPayload(cfg) {
       minutes: Number(cfg.codeRepoAutoMinutes) || 0,
     },
     repos,
+  };
+}
+
+/* ============================================================================
+ * 候选发现（只读）
+ *
+ * 为什么需要：设置页「代码仓库同步」原本只能手填绝对路径，新建一个仓库
+ * （例如 C:\dsh\dw-meshwork）后，用户得自己去想路径、敲路径。
+ *
+ * 为什么不做「自动登记」：登记之后，定时任务会对它
+ * `add -A → commit → pull --rebase → push`。用户没明确点头就动他的仓库
+ * （可能推到远端）不可接受 —— 这与「只同步你在这里明确登记的仓库」的硬规则冲突，
+ * 也是 codeRepoAutoEnabled 默认关的同一理由。
+ * 所以这里只列候选：勾中 → 进草稿 → 用户点「保存」才登记。
+ *
+ * 只读、不写盘、不起 git 进程：`.git` 存在性同时覆盖目录（普通仓库）与
+ * 文件（worktree / submodule）。Windows 上一条 git 命令 80-120ms，
+ * 逐个 `rev-parse` 会比 walk 本身贵一个量级，而候选列表的准确性要求没那么高
+ * （真正同步时 codeRepoState 会用 git 复核）。
+ * ========================================================================== */
+
+const REPO_SCAN_SKIP = new Set(['.git', 'node_modules']);
+const REPO_SCAN_MAX_DEPTH = 3;
+const REPO_SCAN_MAX_RESULTS = 200;
+
+/** `.git` 是目录还是文件（文件 = worktree / submodule）。 */
+function gitKindOf(dir) {
+  try {
+    return fs.statSync(path.join(dir, '.git')).isDirectory() ? 'dir' : 'file';
+  } catch { return null; }
+}
+
+/** 从 root 往下找 git 仓库，找到就不再深入（嵌套仓库随外层一起同步）。
+ *  跳过 .git / node_modules、符号链接与 junction（防成环），深度与条数都有上限。 */
+function repoScanWalk(root, maxDepth) {
+  const found = [];
+  const visited = new Set();
+  const visit = (dir, depth) => {
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); }
+    catch { return; }                       // 无权限 / 目录消失：跳过，不抛
+    if (entries.some(ent => ent.name === '.git')) {
+      found.push({ path: dir, gitKind: gitKindOf(dir) });
+      return;
+    }
+    if (depth >= maxDepth || found.length >= REPO_SCAN_MAX_RESULTS) return;
+    for (const ent of entries) {
+      if (found.length >= REPO_SCAN_MAX_RESULTS) return;
+      if (!ent.isDirectory() || ent.isSymbolicLink()) continue;
+      if (REPO_SCAN_SKIP.has(ent.name)) continue;
+      const full = path.join(dir, ent.name);
+      let real;
+      try { real = fs.realpathSync(full).toLowerCase(); } catch { continue; }
+      if (visited.has(real)) continue;
+      visited.add(real);
+      visit(full, depth + 1);
+    }
+  };
+  visit(root, 0);
+  return found;
+}
+
+/** 候选 = DSH 工作区 ∪ 指定根目录 walk，按路径去重，标出是否已登记。
+ *  root 省略时用 cfg.workspaceRoot（默认 C:\dsh）。只读，不写盘。 */
+async function codeRepoCandidates(cfg, opts = {}) {
+  const byPath = new Map();
+  const push = (p, source, gitKind) => {
+    const key = path.resolve(p).toLowerCase();
+    const prev = byPath.get(key);
+    if (prev) {
+      if (prev.source !== source) prev.source = 'both';
+      if (gitKind) { prev.isGit = true; prev.gitKind = gitKind; }
+      return;
+    }
+    byPath.set(key, {
+      path: String(p), name: path.basename(String(p)), source,
+      isGit: Boolean(gitKind), gitKind: gitKind || null, registered: false,
+    });
+  };
+
+  let root = String((opts.root || (cfg && cfg.workspaceRoot) || '').trim());
+  let rootError = null;
+  if (root && !path.isAbsolute(root)) { rootError = '扫描根必须是绝对路径'; root = ''; }
+
+  const real = await realWorkspaces();
+  if (real.ok) for (const w of real.workspaces) if (w.path) push(w.path, 'workspace');
+
+  let rootExists = false;
+  if (root) {
+    rootExists = fs.existsSync(root);
+    if (rootExists) {
+      const depth = Math.min(REPO_SCAN_MAX_DEPTH, Math.max(1, Number(opts.depth) || REPO_SCAN_MAX_DEPTH));
+      for (const f of repoScanWalk(root, depth)) push(f.path, 'scan', f.gitKind);
+    }
+  }
+
+  const registered = new Set(codeRepoList(cfg).map(r => path.resolve(r.path).toLowerCase()));
+  const candidates = [...byPath.values()].map(c => ({
+    ...c, registered: registered.has(path.resolve(c.path).toLowerCase()),
+  }));
+  candidates.sort((a, b) => a.path.localeCompare(b.path));
+
+  return {
+    ok: true,
+    at: new Date().toISOString(),
+    root: root || null,
+    rootExists,
+    rootError,
+    count: candidates.length,
+    gitCount: candidates.filter(c => c.isGit).length,
+    candidates,
   };
 }
 
@@ -3705,6 +3825,23 @@ function routesFor() {
     },
     {
       kind: 'exact',
+      path: '/api/dsh-synchub/repos/candidates',
+      handler: async (req, res) => {
+        try {
+          /* 只读发现：不写盘、不登记、不起 git 进程。发现 ≠ 登记，登记仍要用户保存配置。 */
+          const url = new URL(req.url || '/', 'http://127.0.0.1');
+          const cfg = await readConfig();
+          return json(res, 200, await codeRepoCandidates(cfg, {
+            root: url.searchParams.get('root') || '',
+            depth: Number(url.searchParams.get('depth')) || undefined,
+          }));
+        } catch (e) {
+          return json(res, 500, { ok: false, error: String(e.message || e) });
+        }
+      },
+    },
+    {
+      kind: 'exact',
       path: '/api/dsh-synchub/repos/sync',
       handler: async (req, res) => {
         try {
@@ -4784,4 +4921,4 @@ async function codeRepoAutoTick(ctx) {
 export { name, inject, apply };
 export const VERSION_INFO = VERSION;
 // 供离线 smoke 测试用（node --check 查不出逻辑错，必须真跑一遍）。
-export const __test = { memoryMap, archiveSessionById, tidyMemoryNow, editMemoryFile, resolveMemoryEditPath, llmOptions, codeRepoList, codeRepoState, codeReposPayload, syncCodeRepo, syncAllCodeRepos, divergeInfo, resolveKeepLocal, resolveKeepRemote, stampTrailer, purgePreview, purgeExecute, purgeVerify, sessionIdForms, walkSessionRefs, bareSessionId, sessionNoteTemplate, sessionNotePreview, sessionNoteWrite, resolveNotePath, sessionMigrateGroup, sessionMigratePreview, sessionMigrateExecute, sessionMigrateVerify, encodeWorkspaceGroup, decodeWorkspaceGroup, stateInfo, installInfo, idleStandard, mergeConfig, normalizeRemoteToHttps, repoFacts, normalizeWorkspaceMap, realWorkspaces, workspaceReport, selfCheck, channelState, readConfig, statusPayload, preflightReport: selfCheck, sessionDoctorScan, sessionDoctorApply, channelsOf, repoKeyOf, remoteOf, surfaceEnabled, diffLocalToPayload, stageChanges, commitChanges, pushChannels, pullChannels, applyPayload, ensureRepo, channelLabel, classifyPluginSpec, readInstalledPlugins, buildPluginManifest, readPluginManifest, writePluginManifest, backupPluginManifest, pluginRestorePreview, pluginRestoreExecute, pluginManifestPath, PLUGIN_BACKUP_RUNTIME, findLinkTarget };
+export const __test = { memoryMap, archiveSessionById, tidyMemoryNow, editMemoryFile, resolveMemoryEditPath, llmOptions, codeRepoList, codeRepoState, codeReposPayload, codeRepoCandidates, syncCodeRepo, syncAllCodeRepos, divergeInfo, resolveKeepLocal, resolveKeepRemote, stampTrailer, purgePreview, purgeExecute, purgeVerify, sessionIdForms, walkSessionRefs, bareSessionId, sessionNoteTemplate, sessionNotePreview, sessionNoteWrite, resolveNotePath, sessionMigrateGroup, sessionMigratePreview, sessionMigrateExecute, sessionMigrateVerify, encodeWorkspaceGroup, decodeWorkspaceGroup, stateInfo, installInfo, idleStandard, mergeConfig, normalizeRemoteToHttps, repoFacts, normalizeWorkspaceMap, realWorkspaces, workspaceReport, selfCheck, channelState, readConfig, statusPayload, preflightReport: selfCheck, sessionDoctorScan, sessionDoctorApply, channelsOf, repoKeyOf, remoteOf, surfaceEnabled, diffLocalToPayload, stageChanges, commitChanges, pushChannels, pullChannels, applyPayload, ensureRepo, channelLabel, classifyPluginSpec, readInstalledPlugins, buildPluginManifest, readPluginManifest, writePluginManifest, backupPluginManifest, pluginRestorePreview, pluginRestoreExecute, pluginManifestPath, PLUGIN_BACKUP_RUNTIME, findLinkTarget };
