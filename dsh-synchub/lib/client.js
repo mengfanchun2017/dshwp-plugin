@@ -1610,6 +1610,16 @@ function checkedAtText(atMs) {
       const [repoScanPick, setRepoScanPick] = useState({});
       const scanRootEff = (repoScanRoot || form?.workspaceRoot || 'C:\\dsh').trim();
       const registeredPaths = new Set(repoRows.map(r => (r.path || '').toLowerCase()).filter(Boolean));
+      /* 扫描结果的派生量：可勾选的（未登记 + 是 git）与已勾数量。 */
+      const scanCands = (repoScan && repoScan.candidates) || [];
+      const pickableCands = scanCands.filter(c => c.isGit && !c.registered
+        && !registeredPaths.has(c.path.toLowerCase()));
+      const pickedCount = pickableCands.filter(c => repoScanPick[c.path]).length;
+      const pickAllNew = () => setRepoScanPick(p => {
+        const n = { ...p };
+        for (const c of pickableCands) n[c.path] = true;
+        return n;
+      });
 
       /* 只读扫描：不写盘、不登记。发现 ≠ 登记，登记仍要走「保存」。 */
       const doRepoScan = useCallback(async () => {
@@ -1934,19 +1944,18 @@ function checkedAtText(atMs) {
           e('span', { className: 'muted', style: { alignSelf: 'center', fontSize: '0.85em' } },
             '路径必须是绝对路径，且在磁盘上真的存在')),
         /* 候选发现：只读，不自动加入、不自动同步。 */
-        e('div', { className: 'field', style: { gridTemplateColumns: '160px 1fr' } },
-          e('label', null, '自动发现候选'),
-          e('div', null,
-            e('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
-              e('input', {
-                type: 'text', value: repoScanRoot, placeholder: form?.workspaceRoot || 'C:\\dsh',
-                onChange: ev => setRepoScanRoot(ev.target.value),
-              }),
-              e('button', {
-                type: 'button', disabled: Boolean(busy) || repoScanBusy, onClick: doRepoScan,
-              }, repoScanBusy ? '扫描中…' : '扫描候选')),
-            e('div', { className: 'hint' },
-              '只读扫描，不会自动加入、不会自动同步。默认扫「工作区根目录」，也可填任意绝对路径。'))),
+        e('div', { style: { marginTop: 12 } },
+          e('div', { className: 'muted', style: { marginBottom: 4 } }, '自动发现候选（只读）'),
+          e('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
+            e('input', {
+              type: 'text', value: repoScanRoot, placeholder: form?.workspaceRoot || 'C:\\dsh',
+              onChange: ev => setRepoScanRoot(ev.target.value),
+            }),
+            e('button', {
+              type: 'button', disabled: Boolean(busy) || repoScanBusy, onClick: doRepoScan,
+            }, repoScanBusy ? '扫描中…' : '扫描候选')),
+          e('div', { className: 'hint' },
+            '只读扫描，不会自动加入、不会自动同步。默认扫「工作区根目录」，也可填任意绝对路径。')),
         repoScan && repoScan.ok === false
           ? e('div', { className: 'note' }, e('span', { className: 'red' }, repoScan.error || '扫描失败'))
           : null,
@@ -1961,7 +1970,7 @@ function checkedAtText(atMs) {
                   const reg = Boolean(c.registered) || registeredPaths.has(c.path.toLowerCase());
                   return e('div', { key: c.path, className: 'chk', style: { alignItems: 'flex-start' } },
                     e('input', {
-                      type: 'checkbox', checked: Boolean(repoScanPick[c.path]), disabled: reg,
+                      type: 'checkbox', checked: reg || Boolean(repoScanPick[c.path]), disabled: !c.isGit || reg,
                       onChange: ev => setRepoScanPick(p => ({ ...p, [c.path]: ev.target.checked })),
                     }),
                     e('span', null,
@@ -1974,14 +1983,14 @@ function checkedAtText(atMs) {
                         c.source === 'workspace' ? '来源：DSH 工作区登记' : c.source === 'both' ? '来源：工作区 + 扫描' : '来源：目录扫描')));
                 })),
               e('div', { className: 'btns' },
+                e('button', { type: 'button', onClick: pickAllNew }, '全选未登记'),
+                e('button', { type: 'button', onClick: () => setRepoScanPick({}) }, '清空'),
                 e('button', {
-                  type: 'button',
-                  disabled: !Object.values(repoScanPick).some(Boolean),
+                  type: 'button', className: 'primary', disabled: !pickedCount,
                   onClick: addPickedRepos,
-                }, '加入选中的 ' + Object.values(repoScanPick).filter(Boolean).length + ' 个'),
-                e('button', { type: 'button', onClick: () => setRepoScanPick({}) }, '清空选择')),
+                }, '加入选中的 ' + pickedCount + ' 个')),
               e('div', { className: 'muted', style: { fontSize: 11.5 } },
-                '候选默认都不勾；勾中并「加入选中」也只是进草稿，仍要按「保存」才登记。'))
+                '已登记的候选显示为已勾选（不可改）；未登记的默认不勾。勾中再「加入选中」也只是进草稿，仍要按「保存」才登记。'))
           : null,
         e('div', { className: 'chk' },
           e('input', {

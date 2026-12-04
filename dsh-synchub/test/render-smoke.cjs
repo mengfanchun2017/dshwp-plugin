@@ -364,8 +364,11 @@ ok('代码仓库表有每行「启用」勾选', /row\.enabled !== false/.test(s
 ok('有只读候选发现入口（扫描候选）',
   /扫描候选/.test(src0) && /\/repos\/candidates/.test(src0));
 ok('候选默认不勾（加入按钮计数从 0 起）',
-  /加入选中的 ' \+ Object\.values\(repoScanPick\)/.test(src0),
+  /加入选中的 ' \+ pickedCount/.test(src0),
   '默认全不勾 = 用户不点头就不进草稿');
+ok('已登记候选画成已勾选（不可改）',
+  /checked: reg \|\| Boolean\(repoScanPick\[c\.path\]\)/.test(src0));
+ok('有一键「全选未登记」', /全选未登记/.test(src0));
 ok('候选发现明确说「不会自动加入」', /不会自动加入/.test(src0));
 
 console.log('\nE0b. 会话体检卡（ADR-034：目录改名后自动检查修复）');
