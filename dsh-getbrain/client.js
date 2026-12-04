@@ -17,6 +17,31 @@
  * 只用 react + 主题 CSS 变量手写控件；文案走 ctx.locale。
  */
 
+// ────────────────────────────────────────────────────────────────
+// 包体作用域隔离（2026-12-04，v2.24.1）—— 这一层是**故障修复**，不是洁癖。
+//
+// 为什么必须包：combo 脚本以 classic <script> 执行，所有插件的包体
+// **共享同一个页面全局词法作用域**。本文件在 load() 之前有 12 个顶层声明
+// （NS / FORM_NS_CANDIDATES / pickForm / copyTextRaw / VER / VER_DATE /
+//   MERGE_MAX / zh / en / FIELDS / getPath / styles）。
+//
+// HMR 重建时，client-hmr 会让本包以**单资源 URL 再执行一次**（reload 路径）：
+//   全局 const 重声明 = 解析期 SyntaxError（整段脚本一行都不执行）
+//   → window.__ModuleLoader__.load() 永不调用
+//   → 平台报「loaded without registering "dsh-getbrain"」
+//   → 侧栏与设置面板一起消失；「重试本页面同步」永远失败（同一段脚本必然再炸）
+//   → 只有刷新/重启才恢复，因为新页面是干净的 realm。
+//
+// 官方 bundle 全部写成 window.__ModuleLoader__.load({ factory: require => {…} })，
+// 全局只留一个 load() 调用、不留绑定；本插件历史上是裸露脚本，才踩到这个坑。
+// 包一层函数作用域后：12 个声明的可见性与闭包关系完全不变
+// （factory 依然从外层词法环境读 NS / zh / styles），但脚本变成可重复执行的。
+//
+// 副作用（好的那种）：修好后连已经坏掉的页面都能自愈 —— 全局里旧批次的 NS
+// 还在，但新字节不再重声明，于是正常注册、面板回来。
+// ────────────────────────────────────────────────────────────────
+;(function () {
+
 const NS = 'getnote.settings'
 
 // configForms 的命名空间 = profile entry id。
@@ -73,8 +98,8 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.24.0'
-const VER_DATE = '2026-12-03'
+const VER = '2.24.1'
+const VER_DATE = '2026-12-04'
 
 // 合并一次最多几条。必须与 gn.py 的 MAX_MERGE_IDS 一致。
 // 两处不同步的后果是：界面允许点、后端一跑就拒（或反之：界面白白置灰）。
@@ -5650,6 +5675,8 @@ function lectureKeysUnder(kbs, key) {
     }
   },
 })
+
+})()
 
 
 

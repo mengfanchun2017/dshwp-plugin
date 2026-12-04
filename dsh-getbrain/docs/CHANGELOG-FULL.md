@@ -17,6 +17,85 @@
 
 ---
 
+## v2.24.1（2026-12-04）修「设置里整个浏览器半报 loaded without registering」
+
+用户反馈：设置 → 插件列表（或插件详情）里一行红字
+
+```
+dsh-getbrain: Error: client-modules: could not load "dsh-getbrain":
+plugins/??dsh-getbrain/client.js&rev=9cb87dd4a9cf: loaded without registering "dsh-getbrain" via __ModuleLoader__.load
+```
+
+外加提示「本页面的插件未能完成同步；服务端的启用状态保持不变」。
+
+### 根因（不是加载失败，是**第二次执行解析期就挂了**）
+
+`loaded without registering` 的判定在 `dsh-client-modules/src/client/system.ts`
+的 `arrive()`：传输成功、但 `this.factories` 里没这行 → 只可能是脚本自己解析/执行时炸了，
+`window.__ModuleLoader__.load()` 那行根本没跑到。
+
+为什么会炸：combo 脚本是以 **classic `<script>`** 插入的，**所有插件的包体共享
+同一个页面全局词法作用域**。本文件当时是「裸露脚本」，在 `load()` 之前有
+12 个顶层声明（`NS` / `FORM_NS_CANDIDATES` / `pickForm` / `copyTextRaw` /
+`VER` / `VER_DATE` / `MERGE_MAX` / `zh` / `en` / `FIELDS` / `getPath` / `styles`）。
+全局 `const` 的绑定会留在 realm 里，同名再声明一次就是**解析期 SyntaxError**，
+整段脚本一行都不执行。
+
+触发链：
+
+1. 启动时 14 个插件拼成一个批次脚本执行，`NS` 等进了全局；
+2. 改 `client.js` 保存 → `dsh-client-hmr` 每 500ms stat 轮询发现 mtime/ctime/size 变了
+   → `clientModules.rebuilt(id)` → 算出新 rev → SSE 推 `{type:'rebuilt', id, rev}`；
+3. 页面 `entries.reload(id, rev)` → `replace()` 走**单资源 URL**（`plugins/??dsh-getbrain/client.js`）；
+4. 这段脚本在同一 realm **第二次执行** → `Identifier 'NS' has already been declared`
+   → `load()` 不调用 → 报错。
+
+所以：Host 侧一切正常（能定位文件、rev 也对得上），“服务端启用状态不变”这句是准确的；
+「重试本页面同步」**必然失败**（同一段脚本会再炸一次）；只有刷新/重启能恢复
+（新页面是干净 realm，第一次总是好的）——**但只要你再改 client.js，就再坏一次**。
+
+### 修法
+
+整个包体套一层 IIFE：`;(function () {` … `})()`。
+12 个声明的可见性与闭包关系完全不变（`factory` 依然从外层词法环境读
+`NS` / `zh` / `styles`），但脚本变成**可重复执行**的。
+
+对比过的另一种写法（把 12 个声明逐个搬进 `factory()`）也能修，但要动 12 处缩进/位置，
+漏一个反而更隐蔽，所以选 IIFE（2 行改动）。
+
+### 为何三道现有检查都没拦住
+
+`node --check` / `new Function(src)` 只编译**一遍**，语法完全合法；
+`render-smoke` 只执行**一次**，第一次总是成功。
+只有「同一 realm 连跑两遍」才能暴露。
+
+### 新增断言（`tools/structure-check.mjs` K 项）
+
+`client.js 可重复执行（HMR 重载安全）—— 顶层无泄漏到全局的声明`：
+用 `node:vm` 在**同一个 context** 里连跑两遍，要求注册数 1→2；
+另外静态复核 `load()` 之前必须 0 个顶层声明（报错信息比 vm 的 SyntaxError 更好定位）。
+已用 `git show <原版>` 回归验证：**坏版本必红**（`Identifier 'NS' has already been declared`）。
+
+### 验证
+
+| 项 | 结果 |
+|---|---|
+| `node --check client.js` | 通过 |
+| `tools/verify-all.mjs` | 10/10 全绿 |
+| `tools/structure-check.mjs` | 17/17（含新增 K 项） |
+| `tools/render-smoke.mjs` | 67/67（证明 factory 闭包读 `NS`/`styles` 未坏） |
+| 真机链路：14 插件批次 → 单资源重载 ×3 | 注册数 14→15→16→17，全部 OK |
+
+### 顺带结论（给后续开发）
+
+- 官方 bundle 全部写成 `window.__ModuleLoader__.load({ factory: require => {…} })`，
+  全局只留一个 `load()` 调用、**不留任何绑定**。裸露脚本是历史遗留，必领 IIFE。
+- 启动批次（多插件拼一个脚本）目前安全：14 个插件拼一起 V8 编译 OK，跨插件暂无重名。
+  但这属于「运气」——一旦谁再起个 `styles` / `zh` / `en` / `FIELDS` 这种名字，
+  **整批 14 个插件会一起挂**（在解析期就挂，一个都注册不上）。
+
+---
+
 ## v2.24.0（2026-12-03）合并产物可见 + 书名声呐 + 分段控件修复
 
 三条反馈，都是"看着像没反应"但根因各不相同。

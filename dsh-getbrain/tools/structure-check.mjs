@@ -15,6 +15,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
+import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -298,6 +299,67 @@ test('index.js 路由数 >= 25', () => {
   if (n < 20) throw new Error(`只注册了 ${n} 条路由`)
   if (!/export const name = 'getnote'/.test(src)) throw new Error("缺少 export const name = 'getnote'")
   return `${n} 条路由`
+})
+
+// ── K. 可重复执行（HMR 重载安全）────────────────────────────────────
+//
+// 为什么必须测这个：2026-12-04 用户在设置里看到
+//   client-modules: could not load "dsh-getbrain": loaded without registering
+// 根因不是加载失败，而是**脚本被第二次执行时解析期就挂了**：
+//   combo 脚本以 classic <script> 运行，所有插件共享页面全局词法作用域；
+//   本文件当时在 load() 之前有 12 个顶层 const/function。
+//   HMR 重建 → client-hmr 推送 rebuilt → 页面以单资源 URL 再执行一次
+//   → 全局 const 重声明 = SyntaxError → load() 不调用 → 面板全消失。
+//
+// 已有的三道检查都抓不到它：
+//   node --check / new Function(src) 只编译一遍，语法完全合法；
+//   render-smoke 只执行一次，第一次总是成功。
+// 只有「同一 realm 连跑两遍」才能暴露，所以单独立一条。
+test('client.js 可重复执行（HMR 重载安全）—— 顶层无泄漏到全局的声明', () => {
+  const src = read(CLIENT)
+  const regs = []
+  const sandbox = {
+    console,
+    setTimeout: () => 0, clearTimeout () {}, setInterval: () => 0, clearInterval () {},
+    document: {
+      querySelectorAll: () => [], querySelector: () => null,
+      createElement: () => ({
+        style: {}, setAttribute () {}, appendChild () {}, addEventListener () {}, remove () {},
+      }),
+      head: { append () {} },
+      body: { appendChild () {}, removeChild () {} },
+      documentElement: { style: {} },
+    },
+    navigator: { clipboard: { writeText: async () => {} } },
+    location: { href: 'http://127.0.0.1/' },
+    fetch: async () => ({ ok: false, json: async () => ({}) }),
+    alert () {}, addEventListener () {}, removeEventListener () {},
+  }
+  sandbox.window = sandbox
+  sandbox.globalThis = sandbox
+  sandbox.window.__ModuleLoader__ = { load: (r) => { regs.push(r) } }
+  const ctx = vm.createContext(sandbox)
+  vm.runInContext(src, ctx, { filename: 'client-run1.js' })
+  if (regs.length !== 1) throw new Error(`第一次执行注册了 ${regs.length} 次，期望 1`)
+  // 第二次 = HMR 重建后同一页面里的单资源重载
+  vm.runInContext(src, ctx, { filename: 'client-run2.js' })
+  if (regs.length !== 2) throw new Error(`第二次执行未注册上（注册数 ${regs.length}）—— 有声明泄漏到全局？`)
+  const id = regs[0] && regs[0].id
+  if (id !== 'dsh-getbrain') throw new Error(`注册 id 不对：${String(id)}`)
+  if (typeof regs[0].factory !== 'function') throw new Error('factory 不是函数')
+
+  // 静态复核（报错信息比 vm 的 SyntaxError 更好定位）：
+  // 数一数 load() 之前还有多少顶层声明。IIFE 包裹后应为 0。
+  const loadIdx = src.indexOf('window.__ModuleLoader__.load(')
+  const pre = loadIdx < 0 ? src : src.slice(0, loadIdx)
+  const leaked = []
+  const re = /^(?:async\s+)?function\s+([A-Za-z_$][\w$]*)|^(?:const|let|var|class)\s+([A-Za-z_$][\w$]*)/gm
+  let m
+  while ((m = re.exec(pre)) !== null) leaked.push(m[1] || m[2])
+  if (leaked.length) {
+    throw new Error(`${leaked.length} 个声明在 load() 之前（会污染共享全局作用域）：${leaked.join(', ')}`)
+  }
+  return '连跑两次均注册成功；load() 之前 0 个顶层声明'
 })
 
 // ── 运行 ────────────────────────────────────────────────────────────
