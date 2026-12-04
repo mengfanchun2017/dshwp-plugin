@@ -2732,39 +2732,6 @@ async function mapInfo(cfg, opts = {}) {
       exists: files.length > 0,
     });
   }
-  for (const d of DANGER_PATHS) {
-    let bytes = 0;
-    let files = 0;
-    let exists = false;
-    for (const p of d.paths) {
-      const abs = path.join(DSH_HOME, p);
-      if (!fs.existsSync(abs)) continue;
-      exists = true;
-      // profileOther 指向整个 profiles，深度遍历会扫到 node_modules（数百 MB）；
-      // logs 也可能很大。这两类只报「存在」，不统计体积。
-      if (opts.deep && !['runtimes', 'caches', 'profileOther', 'logs'].includes(d.id)) {
-        const acc = [];
-        const st = await fsp.lstat(abs).catch(() => null);
-        if (st && st.isDirectory()) await walkFiles(abs, p, [], acc);
-        else if (st && st.isFile()) acc.push({ rel: p, size: st.size });
-        files += acc.length;
-        bytes += acc.reduce((a, f) => a + (f.size || 0), 0);
-      }
-    }
-    rows.push({
-      id: d.id,
-      label: d.label,
-      paths: d.paths,
-      tier: 'danger',
-      syncOn: false,
-      channel: null,
-      files,
-      bytes,
-      note: d.note,
-      exists,
-      deep: Boolean(opts.deep),
-    });
-  }
   return { dshHome: DSH_HOME, profileDir: PROFILE_DIR, profile: PROFILE, stateRoot: STATE_ROOT, rows };
 }
 
