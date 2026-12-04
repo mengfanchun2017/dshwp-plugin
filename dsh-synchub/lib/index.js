@@ -70,7 +70,7 @@ function branchOf(channel, cfg) {
 /** 探测远端默认分支并缓存；失败则保持现状。 */
 async function probeBranch(channel, cfg) {
   const dir = repoDir(channel, cfg);
-  const r = await git(dir, ['ls-remote', '--symref', 'origin', 'HEAD'], 120000);
+  const r = await gitRetry(dir, ['ls-remote', '--symref', 'origin', 'HEAD'], 120000);
   if (!r.ok || !r.out) return null;
   const m = /^ref:\s+refs\/heads\/(\S+)\s+HEAD/m.exec(r.out);
   if (m) {
@@ -647,7 +647,7 @@ function payloadDir(channel, cfg) {
  */
 async function probeRemoteExists(channel, remote) {
   if (!remote) return { ok: false };
-  const r = await git(REPO_ROOT, ['ls-remote', '--heads', remote], 90000);
+  const r = await gitRetry(REPO_ROOT, ['ls-remote', '--heads', remote], 90000);
   if (r.ok) return { ok: true, missing: false };
   const why = r.err || r.out || '';
   const missing = /not found|does not appear|Repository not found|404|not exist/i.test(why);
@@ -691,7 +691,7 @@ function cachedRemoteState(channel, remote, cfg) {
 
 async function fetchRemote(channel, remote, cfg) {
   const dir = repoDir(channel, cfg);
-  const anyRef = await git(dir, ['ls-remote', '--heads', 'origin'], 120000);
+  const anyRef = await gitRetry(dir, ['ls-remote', '--heads', 'origin'], 120000);
   // ls-remote 失败 = 仓库根本不存在 / 没权限，和「仓库存在但为空」是两件事。
   // 前者拉一百次也不会自动建好，必须明说，不能引导用户去点拉取。
   if (!anyRef.ok) {
@@ -704,7 +704,7 @@ async function fetchRemote(channel, remote, cfg) {
   // 先探默认分支（master/main 都可能），再 fetch 它 —— 不探就会 fetch 错分支。
   await probeBranch(channel, cfg);
   const br = branchOf(channel, cfg);
-  const f = await git(dir, ['fetch', '--prune', 'origin', br], 120000);
+  const f = await gitRetry(dir, ['fetch', '--prune', 'origin', br], 120000);
   if (!f.ok) return { ok: false, empty: false, error: f.err || f.out };
   const up = await git(dir, ['rev-parse', '--verify', '--quiet', `origin/${br}`]);
   return { ok: true, empty: !up.ok, branch: br, output: f.out };

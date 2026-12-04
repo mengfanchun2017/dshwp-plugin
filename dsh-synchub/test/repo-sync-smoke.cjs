@@ -261,9 +261,9 @@ function write(d, rel, content) {
 
   /* ── I. 网络瞬断重试 + 技能面回归 ───────────────────────────────── */
   console.log('\nI. 瞬断重试 / 技能面');
-  ok('push 走 gitRetry（网络类失败自动重试）',
-    /async function gitRetry/.test(src) && (src.match(/gitRetry\(dir, \['push'/g) || []).length >= 3,
-    '三个 push 点都该走重试');
+  ok('网络类 git 操作都走重试（push + fetch/ls-remote）',
+    /async function gitRetry/.test(src) && (src.match(/gitRetry\(/g) || []).length >= 7,
+    'push 三处 + fetch/ls-remote 四处都该走重试');
   ok('非网络类失败不重试（不把认证失败当瞬断）', /GIT_TRANSIENT\.test/.test(src));
   ok('技能面已回归（用户级 ~/.dsh/skills）', /id: 'skills'/.test(src) && /roots: \['skills'\]/.test(src));
   ok('导出了 gitRetry', typeof T.gitRetry === 'function');

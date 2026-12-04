@@ -419,6 +419,7 @@ Copy-Item "$($b.FullName)\storages\workspace.json" "$env:USERPROFILE\.dsh\storag
 | 侧边栏/设置都可配、不知道改哪 | 0.5.4 已重划分工 | 侧边栏只看状态+点同步；**所有配置在设置**。侧边栏有「配置在哪里改」卡 |
 | 拉取报「远端不存在」 | GitHub 仓库没建或没权限 | 去 GitHub 建空私有仓库（Private、不勾 README），再「重新检查」 |
 | 推送被拒「behind-remote」 | 另一台推过、本机落后 | 先「拉取并应用」再推，永不 force |
+| **红点一直在、提交推不上去（手点也没用）** | 多半是 `~/.gitconfig` 里有一条指向**已停代理**的 `http.proxy`（本机实测 7897 没进程在听）→ 所有 git 操作秒失败 | `git config --global --get-regexp proxy` 看；不需要代理就 `--unset`（插件已对网络类失败自动重试 3 次，直连偶发 reset 不用手动重点）。要代理就先把代理客户端开起来 |
 | 删除会话后列表还看得到 | 没重启，DSH 内存还持有旧会话 | 完全退出再打开，然后 `verify=1` 验收 |
 | 删除后同步镜像里还有 | purge 只删本机正文，不动 payload | 下次推送时显式 `prune` 才清远端 |
 | **会话掉进「未分组」/ 点了空白** | 工作区目录改名后，正文目录与 `workspace.json` 归属**两半都错位** | 侧边栏「⑤ 会话体检与修复」→ 检查一下；参见 §4.4 |
