@@ -3049,6 +3049,33 @@ async function fixHmr(cfg, opts = {}) {
   if (findHmrEntry(current)) {
     return { ok: false, error: 'hmr 行已经在了，不需要恢复（若写法有问题请手动改）' };
   }
+  /* 孤儿注释：条目已经没了、但那大段说明还在（第一次被外部写入冲掉时常见）。
+     不先清掉就会出现「旧注释块 + 新注释块 + 条目」的重复堆叠，
+     不但难看，还会让下次 `findHmrEntry` 的回溯吃掉两倍的行。
+
+     识别方式：注释块里同时出现「宿主半热重载」和「dsh-hmr」这两个特征词。
+     只删**紧跟文件末尾的连续注释块**（保守：不在文件中间乱删）。 */
+  let cleaned = current;
+  let droppedOrphan = 0;
+  {
+    const lf = current.replace(/\r\n/g, '\n');
+    const lines = lf.split('\n');
+    // 从末尾往上吃掉连续注释行（允许中间有空行）
+    let i = lines.length - 1;
+    while (i >= 0 && lines[i].trim() === '') i -= 1;
+    const tailStart = i + 1;
+    let firstComment = -1;
+    while (i >= 0 && /^\s*#/.test(lines[i])) { firstComment = i; i -= 1; }
+    if (firstComment >= 0) {
+      const tailText = lines.slice(firstComment, tailStart).join('\n');
+      if (/宿主半热重载/.test(tailText) && /dsh-hmr/.test(tailText)) {
+        const kept = lines.slice(0, firstComment);
+        while (kept.length && kept[kept.length - 1].trim() === '') kept.pop();
+        cleaned = `${kept.join('\n')}\n`;
+        droppedOrphan = tailStart - firstComment;
+      }
+    }
+  }
   const src = await findHmrSource(cfg);
   if (!src.ok) return { ok: false, error: src.error, tried: src.tried };
   const entry = findHmrEntry(src.text);
@@ -3067,15 +3094,18 @@ async function fixHmr(cfg, opts = {}) {
   const lfCount = (current.match(/(?<!\r)\n/g) || []).length;
   const useCrlf = crlfCount > lfCount;
   const eol = useCrlf ? '\r\n' : '\n';
-  // 先把本机正文与要插入的块都归一到 LF，拼完再按目标 EOL 输出
-  const currentLf = current.replace(/\r\n/g, '\n').replace(/\s+$/, '');
+  // 先把（已去掉孤儿注释的）本机正文与要插入的块都归一到 LF，拼完再按目标 EOL 输出
+  const currentLf = cleaned.replace(/\r\n/g, '\n').replace(/\s+$/, '');
   const blockLf = block.replace(/\r\n/g, '\n');
-  const nextLf = `${currentLf}${eol === '\r\n' ? '\r\n\r\n' : '\n\n'}${blockLf}${eol === '\r\n' ? '\r\n' : '\n'}`;
+  const sep = eol === '\r\n' ? '\r\n\r\n' : '\n\n';
+  const tail = eol === '\r\n' ? '\r\n' : '\n';
+  const nextLf = `${currentLf}${sep}${blockLf}${tail}`;
   const next = useCrlf ? nextLf.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n') : nextLf;
   const preview = {
     file, source: src.source, addedLines: block.split('\n').length,
     beforeBytes: Buffer.byteLength(current), afterBytes: Buffer.byteLength(next),
     eol: useCrlf ? 'CRLF' : 'LF',
+    droppedOrphanLines: droppedOrphan,
   };
   if (opts.dryRun) return { ok: true, dryRun: true, preview, block };
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
