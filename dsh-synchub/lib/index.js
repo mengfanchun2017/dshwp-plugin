@@ -2816,6 +2816,260 @@ async function preflight(cfg) {
     nextAction: next ? (next.action || next.detail || null) : null,
   };
 }
+/* ══════════════ 开发环境体检（v0.18.0）═════════════
+ *
+ * 为什么加这一组：前两组检查（preflight / selfCheck）只看「同步链路通不通」，
+ * 不看「本机开发环境还能不能干活」。2026-12-04 实际踩到两个痛点：
+ *
+ *   ① hmr 行被外部写入冲掉。desktop profile 的 cordis.patch.yml 里 `- id: hmr` 一旦没了，
+ *      宿主半热重载**静默失效**：改 index.js 表面正常、实际不生效，直到你发现必须重启。
+ *      它坏了不报错，所以只能靠主动检查。（真实案例：11-29 文件从 61452 字节塔到 673 字节）
+ *
+ *   ② 新机器上插件注册链路残缺。profile 的 package.json 里是 `link:C:/dsh/...` 绝对路径，
+ *      而 profileManifest 面默认不同步（danger 级）→ 新机器必须手动 clone + install。
+ *      到底还差哪些，之前只能人肉对路径。
+ *
+ * 两者都是「静默降级」，符合本插件一贯的判定：
+ *   检测 → 展示差异 → 一键应用某个**具体**修复（改前先备份，改后回显）。
+ * 不做「一键自动修全部」：① 的根因是外部写入，自动修复会和无意识的覆盖互相拉扯。
+ */
+
+/** desktop profile 的 patch 文件绝对路径（HMR 配置住在这里）。 */
+function profilePatchPath() {
+  return path.join(PROFILE_DIR, 'cordis.patch.yml');
+}
+
+/**
+ * 在一段 patch 文本里找 `- id: hmr` 这一条，返回它的行范围与解析出的 config。
+ * 不引入 YAML 依赖：只认「顶层 `- id:` 开头的条目块」，对本插件自己写的那段足够。
+ * @returns {null | {start:number, end:number, lines:string[], hasBase:boolean, hasRoot:boolean, rootCount:number}}
+ */
+function findHmrEntry(text) {
+  const lines = String(text || '').split('\n');
+  for (let i = 0; i < lines.length; i += 1) {
+    if (!/^-\s+id:\s*["']?hmr["']?\s*$/.test(lines[i])) continue;
+    // 条目到下一个顶层 `- ` 或文件尾为止
+    let end = lines.length;
+    for (let j = i + 1; j < lines.length; j += 1) {
+      if (/^-\s/.test(lines[j])) { end = j; break; }
+    }
+    const block = lines.slice(i, end);
+    const body = block.join('\n');
+    const hasBase = /^\s+base:\s*\S/m.test(body);
+    // root: 下面连续缩进的 `- "..."` 行数
+    const rm = body.match(/^\s+root:\s*\n((?:\s+-\s+.+\n?)+)/m);
+    const rootCount = rm ? (rm[1].match(/^\s+-\s+/gm) || []).length : 0;
+    const hasRoot = /^\s+root:/m.test(body);
+    return { start: i, end, lines: block, hasBase, hasRoot, rootCount };
+  }
+  return null;
+}
+
+/**
+ * 体检 hmr 配置：在不在、base 写法对不对、root 目标目录存不存在。
+ * 只读，不改任何文件。
+ */
+async function hmrHealth() {
+  const file = profilePatchPath();
+  const item = {
+    id: 'hmr',
+    label: '宿主半热重载（dsh-hmr）',
+    what: '改 index.js 等宿主半源码后能否存盘即生效',
+    why: '不配就只能监听 cordis.patch.yml，改宿主半必须完全退出 App 重开',
+    how: '点下面的「恢复 hmr 配置」；它先从同步仓库/备份找一份带 hmr 的，改前自动备份本机',
+  };
+  let text = '';
+  try {
+    text = await fsp.readFile(file, 'utf8');
+  } catch (e) {
+    return { ...item, ok: false, state: 'fail', detail: `patch 文件读不到（${e.code || e.message}）：${file}`, entry: null };
+  }
+  const entry = findHmrEntry(text);
+  if (!entry) {
+    return {
+      ...item, ok: false, state: 'fail', entry: null,
+      detail: 'cordis.patch.yml 里没有 `- id: hmr` 行 → 宿主半热重载已失效，现在改 index.js 必须重启 App',
+      fixable: true,
+    };
+  }
+  // 有行但写法退化的也要报出来（这两种写法平台会静默不生效，实测过）
+  const problems = [];
+  if (!entry.hasBase) problems.push('缺 base（默认=profile 目录，chroot 出 .. → 被 ignored 全忽略）');
+  else {
+    const bm = entry.lines.join('\n').match(/^\s+base:\s*["']?([^"'\n]+)["']?\s*$/m);
+    const baseVal = bm ? bm[1].trim() : '';
+    if (baseVal && !/^file:\/\//.test(baseVal)) problems.push(`base 不是 file:// URL（现为 ${baseVal}）→ fileURLToPath 会报错`);
+  }
+  if (!entry.hasRoot) problems.push('缺 root');
+  else if (entry.rootCount === 0) problems.push('root 是空的 → 不监听任何模块代码');
+  // 逐个核对 root 目录在不在（base 解析后拼相对路径）
+  const missingRoots = [];
+  if (entry.hasRoot && entry.rootCount > 0) {
+    const bm = entry.lines.join('\n').match(/^\s+base:\s*["']?([^"'\n]+)["']?\s*$/m);
+    const rawBase = bm ? bm[1].trim() : '';
+    let baseDir = DSH_HOME;
+    if (/^file:\/\//.test(rawBase)) {
+      try { baseDir = fileURLToPath(rawBase); } catch { baseDir = DSH_HOME; }
+    }
+    for (const m of entry.lines.join('\n').matchAll(/^\s+-\s+["']?([^"'\n]+?)["']?\s*$/gm)) {
+      const rel = m[1].trim();
+      if (!rel || rel === 'root:' || /^(base|root|name|config|id)\s*:/.test(rel)) continue;
+      if (!fs.existsSync(path.resolve(baseDir, rel))) missingRoots.push(rel);
+    }
+  }
+  if (missingRoots.length) problems.push(`root 里有不存在的目录：${missingRoots.join('、')}`);
+  if (problems.length) {
+    return {
+      ...item, ok: false, state: 'warn', entry,
+      detail: `hmr 行了，但写法有问题：${problems.join('；')}`, fixable: false,
+    };
+  }
+  return {
+    ...item, ok: true, state: 'ok', entry,
+    detail: `base + ${entry.rootCount} 个 root 目录都正常；改宿主半源码存盘即生效`,
+  };
+}
+
+/**
+ * 插件注册链路体检：manifest 里的 link 目标、node_modules 软链、bundles 可解析性。
+ * 新机器首装时用它回答「还差什么」。只读。
+ */
+async function pluginHealth() {
+  const item = {
+    id: 'plugins',
+    label: '插件注册链路',
+    what: 'profile 里声明的插件是否真的装好了、能不能加载',
+    why: 'profileManifest 不同步（含绝对路径），新机器必须手动 clone + install；坏了表现为面板/工具静默缺失',
+    how: '按下面列出的缺失项执行 install.ps1，或把仓库 clone 到约定路径后重装',
+  };
+  const pjPath = path.join(PROFILE_DIR, 'package.json');
+  let pj;
+  try { pj = JSON.parse(await fsp.readFile(pjPath, 'utf8')); }
+  catch (e) { return { ...item, ok: false, state: 'fail', detail: `profile/package.json 读不到：${e.message}`, rows: [] }; }
+
+  const deps = pj.dependencies || {};
+  const bundles = (pj.dsh && pj.dsh.profile && pj.dsh.profile.bundles) || [];
+  const nmDir = path.join(PROFILE_DIR, 'node_modules');
+  const rows = [];
+  for (const [name, spec] of Object.entries(deps)) {
+    const c = classifyPluginSpec(name, spec, PROFILE_DIR);
+    const row = { name, kind: c.kind, spec: String(spec) };
+    if (c.kind === 'link') {
+      row.target = c.linkPath;
+      const targetOk = fs.existsSync(c.linkPath);
+      const entryPath = path.join(nmDir, ...name.split('/'));
+      let linkOk = false; let linkTarget = null;
+      try {
+        linkTarget = fs.realpathSync(entryPath);
+        linkOk = fs.existsSync(path.join(linkTarget, 'package.json'));
+      } catch { linkOk = false; }
+      row.targetOk = targetOk;
+      row.linkOk = linkOk;
+      row.linkTarget = linkTarget;
+      row.ok = targetOk && linkOk;
+      row.detail = !targetOk
+        ? `目标目录不存在：${c.linkPath}（仓库没 clone 到这个路径）`
+        : !linkOk ? `node_modules 软链缺失或失效：${entryPath}` : 'ok';
+    } else {
+      const entryPath = path.join(nmDir, ...name.split('/'));
+      row.ok = fs.existsSync(entryPath);
+      row.detail = row.ok ? 'ok' : `node_modules 里没有：${entryPath}（需 pnpm install）`;
+    }
+    rows.push(row);
+  }
+  // bundles 里声明了但 dependencies 里没装的（含官方 bundle，官方从安装目录解析，不算错）
+  const missingBundles = bundles.filter(b => {
+    if (/^@deepseek-ai\//.test(b)) return false;          // 宿主自带，从安装目录解析
+    if (deps[b]) return false;                             // 已在 deps 里核对过
+    return !fs.existsSync(path.join(nmDir, ...b.split('/')));
+  });
+  const bad = rows.filter(r => !r.ok);
+  const parts = [];
+  if (bad.length) parts.push(`${bad.length}/${rows.length} 个插件有问题`);
+  if (missingBundles.length) parts.push(`bundles 里 ${missingBundles.length} 个没装：${missingBundles.join('、')}`);
+  return {
+    ...item,
+    ok: bad.length === 0 && missingBundles.length === 0,
+    state: bad.length ? 'fail' : (missingBundles.length ? 'warn' : 'ok'),
+    detail: parts.length ? parts.join('；') : `${rows.length} 个插件全部就位，bundles ${bundles.length} 项可解析`,
+    rows, missingBundles,
+  };
+}
+
+/**
+ * 从候选源里找一份「带 hmr 行」的 patch 文本，给 fixHmr 用。
+ * 优先级：同步仓库 payload → 本机 .bak-* 备份（新的先试）。
+ * @returns {Promise<{ok:true, text:string, source:string} | {ok:false, error:string, tried:string[]}>}
+ */
+async function findHmrSource(cfg) {
+  const tried = [];
+  // ① 同步仓库 payload（另一台机器推上来的那份，最可能是完整的）
+  try {
+    const p = path.join(payloadDir('config', cfg), `profiles/${PROFILE}/cordis.patch.yml`);
+    tried.push(p);
+    const text = await fsp.readFile(p, 'utf8');
+    if (findHmrEntry(text)) return { ok: true, text, source: `同步仓库 payload（${p}）` };
+  } catch { /* 继续找 */ }
+  // ② 本机备份，新的优先
+  try {
+    const dir = PROFILE_DIR;
+    const cands = (await fsp.readdir(dir))
+      .filter(n => n.startsWith('cordis.patch.yml.bak'))
+      .map(n => path.join(dir, n));
+    const withTime = [];
+    for (const p of cands) {
+      try { const st = await fsp.stat(p); withTime.push({ p, m: st.mtimeMs }); } catch { /* skip */ }
+    }
+    withTime.sort((a, b) => b.m - a.m);
+    for (const { p } of withTime) {
+      tried.push(p);
+      const text = await fsp.readFile(p, 'utf8');
+      if (findHmrEntry(text)) return { ok: true, text, source: `本机备份（${path.basename(p)}）` };
+    }
+  } catch { /* 继续 */ }
+  return {
+    ok: false,
+    error: '找不到任何带 hmr 行的来源（同步仓库 payload 与本机 .bak-* 都没有）',
+    tried,
+  };
+}
+
+/**
+ * 恢复 hmr：从候选源抽出那一条 hmr 条目，追加到本机 patch（不动其他行）。
+ * 改前自动备份；改后回读确认。
+ * @param cfg 当前配置
+ * @param opts.dryRun 只预览，不写盘
+ */
+async function fixHmr(cfg, opts = {}) {
+  const file = profilePatchPath();
+  let current = '';
+  try { current = await fsp.readFile(file, 'utf8'); } catch (e) {
+    return { ok: false, error: `patch 文件读不到：${e.message}` };
+  }
+  if (findHmrEntry(current)) {
+    return { ok: false, error: 'hmr 行已经在了，不需要恢复（若写法有问题请手动改）' };
+  }
+  const src = await findHmrSource(cfg);
+  if (!src.ok) return { ok: false, error: src.error, tried: src.tried };
+  const entry = findHmrEntry(src.text);
+  if (!entry) return { ok: false, error: '找到的来源里其实没有 hmr 行（内部矛盾）' };
+  // 只取 hmr 那一段（含它前面的连续注释，那些是写给人看的说明）
+  let from = entry.start;
+  while (from > 0 && /^\s*#/.test(src.text.split('\n')[from - 1])) from -= 1;
+  const block = src.text.split('\n').slice(from, entry.end).join('\n').replace(/\s+$/, '');
+  const next = `${current.replace(/\s+$/, '')}\n\n${block}\n`;
+  const preview = { file, source: src.source, addedLines: block.split('\n').length, beforeBytes: Buffer.byteLength(current), afterBytes: Buffer.byteLength(next) };
+  if (opts.dryRun) return { ok: true, dryRun: true, preview, block };
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const backup = `${file}.bak-fixhmr-${stamp}`;
+  await fsp.copyFile(file, backup);
+  await fsp.writeFile(file, next, 'utf8');
+  const after = await fsp.readFile(file, 'utf8');
+  const ok = Boolean(findHmrEntry(after));
+  return { ok, backup, preview, verified: ok, note: ok
+    ? '已写入并回读确认。注意：hmr 的 base/root 是启动期配置，需要完全退出 App 一次才生效。'
+    : '写入后回读没有找到 hmr 行，请手动检查' };
+}
 
 /* 自检：把「现在能不能同步」说成一句话结论 + 可执行引导，
    而不是扔一堆步骤让用户自己拼。面板第一张卡就用它。 */
@@ -2859,6 +3113,32 @@ async function selfCheck(cfg) {
       verify: '处理完点「重新检查」',
     });
   }
+  /* ── 开发环境体检（v0.18.0）────────────────────────────────────
+     与同步链路分开报：同步链路坏 = 不能同步；开发环境坏 = 能同步但干活难受。
+     两者不能混为一个 ready 判定，否则「同步好了但 hmr 没了」会被误报成全绿。
+
+     为什么要真的查，不靠报错：这两项都是**静默降级**——
+       · hmr 行没了：改 index.js 看起来正常，只是不生效，直到你发现必须重启；
+       · 注册链路断了：插件面板/工具直接消失，不报错。
+     所以必须主动探，不能等用户撞上。 */
+  const [hmr, plugins] = await Promise.all([hmrHealth(), pluginHealth()]);
+  const devItems = [hmr, plugins];
+  const devTodo = devItems.filter(x => !x.ok).length;
+  for (const it of devItems) {
+    if (it.ok) continue;
+    // 只把**需要人动手**的项进 guide；写法警告（warn）不走引导，避免与同步步骤抢位
+    if (it.state === 'fail') {
+      guide.push({
+        step: `${it.label}：${it.ok === false ? '需要修' : ''}`.replace(/：$/, ''),
+        missing: it.detail,
+        where: '设置 → Msynchub → 插件与开发环境',
+        verify: it.id === 'hmr'
+          ? '点「恢复 hmr 配置」后回读确认；完全退出 App 一次后改 index.js 验证是否存盘即生效'
+          : '按缺失项执行 install.ps1 -Only <插件名>，再点「重新检查」',
+        quick: it.how,
+      });
+    }
+  }
   /* “上一次同步”取各仓库较新的 lastCommitAt（读自真实仓库，不编造）；
      就绪时必须把时间一起报出来 —— 否则用户只能说“应该好了吧”，不能确认。 */
   const chStates = await Promise.all(channelsOf(cfg).map(ch => channelState(ch, cfg, {})));
@@ -2874,6 +3154,13 @@ async function selfCheck(cfg) {
         : `${channelsOf(cfg).map(channelLabel).join('与')}都可用，但**还没有任何同步提交**（新基线）。先点一次「提交并推送」建立基线。`)
       : (pre.nextAction || pre.verdict),
     lastCommitAt,
+    /* 开发环境体检：面板单开一个区块渲染，不污染 ready（同步能不能用）判定。
+       devTodo 单独给，让徽标可以分开显示。 */
+    dev: {
+      todo: devTodo,
+      ok: devTodo === 0,
+      items: devItems,
+    },
     guide,
     channels: channelsOf(cfg).map(ch => ({
       id: ch,
@@ -3152,6 +3439,35 @@ function routesFor() {
       handler: async (_req, res) => {
         try { return json(res, 200, await selfCheck(await readConfig())); }
         catch (e) { return json(res, 500, { ok: false, error: String(e.message || e) }); }
+      },
+    },
+    /* 开发环境体检（v0.18.0）。两项都是只读探针，可以随时拉。 */
+    {
+      kind: 'exact',
+      path: '/api/dsh-synchub/plugin-health',
+      handler: async (_req, res) => {
+        try {
+          return json(res, 200, {
+            ok: true,
+            hmr: await hmrHealth(),
+            plugins: await pluginHealth(),
+          });
+        } catch (e) { return json(res, 500, { ok: false, error: String(e.message || e) }); }
+      },
+    },
+    /* 恢复 hmr 行。
+     * 只修这一件事，不做「一键修全部」：hmr 丢失的根因是外部写入（见 AGENTS.md），
+     * 自动修全部会和那个写入行为反复拉扯。改前自动备份，支持 dryRun 预览。 */
+    {
+      kind: 'exact',
+      path: '/api/dsh-synchub/fix-hmr',
+      handler: async (req, res) => {
+        try {
+          if (req.method !== 'POST') return json(res, 405, { ok: false, error: '只接受 POST' });
+          const body = await readBody(req).catch(() => ({}));
+          const r = await fixHmr(await readConfig(), { dryRun: body && body.dryRun === true });
+          return json(res, r.ok ? 200 : 400, r);
+        } catch (e) { return json(res, 500, { ok: false, error: String(e.message || e) }); }
       },
     },
     {
