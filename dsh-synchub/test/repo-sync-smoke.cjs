@@ -76,6 +76,13 @@ function write(d, rel, content) {
   ok('冲突时执行 rebase --abort（不静默覆盖）', src.includes("['rebase', '--abort']"));
   ok('代码仓库同步与 idle 自动推送是两套独立闸门', src.includes('codeRepoAutoEnabled') && src.includes('autoPush'));
   ok('默认不开启自动提交（不默默改别人仓库）', /codeRepoAutoEnabled:\s*false/.test(src));
+  ok('默认不开启自动提交（不默默改别人仓库）', /codeRepoAutoEnabled:\s*false/.test(src));
+  /* 0.19.0：候选发现（只读）。为什么必须是独立路由而不是前端猜：
+     前端拿不到文件系统；而「发现 ≠ 登记」的边界要由宿主半来守。 */
+  ok('注册了 /repos/candidates 只读发现路由', src.includes("path: '/api/dsh-synchub/repos/candidates'"));
+  ok('发现用 .git 存在性，不逐个起 git 进程', /function gitKindOf/.test(src) && /function repoScanWalk/.test(src));
+  ok('per-repo autoCommitMinutes 死字段已删除', !/autoCommitMinutes/.test(src));
+  ok('id 撞名用父目录名兜底，不静默丢弃', /`\$\{parent\}-\$\{id\}`/.test(src) && /byPath\.has\(key\)/.test(src));
   /* 性能护栏：Windows 上每条 git 命令 ~80-120ms 进程开销，少起进程比少读数据重要。
      codeRepoState 曾用 7 条命令（两个仓库 = 1.0s，每 20s 轮询一次）。
      现在必须靠 status --branch 一条拿齐，改回多条会让侧边栏变卡。 */
@@ -95,6 +102,7 @@ function write(d, rel, content) {
 
   ok('导出了 codeRepoState', typeof T.codeRepoState === 'function');
   ok('导出了 syncCodeRepo', typeof T.syncCodeRepo === 'function');
+  ok('导出了 codeRepoCandidates', typeof T.codeRepoCandidates === 'function');
 
   const missing = await T.codeRepoState({ id: 'x', path: path.join(ROOT, 'nope') });
   ok('不存在的目录 → exists=false 且给出原因', missing.exists === false && Boolean(missing.error));
@@ -204,6 +212,52 @@ function write(d, rel, content) {
 
   const none = await T.codeReposPayload({});
   ok('未配置时安全返回空集（不崩）', none.ok === true && none.repos.length === 0);
+
+  /* ── G. 候选发现（只读）──────────────────────────────────────────── */
+  console.log('\nG. 候选发现（只读）');
+  const scanRoot = path.join(ROOT, 'scan');
+  const srAlpha = path.join(scanRoot, 'alpha');   mkRepo('scan/alpha');
+  const srBeta  = path.join(scanRoot, 'nested', 'beta'); mkRepo('scan/nested/beta');
+  const srPlain = path.join(scanRoot, 'plain');   fs.mkdirSync(srPlain, { recursive: true });
+  const srNM    = path.join(scanRoot, 'nm', 'node_modules', 'dep'); mkRepo('scan/nm/node_modules/dep');
+  const srWT    = path.join(scanRoot, 'wt');      fs.mkdirSync(srWT, { recursive: true });
+  fs.writeFileSync(path.join(srWT, '.git'), 'gitdir: /elsewhere\n', 'utf8');
+  created.push(srAlpha, srBeta, srPlain, srNM, srWT);
+
+  const before = fs.readdirSync(scanRoot).sort().join(',');
+  const cand = await T.codeRepoCandidates(
+    { workspaceRoot: scanRoot, codeRepos: [{ id: 'alpha', path: srAlpha }] }, { root: scanRoot });
+  const cp = (cand.candidates || []).map(c => c.path);
+  ok('扫出根下仓库', cp.indexOf(srAlpha) >= 0, cp.join(' | '));
+  ok('扫出嵌套仓库', cp.indexOf(srBeta) >= 0, cp.join(' | '));
+  ok('非仓库目录不出现', cp.indexOf(srPlain) < 0);
+  ok('node_modules 里的仓库被跳过', cp.indexOf(srNM) < 0, cp.join(' | '));
+  ok('.git 是文件也算仓库（worktree/子模块）',
+    cp.indexOf(srWT) >= 0 && cand.candidates.find(c => c.path === srWT).gitKind === 'file');
+  ok('已登记的候选标 registered',
+    cand.candidates.find(c => c.path === srAlpha).registered === true);
+  ok('未登记的候选 registered=false',
+    cand.candidates.find(c => c.path === srBeta).registered === false);
+  ok('根目录本身不存在时安全返回', (await T.codeRepoCandidates({}, { root: path.join(ROOT, 'nope') })).rootExists === false);
+  const rel = await T.codeRepoCandidates({}, { root: 'not-absolute' });
+  ok('相对根被拒并给出 rootError', rel.ok === true && /绝对路径/.test(rel.rootError || ''), JSON.stringify(rel));
+  const after = fs.readdirSync(scanRoot).sort().join(',');
+  ok('扫描是只读的（目录内容未变）', before === after, before + ' -> ' + after);
+
+  /* ── H. 登记规范化：id 撞名不丢仓库、死字段清理 ───────────────────── */
+  console.log('\nH. 登记规范化');
+  const dupA = path.join(ROOT, 'ids', 'one', 'repo'); mkRepo('ids/one/repo');
+  const dupB = path.join(ROOT, 'ids', 'two', 'repo'); mkRepo('ids/two/repo');
+  created.push(dupA, dupB);
+  const merged = T.mergeConfig({}, { codeRepos: [{ path: dupA }, { path: dupB }, { path: dupA }] });
+  ok('同名不同路径的两个仓库都保留（不再静默丢弃）',
+    merged.codeRepos.length === 2, JSON.stringify(merged.codeRepos));
+  ok('两个 id 不重复',
+    new Set(merged.codeRepos.map(r => r.id)).size === 2, JSON.stringify(merged.codeRepos.map(r => r.id)));
+  ok('同路径重复只留一条', merged.codeRepos.filter(r => r.path.toLowerCase() === dupA.toLowerCase()).length === 1);
+  const legacy = T.mergeConfig({}, { codeRepos: [{ path: dupA, autoCommitMinutes: 5, enabled: false }] });
+  ok('per-repo autoCommitMinutes 死字段已删除', !('autoCommitMinutes' in legacy.codeRepos[0]), JSON.stringify(legacy.codeRepos[0]));
+  ok('enabled=false 被保留', legacy.codeRepos[0].enabled === false);
 
   /* ── 清理 ─────────────────────────────────────────────────────── */
   for (const d of created) {

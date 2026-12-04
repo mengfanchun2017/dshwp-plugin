@@ -205,7 +205,28 @@ missStatus.workspaceReport.missingInMap = [{ name: 'base', path: 'C:\\dsh\\base'
 const s3 = renderTree(slots['settings.section'], [conf, conf, null, missStatus, MAP, '', { text: '', kind: '' }, false]);
 ok('missingInMap 非空分支不抛错', !s3.threw, s3.threw && s3.threw.message);
 ok('missingInMap 非空时出现「全部加入」', !s3.threw && s3.text.indexOf('全部加入') >= 0);
+ok('missingInMap 非空时出现「全部加入」', !s3.threw && s3.text.indexOf('全部加入') >= 0);
 
+/* 0.19.0：候选发现块真渲染。state 按位置注入，SettingsSection 的 hook 顺序是
+   form0 saved1 check2 status3 map4 busy5 msg6 deep7 memoryMap8 llmOpts9 memId10
+   memResult11 memBusy12；新增的 repoScanRoot13 repoScan14 repoScanBusy15 repoScanPick16
+   追加在 memBusy 之后，不改已有下标。 */
+const scanPayload = {
+  ok: true, root: 'C:\\dsh', rootExists: true, rootError: null,
+  candidates: [
+    { path: 'C:\\dsh\\dw-meshwork', name: 'dw-meshwork', source: 'workspace', isGit: true, gitKind: 'dir', registered: false },
+    { path: 'C:\\dsh\\tools', name: 'tools', source: 'scan', isGit: false, gitKind: null, registered: false },
+    { path: 'C:\\dsh\\dw-plugin', name: 'dw-plugin', source: 'both', isGit: true, gitKind: 'dir', registered: true },
+  ],
+};
+const sScan = renderTree(slots['settings.section'],
+  [conf, conf, null, STATUS, MAP, '', { text: '', kind: '' }, false, null, null, null, null, '', '', scanPayload, false, {}]);
+ok('候选结果渲染不抛错', !sScan.threw, sScan.threw && sScan.threw.message);
+ok('候选结果无子组件报错', sScan.errors.length === 0, sScan.errors.join('; '));
+ok('候选列出 git 仓库路径', !sScan.threw && sScan.text.indexOf('C:\\dsh\\dw-meshwork') >= 0);
+ok('已登记候选标「已在清单里」', !sScan.threw && sScan.text.indexOf('已在清单里') >= 0);
+ok('非 git 目录标「不是 git 仓库」', !sScan.threw && sScan.text.indexOf('不是 git 仓库') >= 0);
+ok('加入按钮从 0 起（默认不勾）', !sScan.threw && sScan.text.indexOf('加入选中的 0 个') >= 0);
 /* 单仓库（ADR-037，唯一模式）：设置页只有一个地址输入，没有模式切换也没有分组开关。 */
 const singleConf = JSON.parse(JSON.stringify(conf));
 singleConf.remote = 'https://github.com/u/dsh-msynchub.git';
@@ -337,6 +358,15 @@ ok('代码仓库卡没被挂载会是死代码',
   /^\s+repoCard,$/m.test(src0), 'repoCard 定义了但没渲染（本会话已踩过一次）');
 ok('设置页有定时自动提交开关', /codeRepoAutoEnabled/.test(src0));
 ok('设置页有定时间隔输入', /codeRepoAutoMinutes/.test(src0));
+/* 0.19.0：每行启用勾选 + 只读候选发现。 */
+ok('代码仓库表有每行「启用」勾选', /row\.enabled !== false/.test(src0),
+  'enabled 是宿主半早已支持的字段，UI 不能缺（不缺也不能默默不同步）');
+ok('有只读候选发现入口（扫描候选）',
+  /扫描候选/.test(src0) && /\/repos\/candidates/.test(src0));
+ok('候选默认不勾（加入按钮计数从 0 起）',
+  /加入选中的 ' \+ Object\.values\(repoScanPick\)/.test(src0),
+  '默认全不勾 = 用户不点头就不进草稿');
+ok('候选发现明确说「不会自动加入」', /不会自动加入/.test(src0));
 
 console.log('\nE0b. 会话体检卡（ADR-034：目录改名后自动检查修复）');
 ok('体检卡被真正挂载，不是死代码', /^\s+doctorCard,$/m.test(src0),

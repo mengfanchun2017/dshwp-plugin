@@ -1946,3 +1946,56 @@ DSH 在目录改名后会为该新路径**新建**一个 `workspaceId`，旧记�
 | 孤儿注释 | 先清理残留注释块再追加，避免堆叠（`droppedOrphanLines` 可见） |
 | EOL | 保留原文件风格（LF 文件不会变成 CRLF） |
 | `node --check` | `index.js` / `client.js` 均通过；路由数 35 → 37 |
+
+---
+
+## ADR-045 · 0.19.0：代码仓库「发现候选」（只读）+ 每行启用勾选
+
+- **日期**：2026-12-04
+- **状态**：已采纳
+- **背景**：用户新建 `C:\dsh\dw-meshwork`（也是 git 仓库）后，设置页**上面**的「记忆管理」卡刷新后自动列出了它，
+  而**下面**的「代码仓库同步」卡不会——只能手敲绝对路径。查下来两张卡的候选来源不同：
+  记忆卡的列表来自 `status.workspaceReport.suggestions`（读 `workspace.json`），
+  代码仓库卡只吃 `config.json` 里手填的 `codeRepos`，宿主半没有任何发现逻辑。
+  用户提出：能不能自动检查 `C:\dsh` 下的仓库，并改成勾选开/关。
+
+- **决策**：
+  1. **每行「启用」勾选**：`codeRepos` 的 `enabled` 字段宿主半早已支持（`filter(r => r.enabled !== false)`），
+     面板也只画启用的——**缺的只是设置表格这一列**。不勾 = 留在清单里，但手动同步与定时提交都不碰它。
+  2. **只读候选发现**：新增 `GET /api/dsh-synchub/repos/candidates?root=&depth=`，
+     候选 = DSH 工作区（零成本的真数据）∪ 从 `root`（默认 = `workspaceRoot`）往下 walk。
+     walk 跳过 `.git` / `node_modules` / 符号链接与 junction（防成环），深度 ≤ 3、条数 ≤ 200；
+     `.git` 是目录或文件都算（后者兼收 worktree / submodule）。
+  3. **发现 ≠ 登记**：候选**默认全不勾**，勾中点「加入选中」只往**草稿**加行，仍要按「保存」才写配置。
+     绝不自动勾选、绝不自动保存、绝不自动同步。
+  4. **不硬编码 `C:\dsh`**：扫描根默认取可配的 `workspaceRoot`（默认就是 `C:\dsh`），换机器/换目录不失效。
+  5. 顺手修两个可靠性问题：① `mergeConfig` 的 id 默认取目录名，**同名不同路径的两条会被静默丢弃**，
+     改为按路径去重、id 撞名时用父目录名 / 路径短哈希兜底；② 删掉死字段 per-repo `autoCommitMinutes`
+     （定时 tick 一直只用全局 `codeRepoAutoMinutes`）。
+
+- **反面代价（明确接受）**：
+  - **多一次磁盘遍历**：点「扫描候选」才 walk，不自动跑、不挂轮询；深度与条数都有上限。
+  - **候选可能误报**：`.git` 存在性不等于仓库可用（例如 `.git` 指向已丢失的 gitdir）。
+    这是刻意的：真正同步时 `codeRepoState` 会用 git 复核并给出具体错误，候选列表只负责「让你不用敲路径」。
+    若为候选逐个 `git rev-parse`，Windows 上每条 80-120ms，会比 walk 本身贵一个量级。
+  - **同名兜底 id 不是用户起的**：`parent-repo` / `repo-<hash>` 是推导值。
+    但旧的静默丢弃更糟——用户根本看不到有第二条。
+
+- **已否决的替代方案**：
+
+| 方案 | 为什么否决 |
+|---|---|
+| 自动把扫到的仓库加进登记表 | 登记 = 定时任务会对它 `add -A → commit → pull --rebase → push`；用户没点头就动他的仓库（可能推到远端）不可接受，与「只同步你明确登记的仓库」的硬规则冲突 |
+| 硬编码扫 `C:\dsh` | 换机器/换目录就失效；`workspaceRoot` 已是现成的可配根 |
+| 只在候选里列出 DSH 工作区 | 解决不了用户原话里「不在 C:\dsh 下的第三个仓库」；walk 是通用兜底 |
+| 保留 per-repo 自动间隔 | 它从来没被用过（死字段）；留着会让人以为能按仓库配间隔 |
+
+- **证据（本机实测）**：
+
+| 项 | 结果 |
+|---|---|
+| `C:\dsh` 实扫 | 找到 `dw-base` / `dw-meshwork` / `dw-plugin`；`tools` / `data-*` 不是仓库，不出现 |
+| `config.json` | `dw-meshwork` 未登记 → 与用户观察一致（这就是要补的缺口） |
+| `repo-sync-smoke` | 57 条全绿（新增 G 组 10 条：嵌套/跳过 node_modules/.git 文件/已登记/只读/相对根拒绦；H 组 5 条） |
+| `render-smoke` | 全绿（新增候选块真渲染 6 条 + 源码护栏 5 条） |
+| 其他 13 份 smoke | 全绿（改的是 index.js / client.js，回归面已覆盖） |

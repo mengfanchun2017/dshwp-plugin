@@ -1599,6 +1599,44 @@ function checkedAtText(atMs) {
         const left = repoRows.filter((_, j) => j !== i);
         setRepoRows(left.length ? left : [{ id: '', path: '' }]);
       };
+
+      /* ── 候选发现（只读）────────────────────────────────────────────
+         为什么与登记分开：登记之后定时任务会 add/commit/pull/push。
+         自动把扫到的仓库加进清单 = 用户没点头就动他的仓库，所以这里
+         只「列出来 + 你勾」，加进草稿后仍要按「保存」才落盘。 */
+      const [repoScanRoot, setRepoScanRoot] = useState('');
+      const [repoScan, setRepoScan] = useState(null);
+      const [repoScanBusy, setRepoScanBusy] = useState(false);
+      const [repoScanPick, setRepoScanPick] = useState({});
+      const scanRootEff = (repoScanRoot || form?.workspaceRoot || 'C:\\dsh').trim();
+      const registeredPaths = new Set(repoRows.map(r => (r.path || '').toLowerCase()).filter(Boolean));
+
+      /* 只读扫描：不写盘、不登记。发现 ≠ 登记，登记仍要走「保存」。 */
+      const doRepoScan = useCallback(async () => {
+        setRepoScanBusy(true); setRepoScan(null); setRepoScanPick({});
+        setMsg({ text: '', kind: '' });
+        try {
+          const r = await getJSON(`${API}/repos/candidates?root=${encodeURIComponent(scanRootEff)}`, undefined, 30000);
+          if (!r || r.ok !== true) throw new Error((r && (r.error || r.rootError)) || '扫描失败');
+          setRepoScan(r);
+          const n = ((r && r.candidates) || []).filter(c => c.isGit).length;
+          setMsg(n
+            ? { text: `找到 ${n} 个候选 git 仓库（都没勾，勾完点「加入选中」）。`, kind: 'ok' }
+            : { text: '这个目录下没找到 git 仓库。', kind: 'err' });
+        } catch (ex) {
+          setRepoScan({ ok: false, error: String((ex && ex.message) || ex) });
+        } finally { setRepoScanBusy(false); }
+      }, [scanRootEff]);
+
+      const addPickedRepos = () => {
+        const cands = (repoScan && repoScan.candidates) || [];
+        const picked = cands.filter(c => repoScanPick[c.path] && c.isGit && !c.registered
+          && !registeredPaths.has(c.path.toLowerCase()));
+        if (!picked.length) { setMsg({ text: '没有可加入的选中仓库（或都已在清单里）。', kind: 'err' }); return; }
+        setRepoRows([...repoRows.filter(r => r.id || r.path), ...picked.map(c => ({ id: '', path: c.path, enabled: true }))]);
+        setRepoScanPick({});
+        setMsg({ text: `已把 ${picked.length} 个仓库加进草稿（默认启用）。确认后点「保存」才落盘。`, kind: 'ok' });
+      };
       /* 检查并自动填写：把 DSH 里真实登记的工作区一次性带进来。
          纯确定性数据（读 workspace.json），不涉及 LLM，也不猜路径。
          策略：以真实工作区为准——已填的保留用户输入，未填的补齐（含真实 path）。 */
@@ -1868,13 +1906,18 @@ function checkedAtText(atMs) {
           '名称可留空，留空时自动用目录名，所以通常只填路径就够。'),
         e('table', { style: { marginTop: 6 } },
           e('thead', null, e('tr', null,
-            e('th', null, '名称（可留空）'), e('th', null, '仓库绝对路径'), e('th', null, ''))),
+            e('th', null, '名称（可留空）'), e('th', null, '仓库绝对路径'), e('th', null, '启用'), e('th', null, ''))),
           e('tbody', null,
             repoRows.map((row, i) => e('tr', { key: i },
               e('td', null, e('input', {
                 type: 'text', value: row.id || '', placeholder: 'dshwp-plugin',
                 style: { width: '100%', boxSizing: 'border-box', font: 'inherit', padding: 4, borderRadius: 5, border: '1px solid rgba(128,128,128,.4)', background: 'transparent', color: 'inherit' },
                 onChange: ev => setRepoRow(i, { id: ev.target.value }),
+              })),
+              e('td', null, e('input', {
+                type: 'checkbox', checked: row.enabled !== false,
+                title: '不勾 = 留在清单里，但手动同步与定时提交都不碰它',
+                onChange: ev => setRepoRow(i, { enabled: ev.target.checked }),
               })),
               e('td', null, e('input', {
                 type: 'text', value: row.path || '', placeholder: 'C:\\dsh\\dshplug',
@@ -1890,6 +1933,56 @@ function checkedAtText(atMs) {
           e('button', { type: 'button', onClick: addRepoRow }, '+ 增加一个仓库'),
           e('span', { className: 'muted', style: { alignSelf: 'center', fontSize: '0.85em' } },
             '路径必须是绝对路径，且在磁盘上真的存在')),
+        /* 候选发现：只读，不自动加入、不自动同步。 */
+        e('div', { className: 'field', style: { gridTemplateColumns: '160px 1fr' } },
+          e('label', null, '自动发现候选'),
+          e('div', null,
+            e('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
+              e('input', {
+                type: 'text', value: repoScanRoot, placeholder: form?.workspaceRoot || 'C:\\dsh',
+                onChange: ev => setRepoScanRoot(ev.target.value),
+              }),
+              e('button', {
+                type: 'button', disabled: Boolean(busy) || repoScanBusy, onClick: doRepoScan,
+              }, repoScanBusy ? '扫描中…' : '扫描候选')),
+            e('div', { className: 'hint' },
+              '只读扫描，不会自动加入、不会自动同步。默认扫「工作区根目录」，也可填任意绝对路径。'))),
+        repoScan && repoScan.ok === false
+          ? e('div', { className: 'note' }, e('span', { className: 'red' }, repoScan.error || '扫描失败'))
+          : null,
+        repoScan && repoScan.ok
+          ? e('div', { className: 'note', style: { marginTop: 8 } },
+              e('strong', null, `候选（${(repoScan.candidates || []).length}）`),
+              ' 来源：DSH 工作区登记 + 扫描 ',
+              e('code', null, String(repoScan.root || '(未扫)')),
+              repoScan.rootError ? e('span', { className: 'warn' }, ' ' + repoScan.rootError) : null,
+              e('div', { style: { marginTop: 6 } },
+                (repoScan.candidates || []).map(c => {
+                  const reg = Boolean(c.registered) || registeredPaths.has(c.path.toLowerCase());
+                  return e('div', { key: c.path, className: 'chk', style: { alignItems: 'flex-start' } },
+                    e('input', {
+                      type: 'checkbox', checked: Boolean(repoScanPick[c.path]), disabled: reg,
+                      onChange: ev => setRepoScanPick(p => ({ ...p, [c.path]: ev.target.checked })),
+                    }),
+                    e('span', null,
+                      e('code', null, c.path), ' ',
+                      reg ? e('span', { className: 'muted' }, '（已在清单里）')
+                        : c.isGit ? e('span', { className: 'good' }, c.gitKind === 'file' ? 'git 仓库（worktree/子模块）' : 'git 仓库')
+                          : e('span', { className: 'warn' }, '不是 git 仓库，勾了也同步不了'),
+                      e('br'),
+                      e('span', { className: 'muted', style: { fontSize: 11 } },
+                        c.source === 'workspace' ? '来源：DSH 工作区登记' : c.source === 'both' ? '来源：工作区 + 扫描' : '来源：目录扫描')));
+                })),
+              e('div', { className: 'btns' },
+                e('button', {
+                  type: 'button',
+                  disabled: !Object.values(repoScanPick).some(Boolean),
+                  onClick: addPickedRepos,
+                }, '加入选中的 ' + Object.values(repoScanPick).filter(Boolean).length + ' 个'),
+                e('button', { type: 'button', onClick: () => setRepoScanPick({}) }, '清空选择')),
+              e('div', { className: 'muted', style: { fontSize: 11.5 } },
+                '候选默认都不勾；勾中并「加入选中」也只是进草稿，仍要按「保存」才登记。'))
+          : null,
         e('div', { className: 'chk' },
           e('input', {
             type: 'checkbox', checked: Boolean(form?.codeRepoAutoEnabled),
@@ -1897,10 +1990,11 @@ function checkedAtText(atMs) {
           }),
           e('span', null, '开启定时自动提交'),
           e('span', { className: 'why' },
-            '与「空闲自动上传」是两个独立闸门：这里只看距上次多久，没有改动就不提交、不联网。')),
+            '与「空闲自动上传」是两个独立闸门：这里只看距上次多久，没有改动就不提交、不联网。'
+            + '到点时把所有「有改动的已启用仓库」一起提交。')),
         F('codeRepoAutoMinutes', '自动提交间隔（分钟）', '默认 60。设为 0 等同关闭。', 'number'),
         e('div', { className: 'note' },
-          '只同步你在这里明确登记的仓库。未跟踪文件也会一起提交 —— '
+          '只同步你在这里明确登记的仓库；每行的「启用」不勾就留在清单里但不动它。未跟踪文件也会一起提交 —— '
           + '想排除就在那个仓库自己的 .gitignore 里写规则。'));
       const pluginCard = e('div', { className: 'card' },
         e('h3', null, '插件清单备份 / 恢复'),

@@ -34,7 +34,7 @@ const execFileAsync = promisify(execFile);
 
 const name = 'dsh-synchub';
 const inject = ['webServer'];
-const VERSION = '0.18.0';
+const VERSION = '0.19.0';
 /* 分支不能写死。远端仓库可能是 master（GitHub 旧默认）也可能是 main，
    写死一个就会在已有仓库上推出一个**平行的空历史分支**。
    优先级：config.channels[ch].branch → 远端 HEAD 指向的分支 → DEFAULT_BRANCH。 */
@@ -1622,6 +1622,7 @@ async function codeReposPayload(cfg) {
 const REPO_SCAN_SKIP = new Set(['.git', 'node_modules']);
 const REPO_SCAN_MAX_DEPTH = 3;
 const REPO_SCAN_MAX_RESULTS = 200;
+const REPO_SCAN_MAX_VISITS = 5000;   // 遍历目录数上限：防止把整个盘走一遍
 
 /** `.git` 是目录还是文件（文件 = worktree / submodule）。 */
 function gitKindOf(dir) {
@@ -1634,8 +1635,10 @@ function gitKindOf(dir) {
  *  跳过 .git / node_modules、符号链接与 junction（防成环），深度与条数都有上限。 */
 function repoScanWalk(root, maxDepth) {
   const found = [];
+  let visits = 0;
   const visited = new Set();
   const visit = (dir, depth) => {
+    if (++visits > REPO_SCAN_MAX_VISITS) return;   // 超预算就停，宁可少报也不卡住宿主
     let entries;
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); }
     catch { return; }                       // 无权限 / 目录消失：跳过，不抛
