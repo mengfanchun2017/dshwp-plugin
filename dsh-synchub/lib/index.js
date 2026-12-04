@@ -599,6 +599,24 @@ async function git(cwd, args, timeout = 20000) {
   }
 }
 
+/** 网络瞬断重试：只有「看起来是网络问题」的失败才重试；
+ *  认证失败 / 被拒（非快进、权限）不重试，直接返回。
+ *
+ *  本机实测（2026-12-04）：直连 GitHub 推送偶发 `curl 55 Connection was reset`，
+ *  原样重试一次就成功；不重试的话用户会以为「推送坏了」而反复手点。 */
+const GIT_TRANSIENT = /connection was reset|couldn't connect|failed to connect|unexpected disconnect|rpc failed|tls connect error|early eof|operation timed out|network is unreachable|could not resolve|connection refused|unable to access/i;
+
+async function gitRetry(cwd, args, timeout = 20000, tries = 3) {
+  let last = null;
+  for (let i = 0; i < tries; i++) {
+    last = await git(cwd, args, timeout);
+    if (last.ok) return last;
+    if (!GIT_TRANSIENT.test((last.out || '') + (last.err || ''))) return last;
+    if (i < tries - 1) await new Promise(r => setTimeout(r, 800 * (i + 1)));
+  }
+  return last;
+}
+
 function repoDir(channel, cfg) {
   return path.join(REPO_ROOT, repoKeyOf(channel, cfg));
 }
@@ -1292,7 +1310,7 @@ async function pushChannels(cfg, opts = {}) {
     }
 
     const brPush = f.branch || branchOf(ch, cfg);
-    const r = await git(dir, ['push', '-u', 'origin', `${brPush}:${brPush}`], 180000);
+    const r = await gitRetry(dir, ['push', '-u', 'origin', `${brPush}:${brPush}`], 180000);
     out[ch] = r.ok
       ? { ok: true, committed, output: r.err || r.out }
       : { ok: false, reason: r.err || r.out || 'push-failed' };
@@ -1763,7 +1781,7 @@ async function syncCodeRepo(cfg, repo, opts = {}) {
   }
 
   /* ── 3) push ── */
-  const ps = await git(dir, ['push', 'origin', branch], 60000);
+  const ps = await gitRetry(dir, ['push', 'origin', branch], 60000);
   if (!ps.ok) {
     const txt = (ps.out || '') + (ps.err || '');
     if (/everything up-to-date|up to date/i.test(txt)) {
@@ -1819,7 +1837,7 @@ async function resolveKeepLocal(cfg) {
       const c = await git(dir, ['commit', '-m', `synchub: keep-local @ ${new Date().toISOString()}` + stampTrailer(cfg)]);
       if (!c.ok) { out.channels[ch] = { ok: false, reason: c.err || c.out }; continue; }
     }
-    const r = await git(dir, ['push', '--force-with-lease', 'origin', `${br}:${br}`], 180000);
+    const r = await gitRetry(dir, ['push', '--force-with-lease', 'origin', `${br}:${br}`], 180000);
     out.channels[ch] = r.ok ? { ok: true, pushed: true } : { ok: false, reason: r.err || r.out };
   }
   out.ok = Object.values(out.channels).every(v => v.ok);
