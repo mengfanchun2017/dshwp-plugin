@@ -147,3 +147,73 @@
 - [ ] 评估 getbiji OpenAPI 的 skill/MCP 使用说明是否已用到、是否需定期更新。
 - [ ] 文档遗留：`list.json` description 仍旧文案；`HANDOFF-2026-11-18.md` 与 `docs/PKM-THEORY.md` 仍写 4053（与 4052 冲突）；单关键词阈值降为 5 的过判风险未入文档；`personas`(368) 与 `agent-brief by_owner`(77) 两口径易误读；`find` 因 `state\index.db` 被占用报 `database is locked` 未写说明；「111 书架 + 约 1836 未归类」未复核；`共用` 实际自己记的为 0 篇。
 - [ ] 用户尚未审阅：README §11.14、SKILL.md、PKM-ROADMAP.md 本轮增补。
+## 2026-12-04 归档：session-e617aefb-fa77-48f0-84e6-8d7c8bde9c9e
+
+- 工作区：dw-plugin
+- 模型：deepseek-account/deepseek-flash
+
+# 会话归档：synchub 记忆管理功能
+
+## 结论
+
+该方案已被接受，并升级为 goal，进入分阶段实施。已经确定的核心决策包括：四层记忆地图、记忆落点统一、归档触发总结、memory 同步面、侧边栏编辑、整理记忆（手动和定时）。
+
+> 注：会话中未见对可行性风险、否决项或性能代价的逐条评审记录；以下仅为已确认决策与执行状态。
+
+## 已确定的设计决策
+
+1. **记忆地图（只读）**：在侧边栏与设置页列出四层记忆。
+   - 用户全局规则：`~/.dsh/AGENTS.md`、`~/.agents/AGENTS.md`
+   - 项目规则：`<项目根>` 到 cwd 的每层 `AGENTS.md`/`CLAUDE.md` 与 `*.local.md`
+   - 技能：`<projectRoot>/.dsh/skills`、`.agents/skills`，以及用户级 `~/.dsh/skills`、`~/.agents/skills`
+   - 会话日志
+   - 每行展示：路径 / 作用域 / 大小 / 是否纳入同步 / 归属工作区
+2. **记忆落点统一**
+   - 工作区级：`<workspace>/memory/`（不再放 `docs/` 下）
+   - 用户级：`~/.dsh/memory/USER.md`（位置不变，纳入 synchub）
+3. **归档触发总结**
+   - 监听 `workspace/session-archived` 事件
+   - 每个工作区对应一个开关，开启后归档时读取会话（zstd 多帧）并用 `ctx.llm` 总结
+   - 写入对应的 `<workspace>/memory/`
+4. **纳入同步**：新增 memory surface，把工作区 `memory/` 与用户级 `memory/` 纳入 synchub payload
+5. **侧边栏查看 + 编辑**：编辑经由备份和确认机制；配置仍归设置页
+6. **整理记忆**：对范围内的文档和 session 进行梳理后更新，支持手动与定时（`setInterval`，参照 `autoPushTick`）
+7. **配置与注入**：`DEFAULTS`/`mergeConfig` 新增 memory 段；`inject` 增加 `workspaceRegistry`/`llm`/`sessions`（llm 可选降级）
+8. **修订 ADR**：修订 ADR-006/015 为新策略（结论→理由→反面代价→已否决方案）
+9. **测试**：覆盖初始态与失败态
+10. **文档**：README/BOOTSTRAP/ADR/list.json/package.json 版本号
+
+## 技能读取范围（已确认）
+
+- 用户级 `~/.dsh/skills`：所有工作区均可读
+- 项目级 `<项目>/.dsh/skills`、`<项目>/.agents/skills`：仅该项目可读，项目之间互不可读
+
+## 分阶段实施
+
+1. 记忆地图（只读）
+2. 归档总结 + memory 同步面
+3. 整理记忆
+4. 侧边栏编辑
+
+## 待办
+
+- 按阶段继续执行 goal（当前处于早期轮次，尚未完成）
+- 每阶段完成后验证初始态与失败态
+- 同批更新文档与版本号
+- 修订 ADR-006/015
+
+## 涉及文件路径
+
+- `~/.dsh/AGENTS.md`、`~/.agents/AGENTS.md`
+- `~/.dsh/skills`、`~/.agents/skills`
+- `<projectRoot>/.dsh/skills`、`<projectRoot>/.agents/skills`
+- `<workspace>/memory/`
+- `~/.dsh/memory/USER.md`
+- `docs/session-notes/`（既有同源思路）
+- ADR-006、ADR-015
+- README、BOOTSTRAP、ADR、`list.json`、`package.json`
+
+## 未决/未记录
+
+- `~/.agents/AGENTS.md` 的“预留”含义：会话中提问但无明确结论
+- `AGENTS.local.md`/`CLAUDE.local.md` 与无 local 版本的差异：已归入项目规则层，但具体语义未在归档中展开

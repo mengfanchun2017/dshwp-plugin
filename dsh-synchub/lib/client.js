@@ -989,6 +989,82 @@ function checkedAtText(atMs) {
           scReady ? e(react.Fragment, null,
             B('提交并推送', () => post(`${API}/push`, {})),
             B('拉取并应用', () => post(`${API}/pull`, { apply: true }))) : null)) : null;
+
+      /* ── 插件与开发环境（v0.18.0）─────────────────────────────────
+       * 为什么不拼进上面那张卡：上面回答「能不能同步」，这里回答「本机能不能干活」。
+       * 两者互不隶属 —— 同步全绿但 hmr 没了是真实发生过的状态，
+       * 混成一句话会把「同步好了」误报成「全部好了」。
+       *
+       * 为什么不自动修：hmr 丢失的根因是**外部写入**（配置同步整份覆盖），
+       * 自动修会和那个写入反复拉扯，下次 apply 又没了。所以只给「检到 → 你点一下」。 */
+      const dev = (selfCheckData && selfCheckData.dev) || null;
+      const devItems = (dev && dev.items) || [];
+      const devBad = devItems.filter(x => !x.ok);
+      const anyFixable = devBad.some(x => x.fixable);
+      const devRows = devItems.map((it, i) => {
+        const cls = it.ok ? 'ok' : (it.state === 'warn' ? 'warn' : 'bad');
+        const si = it.ok ? '✓' : (it.state === 'warn' ? '!' : '✗');
+        const sc = it.ok ? 'good' : (it.state === 'warn' ? 'warn' : 'red');
+        return e('div', { key: i, className: 'check ' + cls },
+          e('span', { className: sc }, si),
+          e('div', null,
+            e('strong', null, it.label),
+            e('div', { className: 'muted' }, it.detail),
+            e('details', { style: { marginTop: 4 } },
+              e('summary', { style: { cursor: 'pointer', fontSize: 12, opacity: .8 } }, '这是什么 / 为什么要管'),
+              e('div', { className: 'muted', style: { marginTop: 4, lineHeight: 1.6 } },
+                e('div', null, e('strong', null, '在管什么：'), it.what || ''),
+                e('div', null, e('strong', null, '坏了会怎样：'), it.why || ''),
+                e('div', null, e('strong', null, '怎么修：'), it.how || '')))));
+      });
+
+      /* 修复按钮抽成变量：放在 devCard 里会多三层嵌套，括号一错就难查。 */
+      const fixBtn = anyFixable ? e('div', { className: 'btns', style: { marginTop: 8 } },
+        B('预览并可修复 hmr', async () => {
+          const pv = await post(`${API}/fix-hmr`, { dryRun: true });
+          if (!pv || pv.ok !== true) return pv;
+          const okGo = (typeof window !== 'undefined' && window.confirm)
+            ? window.confirm(`将从「${pv.preview.source}」恢复 hmr 配置；\n\n`
+              + `将追加 ${pv.preview.addedLines} 行，若有残留的孤儿注释会先清掉。\n`
+              + `写入前会自动备份本机原文件。\n\n继续？`)
+            : true;
+          if (!okGo) return { ok: true, cancelled: true };
+          const done = await post(`${API}/fix-hmr`, {});
+          if (done && done.ok) await refresh(true);
+          return done;
+        }, 'primary')) : null;
+
+      /* 重启提示：hmr 的 base/root 是启动期配置，修完必须完全退出一次。
+         这条**必须显示**，否则用户会以为修完立刻就好了。 */
+      const restartHint = devBad.some(x => x.id === 'hmr')
+        ? e('div', { className: 'muted', style: { marginTop: 6 } },
+          '⚠ hmr 的 base/root 是启动期配置：恢复后需要完全退出 App 一次（不是关窗口）才生效。')
+        : null;
+
+      const pluginBad = devBad.find(x => x.id === 'plugins');
+      const pluginRowList = pluginBad
+        ? e('details', { style: { marginTop: 6 } },
+          e('summary', { style: { cursor: 'pointer', fontSize: 12, opacity: .85 } }, '看每个插件的状态'),
+          e('div', { style: { marginTop: 6 } },
+            (pluginBad.rows || []).map((r, i) => e('div', {
+              key: i, className: 'check ' + (r.ok ? 'ok' : 'bad'), style: { fontSize: 12 },
+            },
+            e('span', { className: r.ok ? 'good' : 'red' }, r.ok ? '✓' : '✗'),
+            e('div', null, e('code', null, r.name), ' — ', r.detail)))))
+        : null;
+
+      const devCard = (dev && devItems.length) ? e('div', { className: 'card' },
+        e('h3', null, '插件与开发环境',
+          e('span', { className: devBad.length ? 'warn' : 'good' },
+            devBad.length ? ` ● ${devBad.length} 项待处理` : ' ● 正常')),
+        /* 每项一行：状态 + 名称 + detail。点开就地看 why/how，不让人翻文档。 */
+        devRows,
+        pluginRowList,
+        /* 修复按钮：只有 hmr 可修才显示，且走 dryRun → 确认 → 写入 两步。 */
+        fixBtn,
+        restartHint
+      ) : null;
+
       /* 侧边栏不再内嵌输入框（ADR-022 分工：配置只在设置里改）。
          这里只告诉用户“去哪填 + 填什么”，不再重复一套输入 + 保存按钮，
          避免“两处都能填”的混乱，也去掉了两条保存链路的竞态。 */
@@ -1352,6 +1428,9 @@ function checkedAtText(atMs) {
           doctorCard,
           memoryCard,
           selfCheckCard,
+          /* 插件与开发环境：必须紧跟自检卡。两者一个回答「能不能同步」、
+             一个回答「本机能不能干活」，放在一起才不会只看到一半真相。 */
+          devCard,
 
           /* 说明性内容折叠：不需要每次进来都看到，但它又必须可查。 */
           e('details', { className: 'card', style: { padding: '8px 14px' } },

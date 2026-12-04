@@ -13,8 +13,7 @@
 > 不记版本；清单落 `dsh-home/plugins/manifest.json`，随同步走；恢复是「预览 → 确认 → 执行」，
 > npm 走宿主 `pluginManager` 服务、link 写回依赖后 pnpm install；带开关（默认关，与 dsh-market
 > 的备份导出二选一）。
-
-0.17.0 是**会话日志守卫版**（ADR-043）：修一个真实故障——`/sync` 的 apply 把停滞 payload 盖到正在写的本机日志上，DSH 继续追加后磁盘出现 seq 断口，历史打不开。新增 `lib/sessionlog.js`（只读解压 zstd 多帧 + seq 连续性检查），`applyPayload` 在写本机前做内容守卫：payload 解不开、有 seq 断口、或 payload 是本机日志的严格前缀（本机更新）时跳过。根因是 `DSH_SESSION_ID` 在插件宿主进程里一直是空的，旧的 `skipActive` 形同虚设。
+0.18.0 是**开发环境体检版**（ADR-044）：`selfCheck` 之前只回答「同步链路通不通」，不看「本机还能不能干活」。新增两项**静默降级**检查：① **hmr 行体检**——`desktop` profile 的 `cordis.patch.yml` 里 `- id: hmr` 一旦没了，宿主半热重载就失效，改 `index.js` 表面正常、实际不生效；② **插件注册链路体检**——逐条核对 `link:` 目标目录、`node_modules` 软链、`bundles` 可解析性，回答新机器「还差什么」。两项都只读探针，结果放在 `selfCheck.dev`，**不污染 `ready`**（同步能用 ≠ 开发环境健康，不能混成一个绿灯）。新增 `GET /api/dsh-synchub/plugin-health` 与 `POST /api/dsh-synchub/fix-hmr`（支持 `dryRun`，写前自动备份，改后回读确认，并清理残留的孤儿注释、保留原文件 EOL 风格）。面板新增「插件与开发环境」卡，紧跟自检卡。另将 `pluginSync.enabled` 默认改为 `true`（只写名字与 link 路径，不搬插件本体）。
 
 0.16.0 是**侧栏编辑记忆版**（阶段④，ADR-042）：侧栏「⑦ 记忆地图」新增「编辑记忆文件」——选文件、读取、修改、备份后写回。写入走路径白名单（仅 `~/.dsh/memory/` 与 `<工作区>/memory/` 下的 `.md`）+ `confirm=WRITE` 闸门 + 写前备份。
 

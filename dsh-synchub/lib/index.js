@@ -34,7 +34,7 @@ const execFileAsync = promisify(execFile);
 
 const name = 'dsh-synchub';
 const inject = ['webServer'];
-const VERSION = '0.17.0';
+const VERSION = '0.18.0';
 /* 分支不能写死。远端仓库可能是 master（GitHub 旧默认）也可能是 main，
    写死一个就会在已有仓库上推出一个**平行的空历史分支**。
    优先级：config.channels[ch].branch → 远端 HEAD 指向的分支 → DEFAULT_BRANCH。 */
@@ -357,7 +357,12 @@ const DEFAULTS = {
   /* 插件清单备份/恢复（ADR-038）。只记名字（npm）与名字+位置（link），不记版本。
      enabled 默认关：与 dsh-market 的备份导出二选一，避免两处同时判定插件清单；
      autoMinutes=0 表示不自动，只在面板手动触发。 */
-  pluginSync: { enabled: false, autoMinutes: 0, includeLink: true },
+  /* 插件清单备份默认打开（v0.18.0 改）：
+     它只写「装了哪些插件」的清单（名字 + link 路径），不搬插件本体，也不含凭据。
+     新机器的真实痛点就是「不知道该装哪些」，默认关等于把这块地白放着。
+     它只进 payload/plugins/manifest.json，不进 profile 的 package.json，
+     所以不会把绝对路径写进另一台必需的启动文件（那是 profileManifest 面的事，仍默认关）。 */
+  pluginSync: { enabled: true, autoMinutes: 0, includeLink: true },
   /* 记忆管理（阶段②，ADR-040）：
      - onArchive：会话归档时是否自动总结并写入该工作区的 memory/PROJECT.md
      - workspaces：逐工作区开关（name = workspace.json 的 title）

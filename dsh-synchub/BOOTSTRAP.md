@@ -410,6 +410,10 @@ Copy-Item "$($b.FullName)\storages\workspace.json" "$env:USERPROFILE\.dsh\storag
 |---|---|---|
 | 侧边栏/设置里看不到 Msynchub | 缺 `exports["./client"]` 或 `inject` 漏列服务（本插件 inject=['slots'] 是对的） | 查 package.json exports；打桩跑 `apply` 看缺什么 |
 | 改了代码没生效 | 改的是 `index.js` 但没重启 / `client.js` 没刷页面 | 按 §0 表处理 |
+| **改 `index.js` 不生效，也没报错** | `cordis.patch.yml` 里的 `- id: hmr` 没了（被外部写入整份冲掉过）。没它 `dsh-hmr` 的 `root=[]`，根本不监听模块代码 | 侧栏「插件与开发环境」会报到；点「预览并可修复 hmr」一键恢复（写前自动备份）。**恢复后需完全退出 App 一次** |
+| hmr 行了但还是不热重载 | `base` 没写 / 不是 `file://` URL；或 `root` 指向了仓库根 | 同上卡片会报「写法有问题」；`base` 必须 `file:///C:/dsh`，`root` 只能到插件目录 |
+| 新机器上插件面板/工具全没了 | `profileManifest` 面默认不同步（含 `link:` 绝对路径），新机器没 clone 到约定路径 | 「插件与开发环境」→ 看每个插件的状态，按缺失项 `install.ps1 -Only <名字>` |
+| 热重载突然自己停了 | 改动的模块被判为 `host-module`/`unmanaged-plugin` → 进 `pending` 队列，**保持旧代码直到重启**（这是平台设计，不是 bug） | 日志会有 `changed modules keep running their previous code until a restart`；完全退出 App 一次 |
 | 面板「未初始化」但明明有 config.json | 状态接口读的是磁盘事实，草稿未保存 | 设置页点「保存」 |
 | 在侧边栏填了地址但保存没生效 | **0.5.4 已修**：旧版把 setter 用错导致输入被丢 | 升级到 0.5.4 后完全重启；仍复现就截图保存时的接口响应 |
 | 设置里保存成功后侧边栏信息没了 | **0.5.4 已修**：旧版侧边栏会把整份配置回写覆盖 | 升级后完全重启；侧边栏现在只改通道地址 |
