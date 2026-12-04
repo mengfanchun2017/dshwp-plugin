@@ -3057,8 +3057,26 @@ async function fixHmr(cfg, opts = {}) {
   let from = entry.start;
   while (from > 0 && /^\s*#/.test(src.text.split('\n')[from - 1])) from -= 1;
   const block = src.text.split('\n').slice(from, entry.end).join('\n').replace(/\s+$/, '');
-  const next = `${current.replace(/\s+$/, '')}\n\n${block}\n`;
-  const preview = { file, source: src.source, addedLines: block.split('\n').length, beforeBytes: Buffer.byteLength(current), afterBytes: Buffer.byteLength(next) };
+
+  /* EOL 不能混。这个文件历史上是 LF（WatchConfig / config-editor 都按文本整份重写），
+     但它也可能被外部工具改成 CRLF。下面一律按「本机现有风格」输出：
+       ① 本机已经是 CRLF 为主 → 新内容也用 CRLF；
+       ② 本机是 LF → 用 LF。
+     不这么做会出现「新增段 LF、原有段 CRLF」的混行文件，git diff 会整文件变红。 */
+  const crlfCount = (current.match(/\r\n/g) || []).length;
+  const lfCount = (current.match(/(?<!\r)\n/g) || []).length;
+  const useCrlf = crlfCount > lfCount;
+  const eol = useCrlf ? '\r\n' : '\n';
+  // 先把本机正文与要插入的块都归一到 LF，拼完再按目标 EOL 输出
+  const currentLf = current.replace(/\r\n/g, '\n').replace(/\s+$/, '');
+  const blockLf = block.replace(/\r\n/g, '\n');
+  const nextLf = `${currentLf}${eol === '\r\n' ? '\r\n\r\n' : '\n\n'}${blockLf}${eol === '\r\n' ? '\r\n' : '\n'}`;
+  const next = useCrlf ? nextLf.replace(/\r\n/g, '\n').replace(/\n/g, '\r\n') : nextLf;
+  const preview = {
+    file, source: src.source, addedLines: block.split('\n').length,
+    beforeBytes: Buffer.byteLength(current), afterBytes: Buffer.byteLength(next),
+    eol: useCrlf ? 'CRLF' : 'LF',
+  };
   if (opts.dryRun) return { ok: true, dryRun: true, preview, block };
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const backup = `${file}.bak-fixhmr-${stamp}`;
