@@ -155,7 +155,19 @@ const SURFACES = [
     note: 'sha256 内容寻址，跨工作区共享，与路径无关',
   },
   {
+    id: 'skills',
+    channel: 'config',
+    label: '技能库',
+    tier: 'safe',
+    on: true,
+    roots: ['skills'],
+    exclude: [],
+    note: '用户级技能文件 ~/.dsh/skills/（一个目录 = 一个技能，含 SKILL.md）；技能的安装/更新由 dsh-market 管',
+  },
+  {
     id: 'agentInstructions',
+    channel: 'config',
+    label: '全局记忆文件',
     channel: 'config',
     label: '全局记忆文件',
     tier: 'safe',
@@ -699,8 +711,11 @@ async function fetchRemote(channel, remote, cfg) {
 }
 
 /* 仓库根 README（ADR-037）：让人打开仓库就知道每个目录是什么。
-   只在缺失时写入，不覆盖用户自己的修改。 */
+   带版本标记：插件自己生成的旧版会升级重写；没有标记的一律当作用户自己写的，不动。 */
+const REPO_README_VERSION = 2;
+const REPO_README_MARKER = `<!-- dsh-synchub:readme:v${REPO_README_VERSION} -->`;
 const REPO_README = [
+  REPO_README_MARKER,
   '# dsh-msynchub · DSH 同步仓库',
   '',
   '这是 `dsh-synchub` 插件的**唯一**同步仓库：多台机器共用，一台推、其它拉。',
@@ -711,9 +726,24 @@ const REPO_README = [
   '| `dsh-home/sessions/` | 会话日志（zstd 压缩；子目录名 = 工作区绝对路径编码） |',
   '| `dsh-home/storages/` | 工作区登记表 `workspace.json` + 投影缓存 |',
   '| `dsh-home/attachments/` | 附件池（sha256 内容寻址） |',
-  '| `dsh-home/skills/` | 技能文件本体 |',
-  '| `dsh-home/profiles/<profile>/` | DSH 配置层（cordis*.yml，不含密钥） |',
+  '| `dsh-home/memory/` | 用户级记忆 `~/.dsh/memory/`（归档总结写在这里） |',
   '| `dsh-home/AGENTS.md` | 用户全局规则 |',
+  '',
+  '## 技能在哪',
+  '',
+  '`dsh-home/skills/` 就是本机 `~/.dsh/skills/` 的镜像，**一个目录 = 一个技能**：',
+  '',
+  '```',
+  'dsh-home/skills/<技能名>/',
+  '├─ SKILL.md          ← 技能正文（含 name: 与 description:）',
+  '├─ references/       ← 可选：参考文档',
+  '└─ templates/        ← 可选：模板',
+  '```',
+  '',
+  '- **看有哪些技能**：列 `dsh-home/skills/` 的目录名，或读每个 `SKILL.md` 的 `description`。',
+  '- **搜内容**：`grep -ri "<关键词>" dsh-home/skills --include=*.md`。',
+  '- **不同步的**：`<工作区>/.dsh/skills` 与 `.agents/skills` 归各工作区自己的 git；本仓库只同步用户级 `~/.dsh/skills/`。',
+  '- 技能的安装/更新由 dsh-market 与用户自己管；本仓库只负责把技能文件跨机搬过来。',
   '',
   '- **谁推的**：看提交消息尾注 `Synchub-Machine` / `Synchub-At`。',
   '- **怎么恢复**：另一台装好 DSH 与本插件，填这个仓库地址，点「拉取并应用」。',
@@ -733,7 +763,17 @@ function ensureRepoScaffold(dir) {
   } catch { /* 迁移失败不阻断；最坏是两套目录并存，用户能看到 */ }
   try {
     const rm = path.join(dir, 'README.md');
-    if (!fs.existsSync(rm)) fs.writeFileSync(rm, REPO_README, 'utf8');
+    let write = !fs.existsSync(rm);
+    if (!write) {
+      try {
+        const cur = fs.readFileSync(rm, 'utf8');
+        const m = /<!-- dsh-synchub:readme:v(\d+) -->/.exec(cur);
+        // 插件自己生成的旧版本 → 升级重写；含已摘除目录（profiles/）的旧模板 → 重写。
+        write = Boolean(m && Number(m[1]) < REPO_README_VERSION)
+          || (!m && cur.includes('dsh-home/profiles/'));
+      } catch { write = true; }
+    }
+    if (write) fs.writeFileSync(rm, REPO_README, 'utf8');
   } catch { /* README 写不了不影响同步 */ }
 }
 
