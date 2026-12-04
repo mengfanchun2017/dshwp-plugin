@@ -1,6 +1,6 @@
 # dsh-synchub · Msynchub（同步中心）
 
-把 DSH 的**会话、工作区、附件、技能、配置层**同步到你自己的私有 Git 仓库，
+把 DSH 的**会话、工作区、附件、全局 AGENTS.md、用户记忆**同步到你自己的私有 Git 仓库，
 并用一个侧边栏面板把「现在能不能开工 / 该先拉还是先推 / 哪些目录动不得」讲清楚。
 
 > **三份文档分工**：本 [`README.md`](./README.md)=怎么用；[`BOOTSTRAP.md`](./BOOTSTRAP.md)=怎么做（安装/验证/排错/迁移/命令行）；[`ADR.md`](./ADR.md)=为什么（决策+反面代价+已否决方案）。详细调研在 [`docs/`](./docs/)。
@@ -13,6 +13,7 @@
 > 不记版本；清单落 `dsh-home/plugins/manifest.json`，随同步走；恢复是「预览 → 确认 → 执行」，
 > npm 走宿主 `pluginManager` 服务、link 写回依赖后 pnpm install；带开关（默认关，与 dsh-market
 > 的备份导出二选一）。
+0.20.0 是**做减法版**（ADR-046）：摘掉四类与其他入口重复或不需要的东西 —— 技能库同步面、DSH 配置层同步面（模型/端点/MCP/变量名）、插件清单备份/恢复、目录清单里 11 行「永不同步」。设置页同步收缩：删掉插件清单卡，「诊断与维护」默认折叠，记忆管理的高级项折叠。技能文件与插件配置改为每台机器自己维护。
 0.19.0 是**代码仓库发现版**（ADR-045）：设置页「代码仓库同步」新增「扫描候选」（只读：候选 = DSH 工作区 + 从「工作区根目录」往下找；**默认全不勾**，勾中点「加入选中」只进草稿，仍要按「保存」才登记）与每行「启用」勾选；修同名不同路径的仓库被静默丢弃、删掉死字段 per-repo 自动间隔。
 0.18.0 是**开发环境体检版**（ADR-044）：`selfCheck` 之前只回答「同步链路通不通」，不看「本机还能不能干活」。新增两项**静默降级**检查：① **hmr 行体检**——`desktop` profile 的 `cordis.patch.yml` 里 `- id: hmr` 一旦没了，宿主半热重载就失效，改 `index.js` 表面正常、实际不生效；② **插件注册链路体检**——逐条核对 `link:` 目标目录、`node_modules` 软链、`bundles` 可解析性，回答新机器「还差什么」。两项都只读探针，结果放在 `selfCheck.dev`，**不污染 `ready`**（同步能用 ≠ 开发环境健康，不能混成一个绿灯）。新增 `GET /api/dsh-synchub/plugin-health` 与 `POST /api/dsh-synchub/fix-hmr`（支持 `dryRun`，写前自动备份，改后回读确认，并清理残留的孤儿注释、保留原文件 EOL 风格）。面板新增「插件与开发环境」卡，紧跟自检卡。另将 `pluginSync.enabled` 默认改为 `true`（只写名字与 link 路径，不搬插件本体）。
 
@@ -209,8 +210,7 @@ dsh-msynchub/
    ├─ sessions/              ← 会话日志（zstd；子目录名 = 工作区绝对路径编码）
    ├─ storages/              ← 工作区登记表 workspace.json + 投影缓存
    ├─ attachments/           ← 附件池（sha256 内容寻址）
-   ├─ skills/                ← 技能文件本体
-   ├─ profiles/<profile>/    ← DSH 配置层（cordis*.yml，不含密钥）
+   ├─ memory/               ← 用户级记忆 ~/.dsh/memory/
    └─ AGENTS.md              ← 用户全局规则
 ```
 
@@ -220,7 +220,7 @@ dsh-msynchub/
 ### 为什么用 Git 而不是自己写 manifest
 
 - `HEAD` 的树**就是**权威文件清单——不存在「清单与实际不同步」这种 bug
-- 内容寻址自动去重（同一份附件、同一版技能不会存两遍）
+- 内容寻址自动去重（同一份附件、同一版记忆不会存两遍）
 - `--ff-only` 天然提供「落后就拒绝」的冲突检测
 - 任何时刻可回滚到任意历史点
 - 断网也只是推送失败，本地历史照常积累
@@ -264,24 +264,9 @@ surfaceEnabled(surface, cfg) => Boolean(cfg.surfaces[surface.id]) && surface.tie
 | `sessions` | `sessions/**` | zstd 多帧压缩的会话日志，目录名是工作区绝对路径的编码 |
 | `storages` | `storages/**` | `workspace.json` 决定会话归属哪个工作区；`session_projcache` 存 `cwd` |
 | `attachments` | `attachments/**` | sha256 内容寻址，与路径无关，跨工作区共享 |
-| `skills` | `skills/**` | 技能文件本体；技能的**安装**仍走 dsh-market |
 | `agentInstructions` | `AGENTS.md`（仅全局） | 用户全局规则（DSH 每次会话注入）。工作区内的 AGENTS.md 归各工作区自己的 git 管，synchub 不碰 |
 
-> `~/.dsh/skills/<名>/` 里的技能目录**不是插件目录**。
-> 插件（`dsh-rag` / `dsh-preview-editor`）在 `profiles/desktop/node_modules/`，
-> 技能是独立复制的 markdown 文档，**不是软链，也不从插件包里读**。同名是因为
-> 这个插件的用法值得写成可加载的文档。详见 [`../ARCHITECTURE.md`](../ARCHITECTURE.md) §1。
 
-### caution（默认开，但要看一眼再开）
-
-| id | 内容 | 为什么只是 caution |
-|---|---|---|
-| `profileConfig` | `profiles/<p>/cordis.patch.yml`、`cordis.yml` | 本机实测只含 `apiKeyEnv` 的**变量名**（`OFFICE_API_KEY` 等）和 baseURL，不含密钥。但 baseURL 是环境特有的，换网络可能连不上 |
-
-> **MCP 配置就在这一层**：一条 server = 一行 `@deepseek-ai/dsh-mcp-client`，不存在全局 `mcp.json`。
-> 它会跟着 `profileConfig` 走——所以跨机前先看 `url` / `command` 是不是本机特有。
-> 更稳的做法是把 MCP 行写进本仓库某个插件的 `cordis.patch.yml`，跟着 `plugpush` 走。
-> 详见 [`../ARCHITECTURE.md`](../ARCHITECTURE.md) §2。
 
 ### danger（**永远不同步**，不可开启）
 
@@ -302,11 +287,6 @@ surfaceEnabled(surface, cfg) => Boolean(cfg.surfaces[surface.id]) && surface.tie
 插件清单整份（`package.json`）不同步是刻意的：**插件由 `dsh-market` 管**，
 而 `link:` 规格里的绝对路径本来就不能跨机搬运。
 
-> **例外（ADR-038，0.12.0 起）**：新增「插件清单备份」——只记**名字**（npm）与
-> **名字+目标位置**（link），不含绝对路径 spec、不含版本，落 `payload/plugins/manifest.json`，
-> 复用 config 仓库。恢复走「预览 → 确认 → 执行」，npm 用宿主 `pluginManager` 服务安装，
-> link 校验目标存在后重新链接。开关 `cfg.pluginSync.enabled`（默认关），与 dsh-market 的
-> 备份导出二选一。详见 [`ADR.md` ADR-038](./ADR.md)。
 ---
 
 ## 4. 三条硬规则
@@ -418,30 +398,22 @@ statusPayload():
 
 ## 6. 目录一览（面板里能看到的就是这些）
 
-`GET /api/dsh-synchub/map` 返回 17 行：7 个可同步面 + 10 个不同步目录。
+`GET /api/dsh-synchub/map` 返回 **6 行**：本插件会同步的面（sessions / storages / attachments / agentInstructions / memory）+ 一个永不同步的 profileManifest。
 每行含 `paths / tier / syncOn / files / bytes / note / exists`。
 
-后 4 行（`logs` / `profileOther` / `deviceId` / `quarantine`）是补上的：
-每个机器上的目录都必须能回答「为什么它不在里面」，否则下次迁移时又得重新猜。
-
-危险目录默认**不统计大小**（`deep=1` 才算，且排除 `runtimes` / `caches` /
-`profileOther` / `logs` 这类畸大或无穷尽的目录）。
-界面在未统计时显示 `—` 而不是 `0`——避免把「没数」看成「是空的」。
+不再列「永不同步」的目录（凭据 / 登录态 / 运行时 / 缓存 / 日志 / 设备 ID 等）—— 它们永远不进仓库，各自在本机重建；原因写在本节末与 ADR。
 本机实测规模（示例机器，2026-11-12）：
 
 ```
 sessions         71 文件    52.8 MB
 storages         73 文件     3.9 MB
 attachments      45 文件     3.3 MB
-skills           19 文件    45.7 KB   ← 仅 skills/（2026-11-12 移除了 skill-manager）
-profileConfig     2 文件    54.4 KB
+memory            0 文件    0.0 KB
+agentInstructions 1 文件    21.2 KB
 profileManifest   2 文件     1.4 KB   ← 不同步
 ```
 
-不同步的部分只是列出来给你确认「它确实被排除在外」，不是让你去算它多大。
-其中 `mobile-access` 的 21 个文件里有 14.2 MB 是 iroh TLS 私钥——
-这是整个 `~/.dsh` 里最不能进仓库的东西，deep 模式下能看到它被单独标出来。
-
+> 不同步的东西只是不再列出来；「为什么不进来」的原因保留在 §3 的 danger 表与 ADR 里。
 ---
 
 ## 6.5 记忆地图（只读）
@@ -453,7 +425,7 @@ DSH 的「记忆」不是一个文件，而是几层。侧边栏「⑦ 记忆地
 | 记忆文件 | `<工作区>/memory/`、`~/.dsh/memory/USER.md` | Msynchub（归档时写入，后续阶段纳入同步） |
 | 用户全局规则 | `~/.dsh/AGENTS.md`、`~/.agents/AGENTS.md`（预留位） | synchub 同步前者；后者不同步 |
 | 项目规则 | 项目根（最近 `.git`）→ 工作区路径每层的 `AGENTS.md`/`CLAUDE.md`、`*.local.md` | 各工作区自己的 git |
-| 技能 | `<项目根>/.dsh/skills`、`<项目根>/.agents/skills`、`~/.dsh/skills`、`~/.agents/skills` | 项目级归工作区 git；用户级 `~/.dsh/skills` 已同步 |
+| 技能 | `<项目根>/.dsh/skills`、`<项目根>/.agents/skills`、`~/.dsh/skills`、`~/.agents/skills` | 项目级归工作区 git；用户级不同步，各自在本机维护 |
 | 会话日志 | `~/.dsh/sessions/**` | synchub 同步（只搬字节，不解压） |
 
 API：`GET /api/dsh-synchub/memory-map`。**只读，不写盘**；枚举失败按「不存在」处理，不让整张表崩。
@@ -552,10 +524,6 @@ API：`GET /api/dsh-synchub/memory-map`。**只读，不写盘**；枚举失败�
 > 删除后必须**完全退出 DSH 再重启**才会生效。该操作只删本机正文，不动同步镜像；要清远端需显式 `prune`。
 | `GET /session-note?id=<id>[&filename=…]` | 蒸馏模板预览（只读；落点=会话所属工作区 docs/session-notes/） | 否 |
 | `POST /session-note` `{id, content, confirm:'WRITE'}` | 人工蒸馏文档写盘（confirm 闸门，原样模板拒绝） | 是（写工作区文件） |
-| `GET /plugin-backup` | 插件清单备份状态（开关/间隔/清单摘要） | 否 |
-| `POST /plugin-backup` | **备份插件清单**（只记名字/位置，不记版本；无变化不写盘） | 是（写 dsh-home/plugins/manifest.json + 提交） |
-| `GET /plugin-restore` | 恢复预览（只读：新增 npm / 重新链接 link / 目标缺失） | 否 |
-| `POST /plugin-restore` `{confirm:'RESTORE'}` | 恢复执行：npm 走宿主服务，link 写回依赖 + pnpm install | 是（装插件 / 改 package.json） |
 
 > **会话蒸馏成文档**（0.5.0，ADR-006/015）：面板「⑤」给一份五章模板（确定结论 / 决策与理由 / 待办 / 文件路径 / 过程性细节），**由人填写后确认写盘**，不自动解码 compact 摘要。文档落在会话所属工作区的 `docs/session-notes/`，由工作区 git 管、跨机可见，`dsh-synchub` 不搬运它。
 
@@ -586,7 +554,7 @@ $DSH_HOME/dsh-synchub/
   "remote": "https://github.com/<你>/dsh-msynchub",
   "workspace": "C:\\dsh\\workspace1",
   "surfaces": { "sessions": true, "storages": true, "attachments": true,
-                "skills": true, "agentInstructions": true, "profileConfig": true, "profileManifest": false },
+                "agentInstructions": true, "memory": true, "profileManifest": false },
   "idlePushMinutes": 20,
   "autoPush": false,
   "staleHours": 48
@@ -605,7 +573,7 @@ $DSH_HOME/dsh-synchub/
 | 入口 | 只用做这些 | 不做什么 |
 |---|---|---|
 | **侧边栏 Msynchub** | ① **仪表盘**（一句话结论 + 四个数字 + 下次自动）；② **分叉二选一卡**（两台各自推过时）；③ 自检结论（就绪/待处理 + 逐步引导）；④ 通道快照（落后/领先/脏）；⑤ 空闲开关一行摘要；⑥ 目录地图；⑦ 按钮：立即同步（主）/ 提交并推送 / 拉取并应用 / 重新检查；⑧ 高级操作折叠区 | **不写任何配置**（不内嵌输入框，也没有保存按钮） |
-| **设置 → Msynchub** | **唯一配置入口**：① 必做：仓库地址（唯一仓库 dsh-msynchub）；② 可选：本机设置与工作区映射、同步面开关；③ 诊断与维护：当前状态、检查结果、目录清单 | 不放日常同步按钮 |
+| **设置 → Msynchub** | **唯一配置入口**：① 必做：仓库地址；② 可选：本机设置、记忆管理、同步面开关、代码仓库同步；③ 诊断与维护（默认折叠） | 不放日常同步按钮 |
 
 **自检怎么用**：打开侧边栏，第一张卡直接告诉你结论。
 - `✓ 同步已就绪` → 点「立即同步」（拉+推一口气；0.6.0 前是分两个按钮）。

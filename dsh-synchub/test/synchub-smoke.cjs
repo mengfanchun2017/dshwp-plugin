@@ -38,13 +38,13 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
     webServer: { register(def) { routes.push(def); return () => {}; } },
   };
   idx.apply(ctx, {});
-  assert.equal(routes.length, 38, '应注册 38 条路由（含 repos/candidates / session-doctor / plugin-health / fix-hmr / plugin-backup / plugin-restore / memory-* / llm-options）');
+  assert.equal(routes.length, 36, '应注册 36 条路由（含 repos/candidates / session-doctor / plugin-health / fix-hmr / memory-* / llm-options）');
   const paths = routes.map(r => r.path);
   for (const p of [
     'config', 'status', 'state', 'install-info', 'self-check', 'workspaces', 'map', 'memory-map', 'memory', 'memory/archive', 'memory/tidy', 'memory/file', 'preflight', 'check', 'scan', 'stage',
     'pull', 'push', 'sync', 'auto', 'purge-session', 'purge-session/help', 'session-note', 'session-move', 'session-move/help', 'session-move/group',
     'diverge', 'diverge/resolve', 'repos', 'repos/candidates', 'repos/sync', 'session-doctor', 'session-doctor/help',
-    'plugin-backup', 'plugin-restore', 'llm-options',
+    'llm-options',
   ]) {
     assert.ok(paths.includes('/api/dsh-synchub/' + p), '缺路由 ' + p);
   }

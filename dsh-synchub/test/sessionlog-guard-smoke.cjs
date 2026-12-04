@@ -80,7 +80,7 @@ async function writeFile(p, buf) {
   const sessRel = 'sessions/--C-tmp--/session-test/session.v4.jsonl.zstd';
   const payloadFile = path.join(payloadRoot, sessRel);
   const localFile = path.join(process.env.DSH_HOME, sessRel);
-  const cfg = { surfaces: { sessions: true, skills: true } };
+  const cfg = { surfaces: { sessions: true, memory: true } };
 
   // 1. 本机更新（payload 是本机前缀）→ 跳过，本机字节不变
   await writeFile(localFile, makeLog([0, 1, 2, 3]));
@@ -130,12 +130,12 @@ async function writeFile(p, buf) {
   assert.deepEqual(fs.readFileSync(localFile), makeLog([0, 1]));
   console.log('  ok - 初始态（本机缺文件）应用');
 
-  // 6. 非会话文件不受守卫影响（skills 正常覆盖）
-  const skillRel = 'skills/a.md';
-  await writeFile(path.join(payloadRoot, skillRel), Buffer.from('new'));
-  await writeFile(path.join(process.env.DSH_HOME, skillRel), Buffer.from('old'));
+  // 6. 非会话文件不受守卫影响（记忆文件正常覆盖）
+  const memRel = 'memory/a.md';
+  await writeFile(path.join(payloadRoot, memRel), Buffer.from('new'));
+  await writeFile(path.join(process.env.DSH_HOME, memRel), Buffer.from('old'));
   r = await idx.__test.applyPayload(cfg, {});
-  assert.equal(fs.readFileSync(path.join(process.env.DSH_HOME, skillRel), 'utf8'), 'new', 'skills 应正常覆盖');
+  assert.equal(fs.readFileSync(path.join(process.env.DSH_HOME, memRel), 'utf8'), 'new', '记忆文件应正常覆盖');
   console.log('  ok - 非会话文件不受守卫影响');
 
   console.log('\nsessionlog-guard-smoke: 全绿');

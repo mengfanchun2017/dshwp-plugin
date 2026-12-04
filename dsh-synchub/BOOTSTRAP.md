@@ -210,7 +210,7 @@ Get-ChildItem "$P\test" -Filter *.cjs | Sort-Object Name | ForEach-Object {
 | 套件 | 盯什么 |
 |---|---|
 | `render-smoke.cjs` | 浏览器半**真渲染**：首帧/有数据/报错/钩子序（含 E0b+E0c 体检卡） |
-| `synchub-smoke.cjs` | 38 路由注册 + 三槽 + CSS + 新卡片 |
+| `synchub-smoke.cjs` | 36 路由注册 + 三槽 + CSS + 新卡片 |
 | `sessiondoctor-smoke.cjs` | 体检引擎：**23 条**，只读性/confirm 闸门/不误报 subagent/回滚点原文 + **J 组 6 条职责边界**（impact 不漏网 / health 三态 / 一键救援不碰空组） |
 | `sessionmove-smoke.cjs` | 单条+批量迁移（含 14 个真实目录交叉验证） |
 | `purge-smoke.cjs` | 受控删除 |
@@ -223,9 +223,8 @@ Get-ChildItem "$P\test" -Filter *.cjs | Sort-Object Name | ForEach-Object {
 | `memoryarchive-smoke.cjs` | 归档引擎：读会话（zstd 多帧）/ 定位落点 / 备份后追加 + 初始态 / 损坏会话 / 未分组 |
 | `memorymap-smoke.cjs` | 记忆地图枚举：完整场 / 初始态（空 DSH_HOME）/ 失败态（workspace.json 损坏）/ 边界（无 .git、路径不存在） |
 | `single-smoke.cjs` | 唯一仓库（ADR-037）：单仓库抽象 / dsh-home 落点 / payload→dsh-home 迁移 + README / 单通道状态 / 失败态 |
-| `pluginbackup-smoke.cjs` | 插件清单备份/恢复（ADR-038）：分类 npm/link/git、不记版本、无变化不写盘、预览只读、确认闸门、开关关闭拒绝 |
 | `sessionlog-guard-smoke.cjs` | apply 守卫（ADR-043）：本机更新跳过 / payload 更新应用 / 坏 payload 跳过 / force 放行 / 初始态 / 非会话文件 |
-十六份 smoke 用临时夹具，**不碰真实 DSH 会话数据、不发网络请求**
+十五份 smoke 用临时夹具，**不碰真实 DSH 会话数据、不发网络请求**
 （`unsynced-smoke` / `repo-sync-smoke` 会读真实仓库目录，但**只读**：不 stage、不 commit、不 push）。
 
 > **为什么必须有 `render-smoke`（2026-11-18 踩过）**：`node --check` 只查语法。

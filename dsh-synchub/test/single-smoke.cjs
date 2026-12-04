@@ -24,13 +24,13 @@ function ok(name, cond, extra) {
   const dsh = path.join(root, 'dsh');
   const state = path.join(dsh, 'dsh-synchub');
   const all = path.join(state, 'repos', 'all');
-  fs.mkdirSync(path.join(dsh, 'skills'), { recursive: true });
+  fs.mkdirSync(path.join(dsh, 'memory'), { recursive: true });
   fs.mkdirSync(path.join(dsh, 'sessions', '--C-dsh-x--', 's1'), { recursive: true });
   fs.mkdirSync(path.join(dsh, 'storages'), { recursive: true });
   fs.mkdirSync(path.join(dsh, 'profiles', 'desktop'), { recursive: true });
   fs.mkdirSync(path.join(all, '.git'), { recursive: true });
   fs.writeFileSync(path.join(all, '.git', 'HEAD'), 'ref: refs/heads/main\n');
-  fs.writeFileSync(path.join(dsh, 'skills', 'a.md'), '# skill A\n');
+  fs.writeFileSync(path.join(dsh, 'memory', 'a.md'), '# memory A\n');
   fs.writeFileSync(path.join(dsh, 'sessions', '--C-dsh-x--', 's1', 'session.v4.jsonl.zstd'), 'BINARY');
   fs.writeFileSync(path.join(dsh, 'storages', 'workspace.json'), '{"tables":{"workspaces":{}}}');
   fs.writeFileSync(path.join(dsh, 'AGENTS.md'), '# 全局规则\n');
@@ -43,7 +43,7 @@ function ok(name, cond, extra) {
 
   const cfg = {
     machine: 'T', remote: '',
-    surfaces: { sessions: true, storages: true, attachments: true, skills: true, profileConfig: true, agentInstructions: true, profileManifest: false },
+    surfaces: { sessions: true, storages: true, attachments: true, memory: true, agentInstructions: true, profileManifest: false },
   };
 
   console.log('A. 纯函数：只剩一个仓库');
@@ -60,8 +60,8 @@ function ok(name, cond, extra) {
   ok('channels 不再存在', merged.channels === undefined);
 
   console.log('C. 同步面开关（没有分组概念）');
-  ok('safe 面默认可用', t.surfaceEnabled({ id: 'skills', channel: 'config', tier: 'safe' }, cfg));
-  ok('被关掉的面不可用', !t.surfaceEnabled({ id: 'skills', channel: 'config', tier: 'safe' }, { ...cfg, surfaces: { ...cfg.surfaces, skills: false } }));
+  ok('safe 面默认可用', t.surfaceEnabled({ id: 'memory', channel: 'config', tier: 'safe' }, cfg));
+  ok('被关掉的面不可用', !t.surfaceEnabled({ id: 'memory', channel: 'config', tier: 'safe' }, { ...cfg, surfaces: { ...cfg.surfaces, memory: false } }));
   ok('danger 面永远不可用', !t.surfaceEnabled({ id: 'profileManifest', channel: 'config', tier: 'danger' }, cfg));
 
   console.log('D. 脚手架：旧 payload/ → dsh-home/ + 生成 README');
@@ -80,10 +80,10 @@ function ok(name, cond, extra) {
 
   const diff0 = await t.diffLocalToPayload(cfg2);
   ok('diff 认得全局 AGENTS.md', diff0.added.some(a => a.rel === 'AGENTS.md'), JSON.stringify(diff0.added.map(a => a.rel)));
-  ok('diff 认得技能文件', diff0.added.some(a => a.rel === 'skills/a.md'));
+  ok('diff 认得记忆文件', diff0.added.some(a => a.rel === 'memory/a.md'));
 
   const staged = await t.stageChanges(cfg2);
-  ok('stage 写入了文件', staged.written >= 5, `written=${staged.written}`);
+  ok('stage 写入了文件', staged.written >= 4, `written=${staged.written}`);
   const payload = path.join(all, 'dsh-home');
   ok('payload 落在 repos/all/dsh-home', fs.existsSync(path.join(payload, 'AGENTS.md')));
   ok('repos/config 不该被创建', !fs.existsSync(path.join(state, 'repos', 'config')));
@@ -105,10 +105,10 @@ function ok(name, cond, extra) {
   ok('summary 不重复计数', sp.summary.unsynced === (st.unsynced || 0), JSON.stringify(sp.summary));
 
   console.log('G. apply 把 dsh-home 写回本机');
-  fs.rmSync(path.join(dsh, 'skills', 'a.md'));
+  fs.rmSync(path.join(dsh, 'memory', 'a.md'));
   const applied = await t.applyPayload(cfg2, {});
   ok('apply 成功', applied.ok === true);
-  ok('被删的技能文件恢复', fs.existsSync(path.join(dsh, 'skills', 'a.md')));
+  ok('被删的记忆文件恢复', fs.existsSync(path.join(dsh, 'memory', 'a.md')));
 
   console.log('H. 失败态：无 remote');
   const empty = { machine: 'T', remote: '', surfaces: {} };

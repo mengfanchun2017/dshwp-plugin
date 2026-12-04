@@ -183,8 +183,9 @@ ok('main 首帧有可见文字', p0.text.length > 100, 'text=' + p0.text.length)
 
 console.log('\nC. 有数据渲染（配置已读回 —— 线上白屏就发生在这里）');
 const conf = CONF.config;
-// SettingsSection 的 useState 顺序：form, saved, check, status, map, busy, msg, deep
-const settingsFilled = [conf, conf, { ok: true, checks: [] }, STATUS, MAP, '', { text: '', kind: '' }, false, null];
+// SettingsSection 的 useState 顺序：form, saved, check, status, map, busy, msg, memoryMap,
+// llmOpts, memId, memResult, memBusy, repoScanRoot, repoScan, repoScanBusy, repoScanPick
+const settingsFilled = [conf, conf, { ok: true, checks: [] }, STATUS, MAP, '', { text: '', kind: '' }, null, null];
 const s1 = renderTree(slots['settings.section'], settingsFilled);
 ok('settings.section 有数据不抛错', !s1.threw, s1.threw && s1.threw.message);
 ok('settings.section 有数据无子组件报错', s1.errors.length === 0, s1.errors.join('; '));
@@ -196,13 +197,13 @@ ok('settings.section 有分组标题', s1.text.indexOf('必做') >= 0 && s1.text
 // 空 workspaceMap 时，表格必须还有一行可编辑（否则「无法输入」回归）
 const emptyMapConf = JSON.parse(JSON.stringify(conf));
 emptyMapConf.workspaceMap = [];
-const s2 = renderTree(slots['settings.section'], [emptyMapConf, emptyMapConf, null, STATUS, MAP, '', { text: '', kind: '' }, false]);
+const s2 = renderTree(slots['settings.section'], [emptyMapConf, emptyMapConf, null, STATUS, MAP, '', { text: '', kind: '' }, null]);
 ok('空工作区映射仍渲染出输入行', !s2.threw && s2.text.indexOf('＋ 增加一行') >= 0, s2.threw && s2.threw.message);
 
 // missingInMap 非空：这条分支正是本次白屏的触发点，必须单独覆盖
 const missStatus = JSON.parse(JSON.stringify(STATUS));
 missStatus.workspaceReport.missingInMap = [{ name: 'base', path: 'C:\\dsh\\base', pathExists: true }];
-const s3 = renderTree(slots['settings.section'], [conf, conf, null, missStatus, MAP, '', { text: '', kind: '' }, false]);
+const s3 = renderTree(slots['settings.section'], [conf, conf, null, missStatus, MAP, '', { text: '', kind: '' }, null]);
 ok('missingInMap 非空分支不抛错', !s3.threw, s3.threw && s3.threw.message);
 ok('missingInMap 非空时出现「全部加入」', !s3.threw && s3.text.indexOf('全部加入') >= 0);
 ok('missingInMap 非空时出现「全部加入」', !s3.threw && s3.text.indexOf('全部加入') >= 0);
@@ -220,7 +221,7 @@ const scanPayload = {
   ],
 };
 const sScan = renderTree(slots['settings.section'],
-  [conf, conf, null, STATUS, MAP, '', { text: '', kind: '' }, false, null, null, null, null, '', '', scanPayload, false, {}]);
+  [conf, conf, null, STATUS, MAP, '', { text: '', kind: '' }, null, null, null, null, null, '', scanPayload, false, {}]);
 ok('候选结果渲染不抛错', !sScan.threw, sScan.threw && sScan.threw.message);
 ok('候选结果无子组件报错', sScan.errors.length === 0, sScan.errors.join('; '));
 ok('候选列出 git 仓库路径', !sScan.threw && sScan.text.indexOf('C:\\dsh\\dw-meshwork') >= 0);
@@ -232,7 +233,7 @@ const singleConf = JSON.parse(JSON.stringify(conf));
 singleConf.remote = 'https://github.com/u/dsh-msynchub.git';
 const singleStatus = JSON.parse(JSON.stringify(STATUS));
 singleStatus.channels = { all: { label: '同步仓库', remote: singleConf.remote, behind: 0, ahead: 0, unsynced: 0, lastCommitAt: null } };
-const sSingle = renderTree(slots['settings.section'], [singleConf, singleConf, null, singleStatus, MAP, '', { text: '', kind: '' }, false]);
+const sSingle = renderTree(slots['settings.section'], [singleConf, singleConf, null, singleStatus, MAP, '', { text: '', kind: '' }, null]);
 ok('单仓库设置页不抛错', !sSingle.threw, sSingle.threw && sSingle.threw.message);
 ok('单仓库设置页出现「私有仓库地址」', sSingle.text.indexOf('私有仓库地址') >= 0);
 ok('单仓库设置页不再出现「仓库模式」', sSingle.text.indexOf('仓库模式') === -1);
@@ -597,7 +598,7 @@ const pMem = renderTree(slots.main, baseArgs.concat([null, null, null, '', '', {
 ok('记忆地图有数据时不抛错', !pMem.threw, pMem.threw && pMem.threw.message);
 ok('记忆地图渲染出标题', !pMem.threw && pMem.text.indexOf('记忆地图') >= 0);
 ok('记忆地图渲染出行', !pMem.threw && pMem.text.indexOf('用户级记忆') >= 0);
-const sMem = renderTree(slots['settings.section'], [conf, conf, { ok: true, checks: [] }, STATUS, MAP, '', { text: '', kind: '' }, false, MEMORY]);
+const sMem = renderTree(slots['settings.section'], [conf, conf, { ok: true, checks: [] }, STATUS, MAP, '', { text: '', kind: '' }, MEMORY]);
 ok('设置页记忆地图有数据不抛错', !sMem.threw, sMem.threw && sMem.threw.message);
 ok('设置页记忆地图渲染出行', !sMem.threw && sMem.text.indexOf('用户级记忆') >= 0);
 

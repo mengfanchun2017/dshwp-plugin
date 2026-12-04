@@ -1530,7 +1530,6 @@ function checkedAtText(atMs) {
       const [msg, setMsg] = useState({ text: '', kind: '' });
       // 安装地址与 Panel 同源（/status.install，由宿主从真实 git remote 推导）。
       const installInfo = (status && status.install) || null;
-      const [deep, setDeep] = useState(false);
       /* 记忆地图（阶段①只读）：追加到 Settings 末尾，不插中间（render-smoke 按位置注入）。 */
       const [memoryMap, setMemoryMap] = useState(null);
       /* provider/model 下拉：复用与对话框同一套 llm 服务（拿不到则回退手填）。 */
@@ -1553,10 +1552,6 @@ function checkedAtText(atMs) {
 
       useEffect(() => { load(); }, [load]);
 
-      useEffect(() => {
-        if (!deep) return;
-        getJSON(`${API}/map?deep=1`).then(m => { if (m.ok) setMap(m); }).catch(() => {});
-      }, [deep]);
 
       const set = (k, v) => setForm(f => ({ ...(f || {}), [k]: v }));
       /* 工作区映射表编辑：form.workspaceMap 是 [{name, path}]。
@@ -1700,56 +1695,6 @@ function checkedAtText(atMs) {
         finally { setBusy(''); }
       }, [form]);
 
-      /* ── 插件清单备份/恢复（ADR-038）────────────────────────────
-         开关/间隔在 form.pluginSync 里编辑，随「保存」一起写入；
-         备份与恢复是即时动作，不走草稿保存。 */
-      const [pluginBackup, setPluginBackup] = useState(null);
-      const [pluginPreview, setPluginPreview] = useState(null);
-      const [pluginConfirm, setPluginConfirm] = useState('');
-      const ps = (form && form.pluginSync) || {};
-
-      const doPluginBackup = useCallback(async () => {
-        setBusy('备份插件清单'); setMsg({ text: '', kind: '' });
-        try {
-          const r = await post(`${API}/plugin-backup`, {});
-          setPluginBackup(r);
-          setMsg({
-            text: r.ok === false
-              ? `备份失败：${r.hint || r.reason || r.error || '未知原因'}`
-              : (r.unchanged ? '清单没变化，未更新文件。' : `已写入清单（${r.count} 个插件）${r.commit && r.commit.committed ? '并提交。' : '。'}`),
-            kind: r.ok === false ? 'err' : 'ok',
-          });
-        } catch (ex) { setMsg({ text: '备份失败：' + String((ex && ex.message) || ex), kind: 'err' }); }
-        finally { setBusy(''); }
-      }, []);
-
-      const doPluginPreview = useCallback(async () => {
-        setBusy('预览恢复'); setPluginConfirm(''); setMsg({ text: '', kind: '' });
-        try {
-          const r = await getJSON(`${API}/plugin-restore`, undefined, 30000);
-          setPluginPreview(r);
-          if (!r.manifestOk) setMsg({ text: '还没有可用清单：' + (r.manifestError || '请先备份'), kind: 'err' });
-        } catch (ex) { setMsg({ text: '预览失败：' + String((ex && ex.message) || ex), kind: 'err' }); }
-        finally { setBusy(''); }
-      }, []);
-
-      const doPluginRestore = useCallback(async () => {
-        if (pluginConfirm.trim() !== 'RESTORE') { setMsg({ text: '确认框里输入 RESTORE 才能执行。', kind: 'err' }); return; }
-        setBusy('恢复插件'); setMsg({ text: '', kind: '' });
-        try {
-          const r = await post(`${API}/plugin-restore`, { confirm: 'RESTORE' }, 600000);
-          setPluginPreview(r.preview || null);
-          const bits = [];
-          if (r.npm && r.npm.length) bits.push(`npm 装好 ${r.npm.length} 个`);
-          if (r.link && r.link.length) bits.push(`link 恢复 ${r.link.length} 个`);
-          if (r.failed && r.failed.length) bits.push(`失败 ${r.failed.length} 个`);
-          setMsg({
-            text: r.ok ? `恢复完成：${bits.join('，') || '无需变动'}` : `恢复未全部成功：${bits.join('，') || r.error || r.reason || ''}`,
-            kind: r.ok ? 'ok' : 'err',
-          });
-        } catch (ex) { setMsg({ text: '恢复失败：' + String((ex && ex.message) || ex), kind: 'err' }); }
-        finally { setBusy(''); }
-      }, [pluginConfirm]);
 
 
       const F = (k, label, hint, type) => e(react.Fragment, { key: k },
@@ -2005,72 +1950,6 @@ function checkedAtText(atMs) {
         e('div', { className: 'note' },
           '只同步你在这里明确登记的仓库；每行的「启用」不勾就留在清单里但不动它。未跟踪文件也会一起提交 —— '
           + '想排除就在那个仓库自己的 .gitignore 里写规则。'));
-      const pluginCard = e('div', { className: 'card' },
-        e('h3', null, '插件清单备份 / 恢复'),
-        e('div', { className: 'hint', style: { marginBottom: 8 } },
-          '只记插件名字（npm）与名字+位置（link），不记版本；清单落 ',
-          e('code', null, 'dsh-home/plugins/manifest.json'), '，跟同步走。',
-          e('br'),
-          '与 dsh-market 的备份导出二选一：用那个就关掉这里的开关。'),
-        e('div', { className: 'chk' },
-          e('input', {
-            type: 'checkbox', checked: Boolean(ps.enabled),
-            onChange: ev => set('pluginSync', { ...(form?.pluginSync || {}), enabled: ev.target.checked }),
-          }),
-          e('span', null, '开启插件清单备份'),
-          e('span', { className: 'why' }, '关掉后不再生成清单，恢复按钮也不可用。')),
-        e('div', { className: 'field' },
-          e('label', null, '自动备份间隔（分钟）'),
-          e('input', {
-            type: 'number', value: ps.autoMinutes ?? 0,
-            onChange: ev => set('pluginSync', { ...(form?.pluginSync || {}), autoMinutes: Number(ev.target.value) }),
-          }),
-          e('div', { className: 'hint' }, '默认 0 = 不自动，只在下面手动点。')),
-        e('div', { className: 'chk' },
-          e('input', {
-            type: 'checkbox', checked: ps.includeLink !== false,
-            onChange: ev => set('pluginSync', { ...(form?.pluginSync || {}), includeLink: ev.target.checked }),
-          }),
-          e('span', null, '清单里包含 link: 插件'),
-          e('span', { className: 'why' }, 'link 目标必须在本机（源码仓库已在），恢复时会先检查再重新链接。')),
-        e('div', { className: 'btns', style: { marginTop: 10 } },
-          e('button', { type: 'button', disabled: Boolean(busy) || !ps.enabled, onClick: doPluginBackup },
-            busy === '备份插件清单' ? '备份中…' : '立即备份'),
-          e('button', { type: 'button', disabled: Boolean(busy), onClick: doPluginPreview },
-            busy === '预览恢复' ? '预览中…' : '预览将恢复什么'),
-          e('button', { type: 'button', disabled: Boolean(busy) || !pluginPreview || !pluginPreview.canInstall || pluginConfirm.trim() !== 'RESTORE',
-            onClick: doPluginRestore, className: 'danger' },
-            busy === '恢复插件' ? '恢复中…' : '确认恢复')),
-        pluginBackup && pluginBackup.ok
-          ? e('div', { className: 'note' },
-              pluginBackup.unchanged ? '清单与上次一致，未更新文件。'
-                : `已写入 ${pluginBackup.count} 个插件${pluginBackup.commit && pluginBackup.commit.committed ? '并提交' : ''}。`,
-              pluginBackup.source ? e('span', { className: 'muted' }, ` 来源：${pluginBackup.source}`) : null)
-          : pluginBackup ? e('div', { className: 'note' }, e('span', { className: 'red' },
-              pluginBackup.hint || pluginBackup.reason || pluginBackup.error || '备份失败')) : null,
-        pluginPreview && pluginPreview.ok ? e(react.Fragment, null,
-          e('div', { className: 'note' },
-            e('strong', null, '将恢复：'),
-            pluginPreview.addNpm.length ? `新增 npm ${pluginPreview.addNpm.length} 个（${pluginPreview.addNpm.map(p => p.name).join('、')}）；` : '',
-            pluginPreview.addLink.length ? `重新链接 ${pluginPreview.addLink.length} 个（${pluginPreview.addLink.map(p => p.name).join('、')}）；` : '',
-            pluginPreview.already.length ? `已一致 ${pluginPreview.already.length} 个；` : '',
-            pluginPreview.extra.length ? `本机多出 ${pluginPreview.extra.length} 个（保留不动：${pluginPreview.extra.join('、')}）` : '',
-            (!pluginPreview.addNpm.length && !pluginPreview.addLink.length) ? '无需变动。' : ''),
-          pluginPreview.linkMissing.length
-            ? e('div', { className: 'note' }, e('span', { className: 'red' },
-                `找不到目标（${pluginPreview.linkMissing.map(p => p.name).join('、')}）——先把对应仓库 clone 到本机再恢复。`))
-            : null,
-          pluginPreview.canInstall
-            ? e('div', { className: 'note' },
-                '确认后才会改动；恢复前会备份 package.json。请在下方输入 RESTORE：',
-                e('input', {
-                  type: 'text', value: pluginConfirm, placeholder: 'RESTORE',
-                  style: { font: 'inherit', padding: 4, borderRadius: 5, border: '1px solid rgba(128,128,128,.4)', background: 'transparent', color: 'inherit' },
-                  onChange: ev => setPluginConfirm(ev.target.value),
-                }))
-            : null)
-          : pluginPreview ? e('div', { className: 'note' }, e('span', { className: 'red' },
-              pluginPreview.manifestError || '还没有可用清单')) : null);
       const surfCard = e('div', { className: 'card' },
         e('h3', null, '同步面开关'),
         form === null ? e('div', { className: 'k' }, '读取中…')
@@ -2088,7 +1967,7 @@ function checkedAtText(atMs) {
         e('div', { className: 'note' },
           '「不同步」的面即使打开也不会进仓库 —— 这是硬约束，不是提示。',
           '插件清单含 link:C:/... 绝对路径，两台路径不同会让另一台 DSH 起不来；',
-          '技能本身的安装走 dsh-market，这里只同步技能文件。'));
+          '技能文件、插件清单（含 link: 绝对路径）与其他插件的配置都不在同步范围内。'));
 
       /* 手动归档总结（阶段②）：复用与事件同一条 archiveSessionById 路径。 */
       const doMemArchive = useCallback(async () => {
@@ -2147,6 +2026,9 @@ function checkedAtText(atMs) {
           e('input', { type: 'checkbox', checked: Boolean(mem.tidy && mem.tidy.enabled), onChange: ev => setMem({ tidy: { ...(mem.tidy || {}), enabled: ev.target.checked } }) }),
           e('span', null, '开启整理记忆'),
           e('span', { className: 'why' }, '按间隔自动梳理（阶段③，在设置里保存后生效）')),
+        e('details', { style: { marginTop: 8 } },
+          e('summary', { style: { cursor: 'pointer', fontSize: 12.5 } }, '高级：provider / 工作区开关 / 手动归档'),
+          e('div', { style: { marginTop: 8 } },
         e('div', { className: 'field' },
           e('label', null, 'provider / model'),
           e('span', null,
@@ -2199,17 +2081,14 @@ function checkedAtText(atMs) {
           memResult.ok ? e('span', { className: 'good' }, '已写入') : e('span', { className: 'red' }, (memResult.error || memResult.skipped || '未写入')),
           memResult.plan ? e('div', { className: 'muted' }, memResult.plan.file) : null,
         ) : null,
+        )),
       ) : null;
 
       const mapCard = map ? e('div', { className: 'card' },
         e('h3', null, '目录清单（本机实际位置）'),
-        e(DirTable, { rows: map.rows, deep: deep }),
-        e('div', { className: 'btns' },
-          e('button', { disabled: Boolean(busy), onClick: () => setDeep(d => !d) },
-            deep ? '不统计危险目录大小' : '统计危险目录大小（慢）')),
+        e(DirTable, { rows: map.rows }),
         e('div', { className: 'note' },
-          '这张表就是排查与迁移的唯一入口：换机器时按它的「同步中」搬，按「永不同步」重新登录/重建。',
-          '运行时与依赖（dsh-runtimes、node_modules）达数百 MB 且平台相关，重装比同步快。')) : null;
+          '这张表列的是本插件会同步的目录。换机器时按它搬；其余（凭据 / 登录态 / 运行时 / 缓存 / 日志）永远不进仓库，各自在本机重建。')) : null;
       /* 记忆地图卡（设置页完整版，阶段①只读）。 */
       const memoryCard = memoryMap ? e('div', { className: 'card' },
         e('h3', null, '记忆文件（用户级 / 项目级）',
@@ -2234,13 +2113,13 @@ function checkedAtText(atMs) {
         e('div', { className: 'note' },
           e('strong', null, '和其他同步入口的分工：'),
           e('br'),
-          '· ', e('strong', null, '本页（Msynchub）'), ' — DSH 数据目录的同步：会话、工作区登记、附件、技能、配置层。',
+          '· ', e('strong', null, '本页（Msynchub）'), ' — DSH 数据目录的同步：会话、工作区登记、附件、全局 AGENTS.md、用户记忆。',
           e('br'),
           '· ', e('strong', null, '插件本身 → 设置 → 插件 → 添加插件'), ' — 官方入口（dsh-market / 插件管理器），支持 npm 包名、Git 仓库地址、本地目录。',
           e('br'),
           '· ', e('strong', null, '本插件（Msynchub）不是市场插件'), ' — 它是自研 link: 插件，负责同步 DSH 的数据；两者的活不重迭。',
           e('br'),
-          '· 两套不要同时管同一个东西：dsh-market 的备份导出里若含 plugins 分区，会和这里的插件清单判定打架。'),
+          '· ', e('strong', null, '技能 / 插件 / 其他插件的配置'), ' 不在本插件范围内：技能文件各自在本机维护，插件用 dsh-market 装，模型/端点/MCP 配置每台自己配。'),
 
         /* 新用户引导：内容保留（新人确实需要），但**默认折叠**。
            原因：它和侧边栏自检卡、BOOTSTRAP 三处覆盖同一件事，展开时会盖住首屏。
@@ -2253,7 +2132,7 @@ function checkedAtText(atMs) {
           e('div', { className: 'step' },
             e('strong', null, '第 0 步 · 先搞清楚你在同步什么'),
             e('div', null,
-              '这个插件只搬 ', e('strong', null, 'DSH 自己的数据'), '：会话记录、工作区登记表、附件、技能文件、配置层。',
+              '这个插件只搬 ', e('strong', null, 'DSH 自己的数据'), '：会话记录、工作区登记表、附件、全局 AGENTS.md、用户记忆。',
               e('div', { className: 'muted' },
                 '它 ' , e('strong', null, '不装插件'), '（那是 dsh-market 的事），也 ', e('strong', null, '不碰'), ' 你的代码仓库。',
                 '代码走 git 自己管，这里只负责「换台机器能接着干活」。'))),
@@ -2322,14 +2201,16 @@ function checkedAtText(atMs) {
         formCard,
         memorySettingsCard,
         surfCard,
-        pluginCard,
         repoCard,
 
-        e('div', { className: 'groupTitle' }, '③ 诊断与维护'),
-        statusCard,
-        checkCard,
-        mapCard,
-        memoryCard,
+        e('details', { className: 'card' },
+          e('summary', { style: { cursor: 'pointer', fontWeight: 600 } },
+            '③ 诊断与维护（当前状态 / 检查结果 / 目录清单 / 记忆文件）'),
+          e('div', { style: { marginTop: 10 } },
+            statusCard,
+            checkCard,
+            mapCard,
+            memoryCard)),
         e('div', { className: 'btns' },
           e('button', { disabled: Boolean(busy), onClick: () => doCheck(form) }, busy === 'check' ? '检查中…' : '全面检查'),
           e('button', { className: 'primary', disabled: Boolean(busy) || !dirty, onClick: doSave },
