@@ -2051,3 +2051,50 @@ DSH 在目录改名后会为该新路径**新建**一个 `workspaceId`，旧记�
 | `/status` | 不再有 `pluginSync` 字段 |
 | smoke | 15 份全绿（删 `pluginbackup-smoke.cjs`；`single-smoke` 的技能夹具改用 memory 面；`sessionlog-guard` 的非会话夹具改用 memory） |
 | `node --check` | index.js / client.js 均通过 |
+
+---
+
+## ADR-047 · 0.21.0：技能面回归（带仓库结构说明）+ 推送瞬断重试
+
+- **日期**：2026-12-04
+- **状态**：已采纳
+- **背景**：
+  1. 用户纠正：「技能这块还是保留吧」——ADR-046 把技能面摘了，但技能确实需要跨机。
+     同时要求：同步仓库里技能的位置要结构清晰、能看出技能在哪、到仓库里能自己查找。
+  2. 用户报告：侧栏一直有红点、「1 个提交还没推送」，手点检查/提交/刷新都推不上去。
+
+- **决策**：
+  1. **技能面回归**（`id: 'skills'`，`roots: ['skills']`，safe，默认开）：只同步用户级
+     `~/.dsh/skills/**`，镜像到 `dsh-home/skills/`，一个目录 = 一个技能。
+  2. **仓库 README 升级**（版本标记 `<!-- dsh-synchub:readme:v2 -->`）：新增「技能在哪」小节，
+     写清 `dsh-home/skills/<名>/SKILL.md`（可选 `references/`、`templates/`）与查找方法
+     （列目录名 / 读 `SKILL.md` 的 `description` / `grep -ri`）；同时把已过期的
+     `profiles/<profile>/` 行去掉、补上 `memory/`。
+     **升级策略**：带 marker 的旧版自动重写；含已摘除目录（`dsh-home/profiles/`）的旧模板重写；
+     没有 marker 也没有旧模板的一律当作用户自己写的，不动。
+  3. **推送瞬断重试**：新增 `gitRetry()`，仅对「看起来是网络问题」的失败重试（最多 3 次，
+     间隔 0.8s/1.6s）；认证失败、被拒（非快进/权限）不重试。三个 push 点都走它。
+
+- **反面代价（明确接受）**：
+  - **重试会多花几秒**：真失败时最多多等 ~2.4s；换来的是直连 GitHub 偶发 reset 不再靠人重点。
+  - **技能只同步用户级**：`<工作区>/.dsh/skills` 与 `.agents/skills` 仍归各工作区自己的 git；
+    本仓库只搬 `~/.dsh/skills/`（与 README 写明的一致）。
+
+- **已否决的替代方案**：
+
+| 方案 | 为什么否决 |
+|---|---|
+| 把技能同步整个 `~/.dsh` 下的所有 skills 位置 | `.agents` 不在 `$DSH_HOME` 内，会破坏「镜像 = $DSH_HOME」的简单性 |
+| 在仓库里生成一份技能索引（动态列表） | 每次同步都要改 README → 制造无意义的提交；静态说明 + 目录结构已够找 |
+| 无条件重试所有 git 失败 | 认证失败/权限被拒会白白重试 3 次，还拖慢真正需要用户介入的错误 |
+
+- **证据（本机实测）**：
+
+| 项 | 结果 |
+|---|---|
+| 根因 | `~/.gitconfig` 的 `http.proxy=http://127.0.0.1:7897`，而 7897 **无进程在听** → 所有 git 操作秒失败 |
+| 直连验证 | `git -c http.proxy= ls-remote origin` 2.0s 拿到远端 HEAD（网络本身通） |
+| 处理 | 备份 `~/.gitconfig.bak-20261204` → 撤掉全局代理；第一次 push 遇 `curl 55 Connection was reset`，**原样重试一次成功**（`c8aaa23..df24363`） |
+| 结果 | `git status -sb` = `## main...origin/main`（无 ahead）；`/status` = behind 0 / ahead 0 / unsynced 0 |
+| 仓库 README | 已重新生成（含「技能在哪」+ 无 profiles/ 行） |
+| smoke | 15 份全绿（repo-sync-smoke 新增 I 组：重试源码护栏 + 非瞬断不重试） |

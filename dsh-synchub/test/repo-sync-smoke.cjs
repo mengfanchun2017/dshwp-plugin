@@ -259,6 +259,19 @@ function write(d, rel, content) {
   ok('per-repo autoCommitMinutes 死字段已删除', !('autoCommitMinutes' in legacy.codeRepos[0]), JSON.stringify(legacy.codeRepos[0]));
   ok('enabled=false 被保留', legacy.codeRepos[0].enabled === false);
 
+  /* ── I. 网络瞬断重试 + 技能面回归 ───────────────────────────────── */
+  console.log('\nI. 瞬断重试 / 技能面');
+  ok('push 走 gitRetry（网络类失败自动重试）',
+    /async function gitRetry/.test(src) && (src.match(/gitRetry\(dir, \['push'/g) || []).length >= 3,
+    '三个 push 点都该走重试');
+  ok('非网络类失败不重试（不把认证失败当瞬断）', /GIT_TRANSIENT\.test/.test(src));
+  ok('技能面已回归（用户级 ~/.dsh/skills）', /id: 'skills'/.test(src) && /roots: \['skills'\]/.test(src));
+  ok('导出了 gitRetry', typeof T.gitRetry === 'function');
+  const t0 = Date.now();
+  const badRetry = await T.gitRetry(ROOT, ['rev-parse', '--verify', '--quiet', 'refs/heads/nope']);
+  const elapsed = Date.now() - t0;
+  ok('非瞬断失败立即返回（不空等重试）', badRetry.ok === false && elapsed < 1500, elapsed + 'ms');
+
   /* ── 清理 ─────────────────────────────────────────────────────── */
   for (const d of created) {
     try { fs.rmSync(d, { recursive: true, force: true }); } catch { /* 尽力 */ }

@@ -13,6 +13,7 @@
 > 不记版本；清单落 `dsh-home/plugins/manifest.json`，随同步走；恢复是「预览 → 确认 → 执行」，
 > npm 走宿主 `pluginManager` 服务、link 写回依赖后 pnpm install；带开关（默认关，与 dsh-market
 > 的备份导出二选一）。
+0.21.0 是**技能回归 + 推送重试版**（ADR-047）：① **技能库同步面加回来**（用户纠正：技能还是要跨机），并把仓库 README 升级——新增「技能在哪」小节，说清 `dsh-home/skills/<名>/SKILL.md` 的结构与查找方法；README 生成器带版本标记，旧版自动升级。② **推送/拉取加瞬断重试**（网络类失败最多 3 次，认证/拒绝不重）——修本机「提交推不上去」：真因是 `~/.gitconfig` 里一条指向已停代理的死配置 + 直连偶发 reset。
 0.20.0 是**做减法版**（ADR-046）：摘掉四类与其他入口重复或不需要的东西 —— 技能库同步面、DSH 配置层同步面（模型/端点/MCP/变量名）、插件清单备份/恢复、目录清单里 11 行「永不同步」。设置页同步收缩：删掉插件清单卡，「诊断与维护」默认折叠，记忆管理的高级项折叠。技能文件与插件配置改为每台机器自己维护。
 0.19.0 是**代码仓库发现版**（ADR-045）：设置页「代码仓库同步」新增「扫描候选」（只读：候选 = DSH 工作区 + 从「工作区根目录」往下找；**默认全不勾**，勾中点「加入选中」只进草稿，仍要按「保存」才登记）与每行「启用」勾选；修同名不同路径的仓库被静默丢弃、删掉死字段 per-repo 自动间隔。
 0.18.0 是**开发环境体检版**（ADR-044）：`selfCheck` 之前只回答「同步链路通不通」，不看「本机还能不能干活」。新增两项**静默降级**检查：① **hmr 行体检**——`desktop` profile 的 `cordis.patch.yml` 里 `- id: hmr` 一旦没了，宿主半热重载就失效，改 `index.js` 表面正常、实际不生效；② **插件注册链路体检**——逐条核对 `link:` 目标目录、`node_modules` 软链、`bundles` 可解析性，回答新机器「还差什么」。两项都只读探针，结果放在 `selfCheck.dev`，**不污染 `ready`**（同步能用 ≠ 开发环境健康，不能混成一个绿灯）。新增 `GET /api/dsh-synchub/plugin-health` 与 `POST /api/dsh-synchub/fix-hmr`（支持 `dryRun`，写前自动备份，改后回读确认，并清理残留的孤儿注释、保留原文件 EOL 风格）。面板新增「插件与开发环境」卡，紧跟自检卡。另将 `pluginSync.enabled` 默认改为 `true`（只写名字与 link 路径，不搬插件本体）。
@@ -210,6 +211,7 @@ dsh-msynchub/
    ├─ sessions/              ← 会话日志（zstd；子目录名 = 工作区绝对路径编码）
    ├─ storages/              ← 工作区登记表 workspace.json + 投影缓存
    ├─ attachments/           ← 附件池（sha256 内容寻址）
+   ├─ skills/                ← 用户级技能（一个目录 = 一个技能，含 SKILL.md）
    ├─ memory/               ← 用户级记忆 ~/.dsh/memory/
    └─ AGENTS.md              ← 用户全局规则
 ```
@@ -264,6 +266,7 @@ surfaceEnabled(surface, cfg) => Boolean(cfg.surfaces[surface.id]) && surface.tie
 | `sessions` | `sessions/**` | zstd 多帧压缩的会话日志，目录名是工作区绝对路径的编码 |
 | `storages` | `storages/**` | `workspace.json` 决定会话归属哪个工作区；`session_projcache` 存 `cwd` |
 | `attachments` | `attachments/**` | sha256 内容寻址，与路径无关，跨工作区共享 |
+| `skills` | `skills/**` | 用户级技能文件（一个目录 = 一个技能，含 `SKILL.md`）；镜像到 `dsh-home/skills/`，仓库 README 有「技能在哪」小节 |
 | `agentInstructions` | `AGENTS.md`（仅全局） | 用户全局规则（DSH 每次会话注入）。工作区内的 AGENTS.md 归各工作区自己的 git 管，synchub 不碰 |
 
 
@@ -408,6 +411,7 @@ statusPayload():
 sessions         71 文件    52.8 MB
 storages         73 文件     3.9 MB
 attachments      45 文件     3.3 MB
+skills           19 文件    45.7 KB   ← 用户级 ~/.dsh/skills 的镜像
 memory            0 文件    0.0 KB
 agentInstructions 1 文件    21.2 KB
 profileManifest   2 文件     1.4 KB   ← 不同步
@@ -425,7 +429,7 @@ DSH 的「记忆」不是一个文件，而是几层。侧边栏「⑦ 记忆地
 | 记忆文件 | `<工作区>/memory/`、`~/.dsh/memory/USER.md` | Msynchub（归档时写入，后续阶段纳入同步） |
 | 用户全局规则 | `~/.dsh/AGENTS.md`、`~/.agents/AGENTS.md`（预留位） | synchub 同步前者；后者不同步 |
 | 项目规则 | 项目根（最近 `.git`）→ 工作区路径每层的 `AGENTS.md`/`CLAUDE.md`、`*.local.md` | 各工作区自己的 git |
-| 技能 | `<项目根>/.dsh/skills`、`<项目根>/.agents/skills`、`~/.dsh/skills`、`~/.agents/skills` | 项目级归工作区 git；用户级不同步，各自在本机维护 |
+| 技能 | `<项目根>/.dsh/skills`、`<项目根>/.agents/skills`、`~/.dsh/skills`、`~/.agents/skills` | 项目级归工作区 git；用户级 `~/.dsh/skills` **已同步**（镜像到 `dsh-home/skills/`） |
 | 会话日志 | `~/.dsh/sessions/**` | synchub 同步（只搬字节，不解压） |
 
 API：`GET /api/dsh-synchub/memory-map`。**只读，不写盘**；枚举失败按「不存在」处理，不让整张表崩。
@@ -665,7 +669,7 @@ $DSH_HOME/dsh-synchub/
 > ```powershell
 > git -C C:\dsh\dshplug config http.sslBackend openssl
 > ```
-> **网络是间歇的**：直连会 `Connection was reset`，代理（7897 确实在听）
+> **网络是间歇的**：直连可能 `Connection was reset`（本机实测推送偶发，原样重试一次就成功）；代理（7897）也可能是关着的。**插件已对网络类失败自动重试最多 3 次**，不用手动反复点。
 > 会 `TLS connect error: unexpected eof while reading`，两边都可能挂。
 > 当前仓库级没配代理；失败先重试 2~3 次，不要把单次失败当结论。
 > 真需要代理时临时加回 `http.proxy`，用完可 `--unset` 删掉。
