@@ -62,3 +62,8 @@ coverage/
 # 测试临时产物：保留各 test/README.md
 test/*
 !test/README.md
+
+# 写前备份产物（dsh-synchub 每次写记忆/配置都会生成 *.bak-<ts>）
+# 它们是本机恢复手段，不是源码；入库只会让历史无意义膨胀。
+**/*.bak-*
+*.bak-*
