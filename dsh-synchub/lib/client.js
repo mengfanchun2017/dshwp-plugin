@@ -832,7 +832,13 @@ function checkedAtText(atMs) {
       const todo = pre ? pre.todo : null;
       // preflight 的步骤已经覆盖了「通道/落后/领先/脏/环境切换」，
       // 这些再在「提醒」里重写一遍就是同一件事说三遍 —— 只留步骤没覆盖的那几条。
-      const coveredBySteps = new Set(['remote', 'behind', 'ahead', 'dirty', 'switch']);
+      /* 这些项的「详细步骤」由 stepsCard（preflight）负责 —— 但它依赖 pre 已经回来。
+         pre 未回来时如果直接丢掉，欠账就会静默（首屏一片绿而其实有东西没推）。
+         所以：pre 有内容才交给 stepsCard；否则它们回落到「需要你处理」段。 */
+      const stepsWillShow = Boolean(pre && pre.todo > 0);
+      const coveredBySteps = stepsWillShow
+        ? new Set(['remote', 'behind', 'ahead', 'dirty', 'switch'])
+        : new Set(['remote', 'switch']);   // 即使没有 steps，通道未配 / 环境切换也有专门的卡表达
       const otherAlerts = alerts.filter(a => !coveredBySteps.has(a.kind));
       const next = (pre && pre.next) || null;
 
