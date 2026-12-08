@@ -219,12 +219,13 @@ Get-ChildItem "$P\test" -Filter *.cjs | Sort-Object Name | ForEach-Object {
 | `unsynced-smoke.cjs` | 假绿回归：unsynced/pending/payloadMissing |
 | `diverge-smoke.cjs` | 分叉二选一 |
 | `repo-sync-smoke.cjs` | 代码仓库四态 + G 候选发现（只读/深度/跳过 node_modules/.worktree/已登记标记）+ H 登记规范化（id 撞名不丢、死字段已删） |
+| `alert-level-smoke.cjs` | 提醒级别（ADR-048）：把真实 `deriveAlerts` 取出来跑——历史跳过+当前干净不点亮黄点 / 仍欠账由 ahead 报 / 真失败仍 warn / 宿主半两处 `skipped` / 首帧不谎报 |
 | `memoryedit-smoke.cjs` | 编辑白名单：允许用户级/工作区 memory 下 .md，拒绝相对路径、越界、非 md、凭据、目录穿越；含登记表损坏态 |
 | `memoryarchive-smoke.cjs` | 归档引擎：读会话（zstd 多帧）/ 定位落点 / 备份后追加 + 初始态 / 损坏会话 / 未分组 |
 | `memorymap-smoke.cjs` | 记忆地图枚举：完整场 / 初始态（空 DSH_HOME）/ 失败态（workspace.json 损坏）/ 边界（无 .git、路径不存在） |
 | `single-smoke.cjs` | 唯一仓库（ADR-037）：单仓库抽象 / dsh-home 落点 / payload→dsh-home 迁移 + README / 单通道状态 / 失败态 |
 | `sessionlog-guard-smoke.cjs` | apply 守卫（ADR-043）：本机更新跳过 / payload 更新应用 / 坏 payload 跳过 / force 放行 / 初始态 / 非会话文件 |
-十五份 smoke 用临时夹具，**不碰真实 DSH 会话数据、不发网络请求**
+十六份 smoke 用临时夹具，**不碰真实 DSH 会话数据、不发网络请求**
 （`unsynced-smoke` / `repo-sync-smoke` 会读真实仓库目录，但**只读**：不 stage、不 commit、不 push）。
 
 > **为什么必须有 `render-smoke`（2026-11-18 踩过）**：`node --check` 只查语法。
