@@ -94,7 +94,9 @@ const dotOf = alerts => (alerts.some(a => a.level === 'red') ? 'red' : alerts.so
 
 /* 5. 读不到数据 ≠ 没配：首帧不能先红后绿（ADR-026 同型）。 */
 {
-  ok('own=null 时只说「还在读」', dotOf(derive(null)) === 'amber');
+  /* 0.23.0：加载态不再点亮黄点 —— 那不是「需要你管」，只是一句说明。 */
+  ok('own=null 时只说「还在读」，不点亮黄点', dotOf(derive(null)) === 'none');
+  ok('该说明仍是 info 级', (derive(null).find(x => x.kind === 'state') || {}).level === 'info');
 }
 
 console.log('\n' + (fail ? 'ALERT_LEVEL_FAILED (' + fail + ')' : 'ALERT_LEVEL_OK (' + pass + ' assertions)'));

@@ -190,7 +190,14 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
   // 仪表盘必须排在首位：用户要的四件事（多少要同步/差异/下次自动/手动）一眼就看到。
   const iDash = findIdx('待同步');
   assert.ok(iDash >= 0, 'body 里应有仪表盘（含「待同步」格子）');
-  assert.strictEqual(iDash, 0, '仪表盘必须是 body 的第一张卡');
+  /* 0.23.0 起 body 按「要不要你动手」分段（ADR-049）：首屏先是「需要你处理」段
+     （没有需要处理的事时整段不出现），然后是「日常同步」段里的仪表盘。
+     所以不再要求索引为 0，而是要求：仪表盘在首屏可见区，且在折叠段之前。 */
+  const iMaint = findIdx('详情与维护');
+  assert.ok(iDash >= 0, '仪表盘必须在 body 里');
+  assert.ok(iMaint < 0 || iDash < iMaint, '仪表盘必须在「详情与维护」折叠段之前（保证首屏可见）');
+  assert.ok(series.includes('日常同步'), 'body 必须有「日常同步」段标题（分段的锚点）');
+
   // 安装卡：有 install 数据时给可复制地址；没有时必须诚实地降级说明（不编地址）。
   // 沙箱里读不到 git，own.install 会降级，所以这里两种情形都要合法。
   // 渲染桩里 Panel 的 own 初始为 null（useEffect 不跑），所以安装卡会走降级分支；

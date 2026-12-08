@@ -69,7 +69,7 @@ window.__ModuleLoader__.load({
       const a = [];
       if (!own) {
         // 与「未配置」严格区分：这里是「没拿到数据」，不能因此说用户没配。
-        a.push({ kind: 'state', level: 'warn', text: '状态还在读，稍等；若一直停在这里，看启动日志' });
+        a.push({ kind: 'state', level: 'info', text: '状态还在读，稍等；若一直停在这里，看启动日志' });
         return a;
       }
       if (!own.ok) {
@@ -112,7 +112,7 @@ window.__ModuleLoader__.load({
       // ④ 从没同步过
       const never = chList.filter(s => (s.remote || '') && !s.lastCommitAt).map(labelOf);
       if (never.length && !behind && !ahead) {
-        a.push({ kind: 'never', level: 'warn', text: `${never.join(' / ')}通道还没有任何提交，先「提交并推送」建立基线` });
+        a.push({ kind: 'never', level: 'info', text: `${never.join(' / ')}通道还没有任何提交，点「立即同步」建立基线` });
       }
       // ④b 本机文件从未进过 payload（仓库空、或 payload 目录压根不存在）。
       // 旧版只看 git dirty，空仓库恒为 0 → 面板全绿而 GitHub 上是空的。
@@ -244,6 +244,20 @@ window.__ModuleLoader__.load({
 .dsc .dash button.primary{border-color:var(--dsw-alias-brand-primary-new-colorprimary-new-color, #2563eb);color:var(--dsw-alias-brand-primary-new-colorprimary-new-color, #2563eb);font-weight:600}
 .dsc .good{color:var(--dsw-alias-state-success-primary, #16a34a)}.dsc .warn{color:var(--dsw-alias-state-warn-primary, #d97706)}.dsc .red{color:var(--dsw-alias-state-error-primary, #dc2626)}.dsc .muted{opacity:.6}
 .dsc .card h3{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* ── 分组（0.23.0）：侧边栏按「要不要你动手」分三段，而不是平铺一堆卡。
+   段标题本身承载语义：needs=红/黄（要处理）、daily=中性（日常操作）、maint=灰（详情）。
+   这样用户扫一眼段标题就知道该不该往下看。 */
+.dsc .group{margin:18px 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dsc .group:first-child{margin-top:0}
+.dsc .group .g-name{font-size:12px;font-weight:700;letter-spacing:.02em;opacity:.9}
+.dsc .group .g-hint{font-size:11.5px;opacity:.55}
+.dsc .group.needs .g-name{color:var(--dsw-alias-state-warn-primary, #d97706)}
+.dsc .group.needs.red .g-name{color:var(--dsw-alias-state-error-primary, #dc2626)}
+.dsc .group.daily .g-name{color:var(--dsw-alias-label-secondary, #6b7280)}
+.dsc .group.maint .g-name{color:var(--dsw-alias-label-secondary, #6b7280);opacity:.75}
+/* 中性提示（不是问题）：不用黄，避免「一切正常满屏黄字」 */
+.dsc .hint-neutral{font-size:12px;opacity:.6;padding:2px 0}
+.dsc .card.quiet{border-color:rgba(128,128,128,.18);background:transparent}
 .dsc .row{display:flex;justify-content:space-between;gap:12px;padding:3px 0;flex-wrap:wrap}
 .dsc .k{opacity:.7}.dsc .v{font-variant-numeric:tabular-nums;word-break:break-all}
 .dsc .good{color:var(--dsw-alias-state-success-primary, #16a34a)}.dsc .warn{color:var(--dsw-alias-state-warn-primary, #d97706)}.dsc .red{color:var(--dsw-alias-state-error-primary, #dc2626)}.dsc .muted{opacity:.6}
@@ -1415,62 +1429,63 @@ function checkedAtText(atMs) {
               memEditBusy === '保存' ? '保存中…' : '保存（先备份）')),
           memEditMsg ? e('div', { className: 'note' }, memEditMsg) : null)) : null;
 
+      /* ── 侧边栏结构（0.23.0 重排，ADR-049）──────────────────────────────
+         用户反馈（2026-12-08）：「每次点进去都有状态、一些黄字和符号，有点乱，
+         把这些功能组织在一个有逻辑的侧边栏里」。
+
+         设计原则只有一条：**按「要不要你动手」分段，而不是按功能平铺**。
+           ① 需要你处理 —— 只有真有事才出现（没配地址 / 分叉 / 落后 / 未推送 / 真失败）；
+           ② 日常 —— 结论 + 四个数 + 按钮 + 各仓库状态，每次进来扫一眼就够；
+           ③ 详情与维护 —— 默认折叠，排查或换机时才展开。
+         段标题本身就是导航：用户看段标题就知道该不该往下看。
+         颜色只用来表达「要处理」，常态信息一律中性 —— 避免满屏黄字。 */
+      /* 「需要你处理」只收真会让你动手的（red / warn）。
+         info 类（加载中 / 首次使用 / 已自愈的历史失败）不是问题，放在下面当中性说明，
+         否则每次点进来都先看到一片黄字 —— 这正是用户说的「有点乱」。 */
+      const actionable = otherAlerts.filter(a => a.level === 'red' || a.level === 'warn');
+      const neutralNotes = otherAlerts.filter(a => a.level !== 'red' && a.level !== 'warn');
+      const needsItems = [];
+      if (connectCard) needsItems.push(connectCard);
+      if (divergeCard) needsItems.push(divergeCard);
+      if (actionable.length) {
+        needsItems.push(e('div', { className: 'card', key: 'alerts' },
+          e('h3', null, '需要你处理',
+            e('span', { className: red ? 'red' : 'warn' },
+              red ? '● 必须处理' : '● 建议看一眼')),
+          actionable.map((x, i) => e('div', { key: i, className: 'alert ' + x.level }, x.text)),
+          e('div', { className: 'note' },
+            '只放需要你动手的事；纯说明性的内容不会进来，同一件事也不会重复说两遍。')));
+      }
+      if (stepsCard) needsItems.push(stepsCard);
+
+      const groupHead = (cls, name, hint) => e('div', { className: 'group ' + cls },
+        e('span', { className: 'g-name' }, name),
+        hint ? e('span', { className: 'g-hint' }, hint) : null);
+
       return e('div', { className: 'dsc' },
         e('style', null, STYLES),
 
-        /* 固定头部：标题 + 状态行 + 刷新，永不随内容滚走。 */
+        /* 固定头部：标题 + 本机信息 + 刷新，永不随内容滚走。 */
         e('div', { className: 'hd' },
           e('h2', null, 'Msynchub', e(Dot, { alerts })),
           e('div', { className: 'sub' },
             `本机 ${own ? own.machine : '—'} · 插件 v${own ? own.version : '—'} · ${checkedAtText(PANEL_CACHE.at || (checkedAt && checkedAt.getTime()))} `,
             e('button', { onClick: refresh, disabled: Boolean(busy), style: { marginLeft: 6 } }, busy === '刷新' ? '刷新中…' : '刷新'))),
 
-        /* 滚动主体：所有卡片都在这里，内容再多也能滚到。 */
         e('div', { className: 'body' },
-          /* 顺序（2026-11-18 重排，用户反馈「每次进来都这样，太难弣」）：
-             ① 仪表盘：四个数 + 下次自动 + 手动按钮 —— 用户要的四件事全在这里；
-             ② 未配时的引导卡（只有真的没配才出现）；
-             ③ 自检结论；
-             ④ 其余说明文字一律后置到折叠区。 */
+          /* ① 需要你处理：没有内容就整段不出现。 */
+          needsItems.length ? e(react.Fragment, null,
+            groupHead('needs' + (red ? ' red' : ''), '需要你处理', needsItems.length + ' 项'),
+            ...needsItems) : null,
+
+          /* ② 日常：一段里放完「结论 / 数字 / 按钮 / 仓库」。 */
+          groupHead('daily', '日常同步'),
           dashCard,
-          /* 分叉卡必须紧跟仪表盘：它是唯一阻断性的事，其余都让位。 */
-          divergeCard,
-          connectCard,
-          /* ADR-034：会话体检放在自检之前 —— 它的结论最接近用户能感知的故障
-             （「会话不见了」「侧边栏空了」），而且是可点的。而且它不自动扫描，
-             首屏不会多一次磁盘往返。 */
-          doctorCard,
-          memoryCard,
-          selfCheckCard,
-          /* 插件与开发环境：必须紧跟自检卡。两者一个回答「能不能同步」、
-             一个回答「本机能不能干活」，放在一起才不会只看到一半真相。 */
-          devCard,
-
-          /* 说明性内容折叠：不需要每次进来都看到，但它又必须可查。 */
-          e('details', { className: 'card', style: { padding: '8px 14px' } },
-            e('summary', { style: { cursor: 'pointer', fontSize: 13, fontWeight: 600 } }, '说明与其他'),
-            e('div', { style: { marginTop: 10 } },
-              e('div', { className: 'muted', style: { marginBottom: 10 } },
-                '本面板只管「看状态 / 点同步」。通道地址、工作区映射、同步面开关、空闲策略，',
-                '全部在 ', e('strong', null, '设置 → Msynchub'), ' 里改。'),
-              mapCard,
-              purgeCard, noteCard, installCard)),
-
-
-          otherAlerts.length ? e('div', { className: 'card' },
-            e('h3', null, '还有这些提醒',
-              e('span', { className: red ? 'red' : amber ? 'warn' : 'good' },
-                red ? '● 需要处理' : amber ? '● 有提醒' : '● 一切正常')),
-            otherAlerts.map((a, i) => e('div', { key: i, className: 'alert ' + a.level }, a.text)),
-            e('div', { className: 'note' },
-              '与「开工检查」重复的项不会在这里重写 —— 同一件事只说一遍。')) : null,
-
           reposCard,
-          stepsCard,
-
-          /* 状态摘要：通道快照 + 空闲开关一句话（配置本身去设置里改）。 */
-          e('div', { className: 'card' },
-            e('h3', null, '同步通道状态'),
+          e('div', { className: 'card quiet' },
+            e('h3', null, '同步仓库',
+              e('span', { className: chList.length && chList.every(c => c.ok !== false) ? 'good' : 'muted' },
+                chList.length ? (chList.every(c => c.ok !== false) ? '● 正常' : '● 有异常') : '● 未配置')),
             chList.map((c, i) => chRow(c.label || labelOf(c) || '通道', c)),
             chList.length ? null : e('div', { className: 'muted' }, '尚未配置仓库地址'),
             own && own.stamp ? e('div', { className: 'row' },
@@ -1483,14 +1498,30 @@ function checkedAtText(atMs) {
                 e('span', { className: 'muted' }, ' · 应用时会跳过它'))) : null,
             autoCard),
 
+          /* ③ 详情与维护：默认折叠。排查、换机、开发环境才需要。 */
+          neutralNotes.length ? e('div', { className: 'hint-neutral' },
+            neutralNotes.map((x, i) => e('div', { key: i }, x.text))) : null,
+          groupHead('maint', '详情与维护', '排查 / 换机 / 开发环境'),
+          e('details', { className: 'card quiet' },
+            e('summary', { style: { cursor: 'pointer', fontSize: 13, fontWeight: 600 } },
+              '展开：插件与环境 · 会话体检 · 记忆 · 目录 · 其他操作'),
+            selfCheckCard,
+            devCard,
+            doctorCard,
+            memoryCard,
+            mapCard,
+            purgeCard, noteCard, installCard,
+            e('div', { className: 'muted', style: { marginTop: 10 } },
+              '通道地址、工作区映射、同步面开关、空闲策略 —— 全部在 ',
+              e('strong', null, '设置 → Msynchub'), ' 里改。')),
 
           err ? e('div', { className: 'err' }, err) : null,
           okMsg ? e('div', { className: 'okmsg' }, okMsg) : null,
-          log.length ? e('div', { className: 'card' }, e('h3', null, '操作记录'),
+          log.length ? e('details', { className: 'card quiet' },
+            e('summary', { style: { cursor: 'pointer', fontSize: 12.5 } }, '操作记录（' + log.length + '）'),
             log.map((l, i) => e('div', { key: i, className: 'row' },
               e('span', { className: 'k' }, fmt(l.at)), e('span', null, l.s)))) : null));
     }
-
     /* ---------------------------------------------------------- 设置面板 */
     const CONFIG_STYLES = `
 .dshc{font-size:13px;line-height:1.6}
