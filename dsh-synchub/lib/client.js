@@ -127,9 +127,23 @@ window.__ModuleLoader__.load({
       }
       // ⑤ 空闲自动推
       const auto = own.auto || {};
+      /* 级别规则（2026-12-08 用户反馈：「一次没成功就永远黄点，级别不对」）：
+         黄点只回答「现在需不需要我管」。所以：
+           · 保护性跳过（本机落后 / 当时网络不通）且现在已同步干净 → 降为 info；
+           · 仍然欠着东西 → 由 ③ 号提醒报，这里不重复点名，只留说明性 info；
+           · 其余真失败（commit/push 报错）→ 保留 warn。 */
       if (auto.lastResult && auto.lastResult.ok === false) {
         const r = auto.lastResult;
-        a.push({ kind: 'auto', level: 'warn', text: `上次空闲自动推送失败（${fmt(r.at)}）：${r.reason || (r.pushed && JSON.stringify(r.pushed)) || '未知原因'}` });
+        const why = r.reason || (r.pushed && JSON.stringify(r.pushed)) || '未知原因';
+        const cleanNow = behind === 0 && ahead === 0 && unsynced === 0 && pending === 0 && noPayload.length === 0;
+        const wasSkip = r.skipped === true || /behind-remote|remote-unreachable/i.test(String(r.reason || ''));
+        if (wasSkip && cleanNow) {
+          a.push({ kind: 'auto', level: 'info', text: `上次自动同步没跑（${fmt(r.at)}）：${why}；现在已同步正常，不用处理` });
+        } else if (wasSkip) {
+          a.push({ kind: 'auto', level: 'info', text: `上次自动同步没跑（${fmt(r.at)}）：${why}；待同步项见上面的提醒` });
+        } else {
+          a.push({ kind: 'auto', level: 'warn', text: `上次空闲自动推送失败（${fmt(r.at)}）：${why}` });
+        }
       }
       if (!auto.enabled) {
         a.push({ kind: 'autoOff', level: 'info', text: '空闲自动推送是关的：离开机器前记得手动「提交并推送」' });

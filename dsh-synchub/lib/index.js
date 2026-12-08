@@ -3360,14 +3360,14 @@ async function autoPushTick(ctx) {
     for (const ch of channelsOf(cfg)) st[ch] = await channelState(ch, cfg, { fetch: true });
     const behind = Math.max(...channelsOf(cfg).map(ch => st[ch].behind || 0));
     if (behind > 0) {
-      runtime.lastAutoResult = { at: new Date().toISOString(), ok: false, reason: 'behind-remote' };
+      runtime.lastAutoResult = { at: new Date().toISOString(), ok: false, skipped: true, reason: 'behind-remote' };
       runtime.lastAutoPushAt = Date.now();
       return;
     }
     // fetch 失败时 behind 会停在 0，不能误以为追平了就去写。
     const unreachable = channelsOf(cfg).filter(ch => st[ch].initialized && st[ch].fetched === false);
     if (unreachable.length) {
-      runtime.lastAutoResult = { at: new Date().toISOString(), ok: false, reason: `remote-unreachable: ${unreachable.join(',')}` };
+      runtime.lastAutoResult = { at: new Date().toISOString(), ok: false, skipped: true, reason: `remote-unreachable: ${unreachable.join(',')}` };
       runtime.lastAutoPushAt = Date.now();
       return;
     }
