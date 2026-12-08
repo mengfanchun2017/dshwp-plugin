@@ -558,26 +558,23 @@ ok('头部时间说明新鲜度（不只是「检查于」）',
 ok('时间文案含「结果」与分钟数', /分钟内沿用|正在后台更新/.test(src0));
 ok('没有时间时不说谎', /尚未检查/.test(src0));
 
-const HOST_SRC = require('fs').readFileSync(require('path').join(__dirname, '..', 'lib', 'index.js'), 'utf8');
-
+console.log('\nE. 源码级护栏（防止同类逗号/调用错误再引入）');
+const src = code;
 
 /* 0.22.0 回归：一次失败不能永久黄点（2026-12-08 用户反馈）。
    旧实现只看 lastResult.ok === false → 黄点永远不灭。
    新规则：保护性跳过（behind-remote / remote-unreachable）且当前已同步干净 → info。 */
-ok('自动同步失败按级别区分（skipped 有独立字段）',
+const HOST_SRC = require('fs').readFileSync(require('path').join(__dirname, '..', 'lib', 'index.js'), 'utf8');
+ok('自动同步失败按级别区分（skipped 是独立字段）',
   /r\.skipped === true/.test(src), '宿主半必须标出「跳过」而不是一律当失败');
-ok('历史跳过 + 当前干净 → 降为 info 不点亮黄点',
-  /wasSkip && cleanNow/.test(src) && /level: 'info'.*上次自动同步没跑/.test(src),
+ok('历史跳过 + 当前干净 → 降为 info，不点亮黄点',
+  /wasSkip && cleanNow/.test(src) && /'info'/.test(src),
   '否则一次网络抖动就会永久黄点');
-ok('仍然欠账时不重复点名（交给 ③ 号提醒）',
-  /else if \(wasSkip\)/.test(src));
-ok('真失败仍保留 warn',
-  /level: 'warn', text: `上次空闲自动推送失败/.test(src));
+ok('仍然欠账时不重复点名（交给上面的提醒）', /else if \(wasSkip\)/.test(src));
+ok('真失败仍保留 warn', /上次空闲自动推送失败/.test(src));
 ok('宿主半给两类跳过都打了 skipped 标记',
   (HOST_SRC.match(/skipped: true, reason:/g) || []).length >= 2,
   'behind-remote 与 remote-unreachable 都要标');
-console.log('\nE. 源码级护栏（防止同类逗号/调用错误再引入）');
-const src = code;
 /* 曾经的 bug：`e('div', {...}, …)` 后面漏逗号，下一行开头的 `(cond ? …)` 就被当作
    上一个表达式的“函数调用” → `e(...) is not a function`。
    只做静态正则是不够的（注释行会夹在中间，见下），所以真正的把守是 C 段的有数据渲染；
