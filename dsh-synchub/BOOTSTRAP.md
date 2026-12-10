@@ -219,8 +219,8 @@ Get-ChildItem "$P\test" -Filter *.cjs | Sort-Object Name | ForEach-Object {
 | `unsynced-smoke.cjs` | 假绿回归：unsynced/pending/payloadMissing |
 | `diverge-smoke.cjs` | 分叉二选一 |
 | `repo-sync-smoke.cjs` | 代码仓库四态 + G 候选发现（只读/深度/跳过 node_modules/.worktree/已登记标记）+ H 登记规范化（id 撞名不丢、死字段已删） |
-| `alert-level-smoke.cjs` | 提醒级别（ADR-048）：把真实 `deriveAlerts` 取出来跑——历史跳过+当前干净不点亮黄点 / 仍欠账由 ahead 报 / 真失败仍 warn / 宿主半两处 `skipped` / 首帧不谎报 |
-| `sidebar-structure-smoke.cjs` | 侧边栏结构（ADR-049）：真渲染四种状态——常态不出黄字段 / 欠账不静默 / pre 已回不重复 / 加载中不报警 |
+| `alert-level-smoke.cjs` | 提醒级别（ADR-048 / ADR-051）：把真实 `deriveAlerts` 取出来跑——历史跳过+当前干净不点亮黄点 / 仍欠账由 ahead 报 / 真失败仍 warn / 宿主半两处 `skipped` / 首帧不谎报 / **代码仓库领先→黄、落后→红、脏文件→黄** / 不传 repos 时行为不变 |
+| `sidebar-structure-smoke.cjs` | 侧边栏结构（ADR-049 / ADR-051）：真渲染多种状态——常态不出黄字段 / 欠账不静默 / pre 已回不重复 / 加载中不报警 / **通道干净但仓库领先时不能说「全部已同步」** / 仓库干净时不出拆账行 / 段标题无空提示 |
 | `memoryedit-smoke.cjs` | 编辑白名单：允许用户级/工作区 memory 下 .md，拒绝相对路径、越界、非 md、凭据、目录穿越；含登记表损坏态 |
 | `memoryarchive-smoke.cjs` | 归档引擎：读会话（zstd 多帧）/ 定位落点 / 备份后追加 + 初始态 / 损坏会话 / 未分组 |
 | `memorymap-smoke.cjs` | 记忆地图枚举：完整场 / 初始态（空 DSH_HOME）/ 失败态（workspace.json 损坏）/ 边界（无 .git、路径不存在） |
@@ -421,7 +421,10 @@ Copy-Item "$($b.FullName)\storages\workspace.json" "$env:USERPROFILE\.dsh\storag
 | 侧边栏/设置都可配、不知道改哪 | 0.5.4 已重划分工 | 侧边栏只看状态+点同步；**所有配置在设置**。侧边栏有「配置在哪里改」卡 |
 | 拉取报「远端不存在」 | GitHub 仓库没建或没权限 | 去 GitHub 建空私有仓库（Private、不勾 README），再「重新检查」 |
 | 推送被拒「behind-remote」 | 另一台推过、本机落后 | 先「拉取并应用」再推，永不 force |
-| 黄点一直在，但四格数字都正常 | 「上次自动推送失败」被当成了当前故障（0.22.0 已修） | 升级到 0.22.0；黄点现在只在**当前**还没同步好（有未提交/落后/真 push 失败）时出现 |
+| 黄点一直在，但四格数字都正常 | ① 0.22.0 前：「上次自动推送失败」被当成当前故障；② 0.24.0 前：圆点只看同步通道，不看代码仓库 | 升级到 0.24.0；圆点与面板结论现在同时覆盖通道与代码仓库 |
+| 上面写「已同步」，下面仓库写「N 领先」 | 0.24.0 前：仪表盘只统计同步通道，完全不认识代码仓库 | 升级到 0.24.0；四个数与结论已合并两端，并有一行拆账说明 |
+| 点开侧边栏后内容空了 / 两次点击差几分钟又要重查 | 0.24.0 前：`refresh()` 引用未定义的 `fastStatus`（ReferenceError），且 `selfCheckData` 未从缓存初始化、`/self-check` 超时 60s 而实际要 86s | 升级到 0.24.0。若仍空，看 DevTools Console 有没有 `fastStatus is not defined` |
+| 安装卡说「本仓库没配 git remote」，但 `git remote -v` 明明有 | 0.24.0 前：`/status?fast=1` 的 `install` 恒为 `null`（慢项），前端把「没读到」当成「没配」 | 升级到 0.24.0；安装地址改由 `/install-info` 单独获取，且三种情况分开说 |
 | **红点一直在、提交推不上去（手点也没用）** | 多半是 `~/.gitconfig` 里有一条指向**已停代理**的 `http.proxy`（本机实测 7897 没进程在听）→ 所有 git 操作秒失败 | `git config --global --get-regexp proxy` 看；不需要代理就 `--unset`（插件已对网络类失败自动重试 3 次，直连偶发 reset 不用手动重点）。要代理就先把代理客户端开起来 |
 | 删除会话后列表还看得到 | 没重启，DSH 内存还持有旧会话 | 完全退出再打开，然后 `verify=1` 验收 |
 | 删除后同步镜像里还有 | purge 只删本机正文，不动 payload | 下次推送时显式 `prune` 才清远端 |
