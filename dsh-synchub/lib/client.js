@@ -65,8 +65,17 @@ window.__ModuleLoader__.load({
 
     /* ---------------------------------------------------------- 提醒派生 */
     // 只由「可观测的漂移」派生；区分「查过了没事」与「根本没查」（读不到也算提醒）。
-    function deriveAlerts(own) {
+    /* repos 是可选参数（0.24.0）：侧栏圆点必须与面板结论一致。
+       之前圆点只看通道，所以面板写着「1 领先」而圆点还是绿的 —— 两处结论打架。
+       传 undefined / null 时行为与以前完全一致（旧调用点不受影响）。 */
+    function deriveAlerts(own, repos) {
       const a = [];
+      /* 代码仓库欠账先算出来：后面 ③ 段与最终圆点都要用。 */
+      const repoList = ((repos && repos.repos) || []).filter(r => r.enabled);
+      const repoAhead = repoList.reduce((n, r) => n + (r.error || r.remoteMissing ? 0 : (r.ahead || 0)), 0);
+      const repoBehind = repoList.reduce((n, r) => n + (r.error || r.remoteMissing ? 0 : (r.behind || 0)), 0);
+      const repoDirty = repoList.reduce((n, r) => n + (r.error ? 0 : (r.unsynced || 0)), 0);
+      const repoBad = repoList.filter(r => r.error).length;
       if (!own) {
         // 与「未配置」严格区分：这里是「没拿到数据」，不能因此说用户没配。
         a.push({ kind: 'state', level: 'info', text: '状态还在读，稍等；若一直停在这里，看启动日志' });
@@ -108,6 +117,22 @@ window.__ModuleLoader__.load({
       if (behind > 0 && ahead === 0) a.push({ kind: 'behind', level: 'red', text: `落后远端 ${behind} 个提交，先拉取再改本机（否则会分叉）` });
       if (ahead > 0) a.push({ kind: 'ahead', level: 'red', text: `${ahead} 个提交没推上去：点「提交并推送」` });
       if (unsynced > 0) a.push({ kind: 'dirty', level: 'warn', text: `还有 ${unsynced} 处本机变动没同步上去：点「提交并推送」` });
+      /* ③b 代码仓库欠账（0.24.0）。
+         不并进上面的通道数字，而是分开说：它们不是同一个东西（通道 = 整目录快照，
+         仓库 = 你自己的 git 库），合在一起用户不知道点哪个按钮。
+         但级别必须真实 —— 有东西没推就应该是 warn，不能因为「不属于通道」就沉默。 */
+      if (repoBehind > 0) {
+        a.push({ kind: 'repoBehind', level: 'red', text: `代码仓库落后远端 ${repoBehind} 个提交，先同步仓库再改本机（否则会分叉）` });
+      }
+      if (repoAhead > 0) {
+        a.push({ kind: 'repoAhead', level: 'warn', text: `代码仓库有 ${repoAhead} 个提交没推上去：点「立即同步」（已含仓库）` });
+      }
+      if (repoDirty > 0) {
+        a.push({ kind: 'repoDirty', level: 'warn', text: `代码仓库里有 ${repoDirty} 个文件没提交：点「立即同步」（会先提交再拉后推）` });
+      }
+      if (repoBad > 0) {
+        a.push({ kind: 'repoBad', level: 'warn', text: `${repoBad} 个代码仓库读不到（目录不存在 / 不是 git 库），到「代码仓库」展开看原因` });
+      }
 
       // ④ 从没同步过
       const never = chList.filter(s => (s.remote || '') && !s.lastCommitAt).map(labelOf);
@@ -236,6 +261,8 @@ window.__ModuleLoader__.load({
 .dsc .stat{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px;border-radius:8px;background:rgba(128,128,128,.08)}
 .dsc .stat b{font-size:17px;font-variant-numeric:tabular-nums;line-height:1.2}
 .dsc .stat span{font-size:11px;opacity:.65}
+/* 拆账行（0.24.0）：四个数是「通道+仓库」的总数，这里说清各自贡献。 */
+.dsc .split{font-size:11.5px;opacity:.82;padding:0 0 8px;line-height:1.5}
 .dsc .next-line{font-size:12.5px;padding:7px 0;border-top:1px dashed rgba(128,128,128,.25);border-bottom:1px dashed rgba(128,128,128,.25)}
 .dsc .dash .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .dsc .dash button{font:inherit;padding:6px 12px;border-radius:7px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;cursor:pointer}
@@ -244,18 +271,27 @@ window.__ModuleLoader__.load({
 .dsc .dash button.primary{border-color:var(--dsw-alias-brand-primary-new-colorprimary-new-color, #2563eb);color:var(--dsw-alias-brand-primary-new-colorprimary-new-color, #2563eb);font-weight:600}
 .dsc .good{color:var(--dsw-alias-state-success-primary, #16a34a)}.dsc .warn{color:var(--dsw-alias-state-warn-primary, #d97706)}.dsc .red{color:var(--dsw-alias-state-error-primary, #dc2626)}.dsc .muted{opacity:.6}
 .dsc .card h3{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-/* ── 分组（0.23.0）：侧边栏按「要不要你动手」分三段，而不是平铺一堆卡。
-   段标题本身承载语义：needs=红/黄（要处理）、daily=中性（日常操作）、maint=灰（详情）。
-   这样用户扫一眼段标题就知道该不该往下看。 */
-.dsc .group{margin:18px 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+/* ── 分组（0.23.0 / 0.24.0 收紧）：侧边栏按「要不要你动手」分三段。
+   段标题本身就是导航：needs=红/黄（要处理）、daily=中性、maint=灰。
+
+   0.24.0 用户反馈：「日常同步 / 详情与维护 / 排查·换机·开发环境 占了左侧好多空间，
+   也什么都不显示」。实测原因有两个：
+     ① 每个段标题上下各 18px/8px 外边距，三段白占 ~60px 竖空间；
+     ② 窄栏下 hint 文字会折行成第二行，而它说的是「排查 / 换机 / 开发环境」
+        这种没有任何信息量的话 —— 占位却不传达任何东西。
+   改法：段标题压成一行细横线（label + 伸展的 hairline），去掉全部 hint 文案。
+   信息量由 label 自己承担，不再用小字补充。 */
+.dsc .group{margin:14px 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
 .dsc .group:first-child{margin-top:0}
-.dsc .group .g-name{font-size:12px;font-weight:700;letter-spacing:.02em;opacity:.9}
-.dsc .group .g-hint{font-size:11.5px;opacity:.55}
-.dsc .group.needs .g-name{color:var(--dsw-alias-state-warn-primary, #d97706)}
-.dsc .group.needs.red .g-name{color:var(--dsw-alias-state-error-primary, #dc2626)}
-.dsc .group.daily .g-name{color:var(--dsw-alias-label-secondary, #6b7280)}
-.dsc .group.maint .g-name{color:var(--dsw-alias-label-secondary, #6b7280);opacity:.75}
-/* 中性提示（不是问题）：不用黄，避免「一切正常满屏黄字」 */
+.dsc .group .g-name{font-size:11.5px;font-weight:700;letter-spacing:.02em;opacity:.75;white-space:nowrap;flex:0 0 auto}
+/* count（“n 项”）用数字，不折行；真正去掉了的是那段词语 hint。 */
+.dsc .group .g-hint{font-size:11px;opacity:.6;white-space:nowrap;flex:0 0 auto}
+/* 伸展的细横线：用一条线代替原来那一行字，视觉上把段隔开但不占高度。 */
+.dsc .group .g-line{flex:1 1 auto;height:1px;background:currentColor;opacity:.13;min-width:12px}
+.dsc .group.needs .g-name{color:var(--dsw-alias-state-warn-primary, #d97706);opacity:1}
+.dsc .group.needs.red .g-name{color:var(--dsw-alias-state-error-primary, #dc2626);opacity:1}
+.dsc .group.daily .g-name{color:var(--dsw-alias-label-secondary, #6b7280);opacity:.8}
+.dsc .group.maint .g-name{color:var(--dsw-alias-label-secondary, #6b7280);opacity:.6}
 .dsc .hint-neutral{font-size:12px;opacity:.6;padding:2px 0}
 .dsc .card.quiet{border-color:rgba(128,128,128,.18);background:transparent}
 .dsc .row{display:flex;justify-content:space-between;gap:12px;padding:3px 0;flex-wrap:wrap}
@@ -517,7 +553,12 @@ function checkedAtText(atMs) {
          0.5.4 起配置只在设置里改（ADR-022），因此整套输入与保存链路已从侧边栏移除；
          旧 bug（setDraft 当字段 setter 用）也随之不存在了。回归断言看 smoke D 段。 */
       // 自检结论（宿主算好的一次性结论 + 引导）
-      const [selfCheckData, setSelfCheck] = useState(null);
+      /* 自检结论：0.24.0 修正 —— 这个 state 原来**不从缓存初始化**（写死 null），
+         而 self-check 要跑 ~86 秒。于是侧边栏关掉再打开、或隔几分钟点回来，
+         自检内容就没了，得重新等一次 —— 正是用户说的
+         「两次点击差 3min，内容都没有了还需要重新检查」。
+         pre / own / map 都从缓存取，只有它漏了，属于遗漏而不是设计。 */
+      const [selfCheckData, setSelfCheck] = useState(() => PANEL_CACHE.selfCheck);
       /* ADR-034 会话体检的 state 放在 Panel 的最后：本文件的 render-smoke
          按「位置」注入 useState 返回值，把新 hook 插在中间会让后面每一项都错位。
          新增 hook 一律追加到 Panel 末尾，不改已有下标。 */
@@ -542,18 +583,30 @@ function checkedAtText(atMs) {
            快接口（status?fast=1 / map / repos）先到先渲染，慢接口（preflight / self-check）随后补上。
            之前四个一起 Promise.allSettled，任何一个超时都会让整次刷新看上去全挂了 ——
            用户看到的就是「未配置远端 + 接口不可用」，哪怕配置完全正常。 */
+        const fastStatus = getJSON(`${API}/status?fast=1`, undefined, 20000);
         const reposP = getJSON(`${API}/repos`, undefined, 20000);
         const mapP = getJSON(`${API}/map`, undefined, 20000);
+        /* 安装地址单独取：fast 模式下 /status 的 install 恒为 null（那是要跑几次 git 的慢项），
+           而安装卡必须总能给出地址。这个接口只读本地 git、不访网，开销很小。 */
+        const installP = getJSON(`${API}/install-info`, undefined, 15000);
 
-        const [s, m, rp] = await Promise.allSettled([fastStatus, mapP, reposP]);
+        const [s, m, rp, ip] = await Promise.allSettled([fastStatus, mapP, reposP, installP]);
         if (!mounted.current) return;
-        const S = s.status === 'fulfilled' ? s.value : null;
+        const inst = ip.status === 'fulfilled' ? ip.value : null;
+        let S = s.status === 'fulfilled' ? s.value : null;
         const M = m.status === 'fulfilled' ? m.value : null;
+        /* fast 状态里 install 必为 null，这里补上 —— 否则安装卡会把「没读到」
+           误报成「本仓库没配 git remote」，让用户以为自己没配远端（实际配了）。 */
+        if (S) {
+          const prev = (PANEL_CACHE.own && PANEL_CACHE.own.install) || null;
+          const merged = inst || prev;
+          if (merged) S = Object.assign({}, S, { install: merged });
+        }
         if (S) setOwn(S);
         if (M) setMap(M);
         if (rp.status === 'fulfilled' && rp.value) setRepos(rp.value);
         setCheckedAt(new Date());
-        bridge.publish(deriveAlerts(S));
+        bridge.publish(deriveAlerts(S, rp.status === 'fulfilled' ? rp.value : PANEL_CACHE.repos));
         /* 快接口也回写：own/map 是缓存的「新鲜度锚」，at 由它们刷新。 */
         panelCacheStore({ own: S, map: M, repos: rp.status === 'fulfilled' ? rp.value : null });
         // 快接口失败才值得报错；慢接口单独处理，不拖累首屏。
@@ -563,18 +616,23 @@ function checkedAtText(atMs) {
         }
         if (manual) setBusy('');
 
-        /* 慢接口：带 scan 的精确值 + 自检结论。超时设长些（60s），
-           且它们失败时不清空已有数据、也不报错 —— 侧边栏靠 fast 就能用，精确值是增强项。 */
+        /* 慢接口：带 scan 的精确值 + 自检结论。
+           ⚠️ 0.24.0 实测：self-check 在本机要跑 ~86 秒（要扫会话目录、探测插件、唨 git），
+           而原来超时是 60s → **它永远超时**，所以 selfCheckData 永远是 null、
+           自检卡永远显示「未检查」。这也是用户说的「两次点击差 3min，内容都没了」。
+           现在给足 180s，并保证即使失败也不清旧值。 */
         const slow = await Promise.allSettled([
-          getJSON(`${API}/preflight`, undefined, 60000),
-          getJSON(`${API}/self-check`, undefined, 60000),
+          getJSON(`${API}/preflight`, undefined, 90000),
+          getJSON(`${API}/self-check`, undefined, 180000),
         ]);
         if (!mounted.current) return;
         const [p, sc] = slow;
+        /* 只在真拿到时才覆盖：失败保留上一次的（可能是几分钟前，但总比空白好）。 */
         if (p.status === 'fulfilled' && p.value) setPre(p.value);
         if (sc.status === 'fulfilled' && sc.value) setSelfCheck(sc.value);
         /* 回写跨挂载缓存：下次打开侧边栏直接用它先渲染，不用等网络。 */
         panelCacheStore({ pre: p.status === 'fulfilled' ? p.value : null, selfCheck: sc.status === 'fulfilled' ? sc.value : null });
+        if (manual) setBusy('');
       }, []);
 
       useEffect(() => {
@@ -585,7 +643,9 @@ function checkedAtText(atMs) {
           getJSON(`${API}/status?fast=1`, undefined, 20000)
             .then(S => {
               if (!mounted.current) return;
-              setOwn(S); setCheckedAt(new Date()); bridge.publish(deriveAlerts(S));
+              setOwn(S); setCheckedAt(new Date());
+              /* 圆点必须与面板结论一致：把上一次的仓库结果一并传进去（这里不重拉，省一次 git）。 */
+              bridge.publish(deriveAlerts(S, PANEL_CACHE.repos));
             })
             .catch(() => { /* 轮询失败不弹错 */ });
           getJSON(`${API}/repos`, undefined, 20000)
@@ -610,7 +670,6 @@ function checkedAtText(atMs) {
       /* saveRemotes 已删除：侧边栏不再写配置（ADR-022）。
          配置写入只在设置页的 doSave 一处，避免两条保存链路互踩。 */
 
-      const alerts = useMemo(() => deriveAlerts(own), [own]);
 
       const act = useCallback(async (label, fn) => {
         setBusy(label); setErr(''); setOkMsg('');
@@ -660,7 +719,10 @@ function checkedAtText(atMs) {
          所以「还在处理就等20分钟」的担心不成立：拉不动它就不推，不会半套。
          分叉时服务端 pull 阶段会失败并返回原因 —— 前端这时引导去分叉卡二选一。 */
       const actSyncNow = useCallback(() => act('立即同步', async () => {
-        const r = await post(`${API}/sync`, { pullFirst: true });
+        /* codeRepos:true → 一次把代码仓库也带同步了（0.24.0，ADR-051）。
+           用户原话「这个 sync 功能怎么更好用」：答案是少点一次。
+           以前先点「立即同步」再点「全部同步」，两套逻辑两组结果，很容易只做一半。 */
+        const r = await post(`${API}/sync`, { pullFirst: true, codeRepos: true });
         if (r && r.ok === false && /非快进|behind/.test(String(r.error || ''))) {
           setErr('检测到两台机器各自推过（分叉）：普通同步会失败。请用下面的「分叉处理」二选一。');
         }
@@ -673,6 +735,9 @@ function checkedAtText(atMs) {
          仪表盘的数字既算状态又算代码，用户看不出哪个该管。 */
       const [repos, setRepos] = useState(null);
       const [divergeData, setDivergeData] = useState(null);
+      /* 圆点必须同时看通道与代码仓库（0.24.0）。
+         必须放在 repos 声明**之后** —— 写在前面会拿不到值（TDZ）而首帧抛错。 */
+      const alerts = useMemo(() => deriveAlerts(own, repos), [own, repos]);
       /* ADR-034 会话体检：新增 hook 一律追加到 Panel 末尾，不改已有下标 ——
          render-smoke 按位置注入 useState 返回值，插在中间会让后面每项都错位。
          不进 PANEL_CACHE：体检要扫 100+ 个会话目录并逐个解首帧，比 status 贵得多。 */
@@ -881,41 +946,91 @@ function checkedAtText(atMs) {
       const divergedNow = Boolean(sum.diverged);
       const nextAt = auto.nextAt ? new Date(auto.nextAt) : null;
       const minsToNext = nextAt ? Math.round((nextAt.getTime() - Date.now()) / 60000) : null;
+      /* 代码仓库聚合（0.24.0，ADR-051）。
+         之前仪表盘只看「同步通道」，而代码仓库是它完全不认识的另一个对象，
+         于是出现用户实测到的矛盾：上面绿字「已同步，不用管」，下面却写着
+         「dshwp-base · 1 领先」。两个数字本身都没错，错在**没人把两件事合起来下一个结论**。
+         现在先把仓库的三类欠账算出来，让结论与四个数同时覆盖两者。 */
+      const repoAgg = (function () {
+        const list = ((repos && repos.repos) || []).filter(r => r.enabled);
+        let dirty = 0, ahead = 0, behind = 0, bad = 0, noRemote = 0;
+        for (const r of list) {
+          if (r.error) { bad++; continue; }
+          if (r.remoteMissing === true) { noRemote++; continue; }
+          dirty += r.unsynced || 0;
+          ahead += r.ahead || 0;
+          behind += r.behind || 0;
+        }
+        return { total: list.length, dirty, ahead, behind, bad, noRemote, loaded: Boolean(repos && repos.ok) };
+      })();
+      /* 「真正的欠账」= 通道或代码仓库任一还没同步到远端。
+         任何一项为真就不能说「已同步」—— 否则就是 ADR-026 那种假绿。 */
+      const reposDebt = repoAgg.dirty > 0 || repoAgg.ahead > 0 || repoAgg.behind > 0 || repoAgg.bad > 0;
+      /* 仪表盘四个数字用「合计值」：通道 + 代码仓库。
+         拆账行会另行给出分项，所以合并不丢信息。 */
+      const pendingTotal = pendingN + repoAgg.dirty;
+      const aheadTotal = aheadN + repoAgg.ahead;
+      const behindTotal = behindN + repoAgg.behind;
+      /* 拆账行的文案：只在仓库真有贡献时才有意义，所以预先算好要不要显示。 */
+      const showSplit = repoAgg.total > 0 && (repoAgg.dirty > 0 || repoAgg.ahead > 0 || repoAgg.behind > 0);
 
       /* 一句话结论：只回答「现在该不该动手」。
          优先级：读取中 > 读不到 > 没配远端 > 分叉 > 落后 > 有未同步 > 待推送 > 干净。
 
          「读取中」放最前且不报红：这是首帧的正常状态，不是故障。
          文案用「正在读取…」而不是「刷新中」—— 后者听起来像用户要做什么，
-         而这一屏用户什么都不用做，等零点几秒它自己就好了。 */
+         而这一屏用户什么都不用做，等零点几秒它自己就好了。
+
+         0.24.0 关键修正：结论必须**同时覆盖同步通道与代码仓库**。
+         它们不是一件事（通道是整目录快照，仓库是你自己的 git 库），但用户只想要
+         一个答案：「我现在到底用不用管」。所以把仓库的欠账并入同一句话，
+         并在文案里点明是哪一个 —— 用户不必再自己把两个数字对起来。 */
       let headline, tone;
       if (loading) { headline = '正在读取本机状态…'; tone = 'idle'; }
       else if (unknown) { headline = '状态没读到，点下面「重新检查」重试'; tone = 'red'; }
       else if (noRemote) { headline = '还没连仓库，先去设置填仓库地址'; tone = 'red'; }
       else if (divergedNow) { headline = '两台机器各自推过，普通同步会失败'; tone = 'red'; }
-      else if (behindN > 0) { headline = `落后远端 ${behindN} 个提交，先拉取`; tone = 'red'; }
+      else if (behindN > 0) { headline = `同步通道落后远端 ${behindN} 个提交，先拉取`; tone = 'red'; }
+      else if (repoAgg.behind > 0) { headline = `代码仓库落后远端 ${repoAgg.behind} 个提交，先拉取`; tone = 'red'; }
       else if (pendingN > 0) { headline = `还有 ${pendingN} 处本机变动没同步上去`; tone = 'warn'; }
-      else if (aheadN > 0) { headline = `${aheadN} 个提交还没推送`; tone = 'warn'; }
+      else if (repoAgg.dirty > 0) { headline = `代码仓库里有 ${repoAgg.dirty} 个文件没提交，点「全部同步」`; tone = 'warn'; }
+      else if (aheadN > 0) { headline = `同步通道有 ${aheadN} 个提交还没推送`; tone = 'warn'; }
+      else if (repoAgg.ahead > 0) { headline = `代码仓库有 ${repoAgg.ahead} 个提交还没推送，点「全部同步」`; tone = 'warn'; }
+      else if (repoAgg.bad > 0) { headline = `${repoAgg.bad} 个代码仓库读不到，展开详情看原因`; tone = 'warn'; }
       else if (payloadMiss.length) { headline = `${payloadMiss.join(' / ')}通道还没同步过`; tone = 'warn'; }
-      else { headline = '已同步，不用管'; tone = 'good'; }
+      else { headline = '全部已同步，不用管'; tone = 'good'; }
 
       const dashCard = e('div', { className: 'card dash' },
         e('div', { className: 'head-line ' + tone }, (tone === 'good' ? '✓ ' : tone === 'red' ? '✗ ' : tone === 'idle' ? '· ' : '! ') + headline),
-
-        /* 四个数字：一眼看完全部关键量 */
+        /* 四个数字：一眼看完全部关键量。
+           0.24.0（ADR-051）：数字必须把「同步通道」与「代码仓库」合起来算。
+           之前四个格子只统计通道，于是出现用户实测的矛盾：
+           上面「0 待推送 / 已同步」，下面「dshwp-base · 1 领先」。
+           两个数都对，但用户看到的是一个自相矛盾的面板。
+           现在格子给总数，下面一行拆开说来历 —— 既合并了，也不掩盖两部分。 */
         e('div', { className: 'stats' },
           e('div', { className: 'stat' },
-            e('b', { className: pendingN > 0 ? 'warn' : 'good' }, String(pendingN)),
+            e('b', { className: pendingTotal > 0 ? 'warn' : 'good' }, String(pendingTotal)),
             e('span', null, '待同步')),
           e('div', { className: 'stat' },
-            e('b', { className: behindN > 0 ? 'red' : 'good' }, String(behindN)),
+            e('b', { className: behindTotal > 0 ? 'red' : 'good' }, String(behindTotal)),
             e('span', null, '落后')),
           e('div', { className: 'stat' },
-            e('b', { className: aheadN > 0 ? 'warn' : 'good' }, String(aheadN)),
+            e('b', { className: aheadTotal > 0 ? 'warn' : 'good' }, String(aheadTotal)),
             e('span', null, '待推送')),
           e('div', { className: 'stat' },
             e('b', { className: auto.enabled ? 'good' : 'muted' }, auto.enabled ? '开' : '关'),
             e('span', null, '自动同步'))),
+
+        /* 拆账：只在代码仓库真有贡献时出现，免得常态多一行噪声。 */
+        showSplit
+          ? e('div', { className: 'split' },
+            '四个数已含代码仓库：',
+            e('span', { className: 'muted' },
+              `通道 ${pendingN} 未同步 / ${aheadN} 待推 / ${behindN} 落后`,
+              ' · ',
+              `仓库 ${repoAgg.total} 个共 ${repoAgg.dirty} 未提交 / ${repoAgg.ahead} 待推 / ${repoAgg.behind} 落后`))
+          : null,
 
         /* 下次自动是什么时候 */
         e('div', { className: 'next-line' },
@@ -1002,7 +1117,15 @@ function checkedAtText(atMs) {
       /* 自检结论卡（侧边栏第一张）：先回答“现在能不能同步”，
          不能时展开“缺什么 / 去哪填 / 怎么验证”，而不是让用户自己拼。 */
       const scReady = Boolean(selfCheckData && selfCheckData.ready);
-      const selfCheckCard = selfCheckData ? e('div', { className: 'hero', style: scReady ? { borderColor: 'rgba(22,163,74,.5)', background: 'rgba(22,163,74,.07)' } : null },
+      /* 自检未回时不能什么都不画（那会变成“卡片消失了”），要说清“在跑、大约多久”。
+         这个接口实测 ~86s，不给预期用户就会反复点「重新检查」。 */
+      const selfCheckCard = !selfCheckData
+        ? e('div', { className: 'hero' }, 
+            e('div', { className: 'lead' }, '自检进行中'),
+            e('div', { className: 'what' }, '· 正在检查同步是否就绪…'),
+            e('div', { className: 'why' },
+              '这项要扫会话目录、探插件、卖 git，首次约 1 分钟；结果会自动出现，不用反复点「重新检查」。'))
+        : e('div', { className: 'hero', style: scReady ? { borderColor: 'rgba(22,163,74,.5)', background: 'rgba(22,163,74,.07)' } : null },
         e('div', { className: 'lead' }, scReady ? '同步状态' : `待处理 ${selfCheckData.todo} 项`),
         e('div', { className: 'what' }, (scReady ? '✓ ' : '✗ ') + selfCheckData.headline),
         e('div', { className: 'why' }, selfCheckData.detail || ''),
@@ -1022,8 +1145,7 @@ function checkedAtText(atMs) {
           B('重新检查', () => refresh(true), scReady ? '' : 'primary'),
           scReady ? e(react.Fragment, null,
             B('提交并推送', () => post(`${API}/push`, {})),
-            B('拉取并应用', () => post(`${API}/pull`, { apply: true }))) : null)) : null;
-
+            B('拉取并应用', () => post(`${API}/pull`, { apply: true }))) : null));
       /* ── 插件与开发环境（v0.18.0）─────────────────────────────────
        * 为什么不拼进上面那张卡：上面回答「能不能同步」，这里回答「本机能不能干活」。
        * 两者互不隶属 —— 同步全绿但 hmr 没了是真实发生过的状态，
@@ -1389,26 +1511,39 @@ function checkedAtText(atMs) {
 
       /* 新主机安装卡：地址与命令都可点击复制（回退时显式提示「只是选中了」）。 */
       const installCard = e('div', { className: 'card' },
-        e('h3', null, '⑥ 新主机安装（复制地址）'),
+        e('h3', null, '⑥ 新主机安装'),
         e('div', { className: 'muted', style: { marginBottom: 8 } },
-          '在另一台机器的「设置 → 插件 → 添加插件」里直接填下面的地址安装；地址从本仓库实际 git remote 推导，不是我写死的。'),
+          '在另一台机器的「设置 → 插件 → 添加插件」里直接填下面的地址安装。',
+          '地址从本仓库实际 git remote 推导，不是我写死的。'),
         (installInfo && installInfo.spec)
           ? e(react.Fragment, null,
             copyable('Git 仓库（根）', installInfo.repoHttps),
             copyable('synchub 安装地址（带子目录）', installInfo.spec),
             copyable('等价命令', installInfo.command),
             installInfo.powershell ? copyable('本机脚本方式（link:，改源码即时生效）', installInfo.powershell) : null)
-          : e('div', { className: 'warn' },
-            installInfo && installInfo.remote
-              ? '本仓库 remote 不是可识别的 HTTPS 形态，无法自动给出安装地址。'
-              : '本仓库没配 git remote（或不是扁平 dshplug 布局），无法给出 git 安装地址 —— 请用下面的本机脚本方式。'),
+          : e('div', { className: 'muted' },
+            /* 三种情况必须分开说（ADR-026 同型）：
+               installInfo 为 null = 还没读到（不能当成「没配」）；
+               读到但没有 remote = 真的没配；
+               有 remote 但不认 = 形态问题。 */
+            !installInfo
+              ? '安装地址还在读取中（这个接口要跑几次 git），稍等再展开一次即可。'
+              : installInfo.remote
+                ? '本仓库 remote 不是可识别的 HTTPS 形态，无法自动给出安装地址。'
+                : '本仓库真的没有配置 git remote，所以无法给出 git 安装地址 —— 请用本机脚本方式。'),
         installInfo && installInfo.version
           ? e('div', { className: 'note' },
             e('strong', null, '版本对照（只报事实）：'), installInfo.version.note)
           : null,
         e('div', { className: 'note' },
-          e('strong', null, '为什么要带 #path:dsh-synchub：'), 'dshplug 是多插件 monorepo，**仓库根不是 bundle**；',
-          '不指子目录，DSH 在根上找不到 dsh.bundle.patch，会报「没有声明组合包，无法安装」。'));
+          e('strong', null, '为什么要带 #path:dsh-synchub：'), '本仓库是多插件 monorepo，**仓库根不是 bundle**；',
+          '不指子目录，DSH 在根上找不到 dsh.bundle.patch，会报「没有声明组合包，无法安装」。'),
+        e('div', { className: 'note' },
+          e('strong', null, '这台机器要能拉私有仓库吗：'),
+          '不需要把 token 填进本插件。git 自带的凭据管理器（GCM，本机 credential.helper=manager）',
+          '会在第一次拉取时弹窗登录，之后 token 由 Windows 凭据管理器加密保存 —— ', '插件全程不接触也不保存任何密钥。',
+          '如果另一台机器从没登录过，第一次安装会在 DSH 里报认证失败，先在那台机器上',
+          '跑一次 git clone 同一个仓库把凭据存好，再来装。'));
       /* 记忆地图卡（阶段①只读）：默认折叠，不占首屏；要看再展开。 */
       const memoryCard = memoryMap ? e('div', { className: 'card' },
         e('h3', null, '⑦ 记忆地图',
@@ -1464,9 +1599,13 @@ function checkedAtText(atMs) {
       }
       if (stepsCard) needsItems.push(stepsCard);
 
-      const groupHead = (cls, name, hint) => e('div', { className: 'group ' + cls },
+      /* 段标题：label + 伸展细线。不再接受 hint —— 上一版的「排查 / 换机 / 开发环境」
+         既占宽又占高，且在窄侧栏里会折行，本身不传达任何信息。
+         count 只用于「需要你处理」，要的是「几项」这个确数。 */
+      const groupHead = (cls, name, count) => e('div', { className: 'group ' + cls },
         e('span', { className: 'g-name' }, name),
-        hint ? e('span', { className: 'g-hint' }, hint) : null);
+        count !== undefined && count !== null ? e('span', { className: 'g-hint' }, String(count)) : null,
+        e('span', { className: 'g-line' }));
 
       return e('div', { className: 'dsc' },
         e('style', null, STYLES),
@@ -1507,7 +1646,7 @@ function checkedAtText(atMs) {
           /* ③ 详情与维护：默认折叠。排查、换机、开发环境才需要。 */
           neutralNotes.length ? e('div', { className: 'hint-neutral' },
             neutralNotes.map((x, i) => e('div', { key: i }, x.text))) : null,
-          groupHead('maint', '详情与维护', '排查 / 换机 / 开发环境'),
+          groupHead('maint', '详情与维护'),
           e('details', { className: 'card quiet' },
             e('summary', { style: { cursor: 'pointer', fontSize: 13, fontWeight: 600 } },
               '展开：插件与环境 · 会话体检 · 记忆 · 目录 · 其他操作'),

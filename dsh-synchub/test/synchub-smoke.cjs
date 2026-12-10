@@ -170,8 +170,22 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
   assert.ok(main && settings, '主面板与设置分节都要在');
   const tree = main.comp();
   const series = JSON.stringify(tree);
-  for (const s of ['④ 受控删除单个会话', '⑤ 会话蒸馏成文档', '⑥ 新主机安装（复制地址）']) {
+  /* 卡片标题在 0.24.0 缩成「⑥ 新主机安装」（原标题带了多余的「（复制地址）」）。
+     同时这些卡片现在折在「详情与维护」里 —— 渲染树里仍然存在，只是默认不展开。 */
+  for (const s of ['④ 受控删除单个会话', '⑤ 会话蒸馏成文档', '⑥ 新主机安装']) {
     assert.ok(series.includes(s), '主面板应含卡片：' + s);
+  }
+  /* 0.24.0 防回归：refresh() 里曾引用过一个**根本不存在的** fastStatus，
+     导致首屏 ReferenceError、键盘直接整块渲染失败（用户看到的就是
+     「两次点击差 3min，内容都没了」）。源码级断言：既然它被用来取状态，
+     就必须在同一函数里先被定义。 */
+  {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'lib', 'client.js'), 'utf8');
+    for (const id of ['fastStatus']) {
+      assert.ok(new RegExp('const\\s+' + id + '\\s*=').test(src), id + ' 必须先定义再使用');
+      const uses = (src.match(new RegExp(id, 'g')) || []).length;
+      assert.ok(uses >= 2, id + ' 应至少出现定义与使用各一次');
+    }
   }
   // 顺序：未配远端时 connectCard 必须排在 heroCard 之前（看渲染顺序，不是变量定义顺序）。
   // 之前把 heroCard（拉取/推送按钮）排在前面，而那两个按钮在没配远端时根本无效。

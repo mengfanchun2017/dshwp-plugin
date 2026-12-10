@@ -99,5 +99,29 @@ const dotOf = alerts => (alerts.some(a => a.level === 'red') ? 'red' : alerts.so
   ok('该说明仍是 info 级', (derive(null).find(x => x.kind === 'state') || {}).level === 'info');
 }
 
+/* 6. 代码仓库欠账（0.24.0）：圆点必须与面板结论一致。
+      现场：面板写着「dshwp-base · 1 领先」，圆点却是绿的 —— 两处自相矛盾。 */
+{
+  const reposAhead = { ok: true, repos: [{ id: 'dshwp-base', enabled: true, unsynced: 0, ahead: 1, behind: 0 }] };
+  const a = derive(base, reposAhead);
+  ok('仓库有 1 个提交未推送 → 点亮黄点', dotOf(a) === 'amber', 'dot=' + dotOf(a));
+  ok('说清是「代码仓库」而非通道', a.some(x => x.kind === 'repoAhead' && /代码仓库/.test(x.text)));
+}
+
+/* 7. 仓库落后是红（会分叉），脏文件是黄。 */
+{
+  const behind = derive(base, { ok: true, repos: [{ id: 'r', enabled: true, ahead: 0, behind: 2, unsynced: 0 }] });
+  ok('仓库落后 → 红点', dotOf(behind) === 'red');
+  const dirty = derive(base, { ok: true, repos: [{ id: 'r', enabled: true, ahead: 0, behind: 0, unsynced: 3 }] });
+  ok('仓库有未提交文件 → 黄点', dotOf(dirty) === 'amber');
+}
+
+/* 8. 不传 repos 时行为必须与 0.23.0 完全一致（旧调用点不受影响）。 */
+{
+  ok('derive(own) 不带 repos 仍全绿', dotOf(derive(base)) === 'none');
+  ok('不带 repos 时不产生 repo* 条目', !derive(base).some(x => /^repo/.test(x.kind)));
+}
+
+
 console.log('\n' + (fail ? 'ALERT_LEVEL_FAILED (' + fail + ')' : 'ALERT_LEVEL_OK (' + pass + ' assertions)'));
 if (fail) { console.log('\n失败项：'); fails.forEach(f => console.log('  - ' + f)); process.exit(1); }

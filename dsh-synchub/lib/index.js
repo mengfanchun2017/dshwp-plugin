@@ -3909,8 +3909,25 @@ function routesFor() {
           const pushed = await pushChannels(cfg, {});
           step('push', pushed);
 
-          const ok = Object.values(pushed).every(v => v.ok !== false);
-          return json(res, 200, { ok, report });
+          /* 0.24.0（ADR-051）：/sync 末尾顺手把「代码仓库」也带上。
+             之前面板上的「立即同步」只处理同步通道，代码仓库得另外再点一次
+             —— 用户看到的就是「上面绿了、下面还欠着」，且容易以为已经全好。
+             两端脏了却只修一端，本质上是个半成品操作。
+             代码仓库失败不影响通道结果：两者互不依赖，分开报。 */
+          let reposSync = null;
+          if (body.codeRepos === true) {
+            try {
+              reposSync = await syncAllCodeRepos(cfg, {});
+              step('codeRepos', reposSync);
+            } catch (e) {
+              reposSync = { ok: false, error: String(e && e.message || e), results: [] };
+              step('codeRepos', reposSync);
+            }
+          }
+
+          const ok = Object.values(pushed).every(v => v.ok !== false)
+            && (!reposSync || reposSync.ok !== false);
+          return json(res, 200, { ok, report, codeRepos: reposSync });
         } catch (e) {
           return json(res, 500, { ok: false, error: String(e.message || e) });
         }

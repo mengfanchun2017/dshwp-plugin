@@ -24,15 +24,21 @@ function ok(name, cond, detail) {
   else { fail++; fails.push(name + (detail ? ' — ' + detail : '')); console.log('  FAIL ' + name + (detail ? ' — ' + detail : '')); }
 }
 
-/* 只覆盖前 N 个 useState（Panel 的 hook 顺序固定：own, pre, map, ...），
-   其余走各自初值 —— 这样不会因为 Panel 内部增删 state 而整体错位。 */
-let overrides = [];
-let cursor = 0;
+/* 按**下标**稀疏覆盖 useState 的返回值，而不是“前 N 个”。
+   原因：Panel 的 state 数量与顺序会变（0.24.0 又给 repos 加了用途），
+   “前 N 个”一改就整体错位，测试会默默验到错误的变量上。
+   这里只钉住自己关心的那几个下标，其余走各自初值。
+
+   当前 Panel 前 / 中部下标记（与 client.js 对照维护）：
+     0 own · 1 pre · 2 map · 7 checkedAt · 8 selfCheckData … 17 repos */
+let overrides = {};
+let idx = 0;
 const React = {
   createElement(type, props, ...children) { return { type, props: props || {}, children: children.flat(Infinity) }; },
   Fragment: Symbol('Fragment'),
   useState(init) {
-    if (cursor < overrides.length) return [overrides[cursor++], () => {}];
+    const me = idx++;
+    if (Object.prototype.hasOwnProperty.call(overrides, me)) return [overrides[me], () => {}];
     return [typeof init === 'function' ? init() : init, () => {}];
   },
   useEffect() {}, useLayoutEffect() {},
@@ -49,14 +55,21 @@ const slots = {};
 exported.apply({ slots: { inject(n, fn) { fn(); }, register(meta, c) { slots[meta.name] = c; return () => {}; } } });
 ok('main 槽位已注册', typeof slots.main === 'function');
 
-function render(own, pre) {
-  overrides = [own, pre]; cursor = 0;
+function render(own, pre, repos) {
+  /* 0=own 1=pre 2=map 17=repos。其余保持各自初值 ——
+     宁可少控也不要错位（错位会把值注入到错误的 state 里，
+     测试依然“全绿”，但验的根本不是它声称的东西）。 */
+  overrides = { 0: own, 1: pre, 2: null, 16: repos || null };
+  idx = 0;
   const texts = [];
   (function walk(node) {
     if (node === null || node === undefined || typeof node === 'boolean') return;
     if (typeof node === 'string' || typeof node === 'number') { texts.push(String(node)); return; }
     if (Array.isArray(node)) { node.forEach(walk); return; }
     if (typeof node !== 'object') return;
+    /* 跳过 style 节点：CSS 里的中文注释也是字符串，会被当成“界面文案”收集进来，
+       导致“界面上不该出现某话”这类断言假失败（0.24.0 实际踩到）。 */
+    if (node.type === 'style') return;
     if (node.type === React.Fragment) { node.children.forEach(walk); return; }
     if (typeof node.type === 'function') { walk(node.type(node.props || {})); return; }
     (node.children || []).forEach(walk);
@@ -97,5 +110,31 @@ const D = render(null, null);
 ok('不出现「需要你处理」', !D.includes('需要你处理'), '加载态不是问题');
 ok('「状态还在读」作为中性说明出现', D.includes('状态还在读'));
 
+/* ── 0.24.0：用户实测的三个问题各钉一组 ──────────────────────────── */
+console.log('\nE. 通道已同步、但代码仓库有 1 个提交已领先（曾经自相矛盾的状态）');
+const eOwn = baseOwn();
+const eRepos = {
+  ok: true,
+  auto: { enabled: true, minutes: 60 },
+  repos: [
+    { id: 'dshwp-plugin', enabled: true, branch: 'master', unsynced: 0, ahead: 0, behind: 0, lastCommit: 'ea54eb6' },
+    { id: 'dshwp-base', enabled: true, branch: 'main', unsynced: 0, ahead: 1, behind: 0, lastCommit: '2eedc42' },
+  ],
+};
+const E = render(eOwn, null, eRepos);
+ok('不再说「全部已同步」', !E.includes('全部已同步'), '仓库尚有 1 个提交未推，不能说已同步');
+ok('结论点名是代码仓库', E.includes('代码仓库'), '必须说清是哪一边欠账，否则用户不知道该点哪个按钮');
+ok('四个数把仓库的领先算进去', /待推送/.test(E) && /1/.test(E));
+ok('拆账行说明数字含仓库', E.includes('四个数已含代码仓库'));
+
+console.log('\nF. 仓库都干净时不得残畕拆账行（常态不堆噪声）');
+const fRepos = { ok: true, auto: { enabled: true, minutes: 60 }, repos: [{ id: 'a', enabled: true, unsynced: 0, ahead: 0, behind: 0 }] };
+const F = render(eOwn, null, fRepos);
+ok('干净时说「全部已同步」', F.includes('全部已同步'));
+ok('不出现拆账行', !F.includes('四个数已含代码仓库'));
+
+console.log('\nG. 分组标题不再带无信息量的 hint 文案');
+ok('不再出现「排查 / 换机 / 开发环境」', !A.includes('排查 / 换机 / 开发环境'), '占宽占高且什么都不说明');
+ok('三个段标题都在', ['日常同步', '详情与维护'].every(k => A.includes(k)));
 console.log('\n' + (fail ? 'SIDEBAR_STRUCTURE_FAILED (' + fail + ')' : 'SIDEBAR_STRUCTURE_OK (' + pass + ' assertions)'));
 if (fail) { console.log('\n失败项：'); fails.forEach(f => console.log('  - ' + f)); process.exit(1); }
