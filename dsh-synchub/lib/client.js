@@ -993,9 +993,9 @@ function checkedAtText(atMs) {
       else if (behindN > 0) { headline = `同步通道落后远端 ${behindN} 个提交，先拉取`; tone = 'red'; }
       else if (repoAgg.behind > 0) { headline = `代码仓库落后远端 ${repoAgg.behind} 个提交，先拉取`; tone = 'red'; }
       else if (pendingN > 0) { headline = `还有 ${pendingN} 处本机变动没同步上去`; tone = 'warn'; }
-      else if (repoAgg.dirty > 0) { headline = `代码仓库里有 ${repoAgg.dirty} 个文件没提交，点「全部同步」`; tone = 'warn'; }
+      else if (repoAgg.dirty > 0) { headline = `代码仓库里有 ${repoAgg.dirty} 个文件没提交，点「立即同步」`; tone = 'warn'; }
       else if (aheadN > 0) { headline = `同步通道有 ${aheadN} 个提交还没推送`; tone = 'warn'; }
-      else if (repoAgg.ahead > 0) { headline = `代码仓库有 ${repoAgg.ahead} 个提交还没推送，点「全部同步」`; tone = 'warn'; }
+      else if (repoAgg.ahead > 0) { headline = `代码仓库有 ${repoAgg.ahead} 个提交还没推送，点「立即同步」`; tone = 'warn'; }
       else if (repoAgg.bad > 0) { headline = `${repoAgg.bad} 个代码仓库读不到，展开详情看原因`; tone = 'warn'; }
       else if (payloadMiss.length) { headline = `${payloadMiss.join(' / ')}通道还没同步过`; tone = 'warn'; }
       else { headline = '全部已同步，不用管'; tone = 'good'; }
@@ -1292,7 +1292,7 @@ function checkedAtText(atMs) {
         }),
         e('div', { className: 'btns' },
           e('button', { disabled: Boolean(busy) || !repoShown.length, onClick: actRepoAll },
-            busy === '全部仓库' ? '同步中…' : '全部同步'),
+            busy === '全部仓库' ? '同步中…' : '只同步这些仓库'),
           e('span', { className: 'muted', style: { alignSelf: 'center', fontSize: '0.85em' } },
             reposAuto.enabled ? '定时提交已开（无改动不提交、不联网）' : '定时提交未开（在设置里开启）')),
         e('div', { className: 'note' },

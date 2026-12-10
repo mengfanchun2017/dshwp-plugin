@@ -315,7 +315,9 @@ const pRepoOne = renderTree(slots.main, [repoStatus, { ok: true, checks: [] }, M
   { ok: true, ready: true, headline: '可以同步' }, '', '', null, '', '', null, null,
   { ok: true, total: 1, auto: { enabled: true, minutes: 60 }, repos: [{ id: 'dsh-base', path: 'C:\\dsh\\base', enabled: true, branch: 'main', unsynced: 3, ahead: 1, behind: 0, diverged: false, lastCommit: 'abc1234 x' }] }]);
 ok('登记了代码仓库时显示卡片与同步按钮',
-  !pRepoOne.threw && pRepoOne.text.indexOf('代码仓库') >= 0 && pRepoOne.text.indexOf('全部同步') >= 0,
+  /* 0.24.0：按钮改名 —— 它只同步代码仓库，叫「全部同步」会让人以为连通道一起算了
+     （而通道另有「立即同步」）。改成「只同步这些仓库」把边界说清。 */
+  !pRepoOne.threw && pRepoOne.text.indexOf('代码仓库') >= 0 && pRepoOne.text.indexOf('只同步这些仓库') >= 0,
   pRepoOne.threw && pRepoOne.threw.message);
 ok('代码仓库卡显示未提交数与分支',
   !pRepoOne.threw && pRepoOne.text.indexOf('3 未提交') >= 0 && pRepoOne.text.indexOf('dsh-base') >= 0);
