@@ -56,24 +56,24 @@
 > 差点以为那是全局重试开关。它只是 qoder 自己的账号池配置，跟模型调用重试无关。
 > **看 `retry`/`retryPolicy` 必须先确认它属于哪个插件、哪个层级。**
 
-### 本机现值（2026-11-30 修订）：两个在用 provider 都已 patch
+### 本机现值（2026-12-13 修订）：官方已修，本地 retry 补丁**作废**
 
-**原则：只 patch 实际在用的 provider。** 本机会话会在多个 provider 间轮换，
-`dsh-connect-workbuddy`（默认）与 `dsh-connect-trae`（trae / trae-enterprise）
-两条路由都被实际使用，因此两条都补了 `MALFORMED_RESPONSE`。
+**背景**：2026-12-13 DSH 升到 0.3.0-rc.1，两个 provider 因 peer 范围 `<0.3.0-0` 被拒，
+已重装为 `dsh-connect-trae@4.19.20` 与 `dsh-connect-workbuddy@5.39.0`（全新安装，
+旧的 `index.js.bak-20261130-retry` 与本地 patch 随旧版本一起没了，**也不需要再打**）。
 
-| provider | 文件 | 备份 | 状态 |
-|---|---|---|---|
-| trae / trae-enterprise (v4.19.3) | `~/.dsh/profiles/desktop/node_modules/dsh-connect-trae/lib/index.js:2075` | `index.js.bak-20261130-retry` | ✅ 已 patch，`node --check` 通过 |
-| workbuddy (v5.34.1) | `~/.dsh/profiles/desktop/node_modules/dsh-connect-workbuddy/lib/index.js:2949` | `index.js.bak-20261130-retry` | ✅ 已 patch（11-29 的旧 patch 被插件升级覆盖），`node --check` 通过 |
+**为什么不用打了**（源码实查 `app.asar/dsh/node_modules/@deepseek-ai/dsh-llm/lib/types/retry-policy.js`）：
 
-改法：把 `resolveRetryPolicy(void 0, ...)` 换成显式对象，**只**在 `retryableCodes`
-里多加一个 `MALFORMED_RESPONSE`，`maxRetries: 5` 与退避全部保持原值。
-- 生效：**需完全退出并重开 App**（在 profile `node_modules`，不在 `hmr.root` 里）
-- 升级插件会覆盖这两个文件 → 升级后要重新打或放弃
+- 0.3.0-rc.1 的 `DEFAULT_RETRYABLE_CODES` **已含 `INVALID_TOOL_ARGUMENTS`**。
+- 对应升级指南 v0.2.3-alpha.2「Invalid tool arguments error code」：无效工具参数改以
+  `INVALID_TOOL_ARGUMENTS` 失败（不再是 `MALFORMED_RESPONSE`），且**默认重试策略会重试它**。
+- 两个 provider 新版仍是 `resolveRetryPolicy(void 0, ...)`（走默认），即已获得该行为。
 
-> `dsh-llm/lib/index.js` 里 `MALFORMED_RESPONSE` 标了 `retryChoice: true`，
-> 等官方把它加进 `DEFAULT_RETRYABLE_CODES` 后就不用再本地 patch。
+**所以现状是**：两处 provider 源码未 patch、无需 patch。
+
+> 历史记录（2026-11-30 时代）：当时默认策略不含 `MALFORMED_RESPONSE`，本机 patch 过
+> trae/workbuddy 两份 `lib/index.js`（把 `resolveRetryPolicy(void 0)` 换成显式对象只加该码）。
+> 插件每次升级都会覆盖该 patch —— 这次升级后官方已修，不再重复。
 ---
 
 ## 3. 改 `cordis.patch.yml` 的硬规矩
