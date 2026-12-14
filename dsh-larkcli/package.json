@@ -48,7 +48,7 @@
   "scripts": {
     "lark": "pwsh -NoProfile -File ./lark.ps1",
     "test": "node test/run.mjs",
-    "test:all": "node test/run.mjs && node test/tools.mjs && node test/client.mjs && node test/smoke.mjs && node test/v2.mjs && node test/activate.mjs && node test/sync-merge.mjs && node test/pending-clean.mjs"
+    "test:all": "node test/run.mjs && node test/tools.mjs && node test/client.mjs && node test/smoke.mjs && node test/v2.mjs && node test/activate.mjs && node test/sync-merge.mjs && node test/pending-clean.mjs && node test/write-gate.mjs"
   },
   "dsh": {
     "bundle": {

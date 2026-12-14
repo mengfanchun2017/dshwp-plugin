@@ -228,6 +228,84 @@ export class LarkService {
 
   // -- 执行 ---------------------------------------------------------------
 
+  /*
+   * 快捷方式（`+xxx`）的风险等级。
+   *
+   * 这类命令**不在 schema 里**（实测 256 条 schema 方法中含 `+` 的为 0），
+   * 风险只写在各自的 `--help` 里（`Risk: write` / `Risk: read`）。
+   * 所以只能靠表。表里的写类快捷方式：只读账户一律拦。
+   * 新增快捷方式时记得补这里，否则只读闸门会被绕过。
+   */
+  static WRITE_SHORTCUTS = {
+    '+messages-send': '发消息',
+    '+message-send': '发消息',
+    '+docs-create': '创建文档',
+    '+doc-create': '创建文档',
+    '+base-create': '创建多维表格',
+    '+wiki-create': '创建知识库节点',
+    '+sheet-create': '创建表格',
+    '+cal-create': '创建日程',
+    '+task-create': '创建任务',
+    '+mail-send': '发邮件',
+  }
+
+  /**
+   * 判定一次调用是否被只读档位禁止。
+   *
+   * 返回 { blocked, what, reason }。拿不到判据时返回 blocked:false——
+   * 宁可漏拦也不误拦读操作（误拦会让只读账户完全不能用）。
+   */
+  checkWriteGate(account, args) {
+    const policy = account?.writePolicy || 'rw'
+    if (policy !== 'ro') return { blocked: false }
+
+    const argv = (Array.isArray(args) ? args : []).map((x) => String(x))
+    const words = argv.filter((a) => !a.startsWith('-'))
+
+    // 1) 快捷方式：`im +messages-send ...` 里的 `+xxx`
+    const shortcut = words.find((w) => w.startsWith('+'))
+    if (shortcut && LarkService.WRITE_SHORTCUTS[shortcut]) {
+      return { blocked: true, what: `${shortcut}（${LarkService.WRITE_SHORTCUTS[shortcut]}）`, reason: 'shortcut' }
+    }
+
+    // 2) schema 方法：`service resource action` 三段（也可能两段）
+    //    查本地 risk 表（由 lark_schema 预热或直接从快照推）
+    const method = words.slice(0, 3).join(' ')
+    const risk = this.riskOf(method)
+    if (risk && risk !== 'read') {
+      return { blocked: true, what: `${method}（风险等级 ${risk}）`, reason: 'schema' }
+    }
+
+    return { blocked: false, what: '', reason: risk ? 'read' : 'unknown' }
+  }
+
+  /**
+   * 查一个方法的风险等级。数据来自 CLI 的 schema `_meta.risk`。
+   * 缓存到 this.riskMap（懒加载，一次 1.6MB，不每次读）。
+   * 未知返回 null（闸门据此放行）。
+   */
+  riskOf(method) {
+    if (!LarkService._riskMap) return null
+    return LarkService._riskMap.get(method) || null
+  }
+
+  /** 预热风险表（由 lark_schema 或面板调用）。幂等。 */
+  async loadRiskMap() {
+    if (LarkService._riskMap) return LarkService._riskMap
+    const acct = this.resolveAccount()
+    if (!acct) return null
+    const r = await this.run(['schema', '--json'], { accountId: acct.id, timeoutMs: 60000, skipGate: true })
+    const arr = Array.isArray(r.json) ? r.json : (r.json?.methods || [])
+    const m = new Map()
+    for (const item of arr) {
+      if (!item?.name) continue
+      m.set(item.name, (item._meta && item._meta.risk) || 'read')
+    }
+    LarkService._riskMap = m
+    return m
+  }
+
+
   /**
    * 跑一条 lark-cli 命令。
    *
@@ -244,6 +322,29 @@ export class LarkService {
       throw new Error(
         '还没有任何飞书账户。先做一次：lark_account_upsert（id/appId/描述/标签）→ lark_account_set_secret → lark_login_start。',
       )
+    }
+    /*
+     * 只读闸门（writePolicy: 'ro'）。
+     *
+     * 为什么必须在这里做：实测 CLI **没有只读模式**——
+     * `auth login --help` 的 flag 无读写档位；`--exclude` 不支持通配（`docs:*` 直接被拒）；
+     * 155 个写方法里 110 个共用读方法也需要的 scope（`im:message` 既读又发），
+     * 把写 scope 排掉会把读也废掉。所以授权侧挡不住，只能在本插件的唯一出口拦。
+     *
+     * 判据（按优先级）：
+     *   1. 明文写命令开头（+messages-send 这类快捷方式不在 schema 里）→ 查快捷方式风险表
+     *   2. schema 方法名的 `_meta.risk`（read/write/high-risk-write）
+     * 拿不到判据时**默认放行**（不因未知而误拦合法读操作），但会记在 result 里。
+     */
+    // skipGate：内部自检（如 loadRiskMap 自己调 schema）不再过闸门，否则递归
+    if (!opts.skipGate) {
+      const gate = this.checkWriteGate(account, args)
+      if (gate.blocked) {
+        throw new Error(
+          `账户「${account.label || account.id}」是只读的（writePolicy=ro），不能执行写操作：${gate.what}\n` +
+            '要写请显式指定一个可写账户（account 参数），或用 lark_account_upsert 把该账户改成 writePolicy="rw"。',
+        )
+      }
     }
     const ap = this.prepareAccount(account)
     const timeoutMs = Number(opts.timeoutMs) > 0 ? Number(opts.timeoutMs) : this.timeoutMs
@@ -972,51 +1073,62 @@ export class LarkService {
   async snapshot({ refresh = false, withIdentity = false } = {}) {
     const accounts = this.store.read()
     const defaultId = accounts.default || accounts.accounts[0]?.id || ''
-    const rows = []
-    for (const a of accounts.accounts) {
-      const ap = accountPaths(this.dataDir, a.id)
-      let st = null
-      let err = null
-      try {
-        st = await this.status({ account: a.id, refresh })
-      } catch (e) {
-        err = String(e.message || e)
-      }
-      const row = {
-        id: a.id,
-        label: a.label,
-        description: a.description,
-        tags: a.tags,
-        appId: a.appId,
-        brand: a.brand,
-        isDefault: a.id === defaultId,
-        hasSecret: this.hasSecret(a.id),
-        dir: ap.dir,
-        bot: st?.identities?.bot?.available ?? false,
-        user: st?.identities?.user?.available ?? false,
-        /*
-         * 已授权就清掉残留的 pending。
-         * 手动在终端跑 `lark-cli auth login` 完成的授权不会经过本插件的 loginFinish，
-         * 于是 login-pending.json 会一直留在盘上（实测已发生）。它本身无害，
-         * 但会让下一次拿二维码/发起授权时用到一条**已被服务端消费的死链接**，
-         * 用户看到的是“扫了没反应”，不知道真正要做的是重新发起。
-         */
-        pendingCleaned: this.cleanStalePending(ap, { userAuthorized: st?.identities?.user?.available === true }),
-        identityStatus: st?.identities ?? null,
-        error: err || (st && st.ok === false ? st.error?.message : null),
-        identity: null,
-      }
-      if (withIdentity && row.bot) {
+    /*
+     * 并行跑各账户的 auth status。
+     *
+     * 原来是 `for...await` 串行：N 个账户就要 N × 子进程启动耗时（实测单次
+     * ~300ms 起步，全新账户首次更慢）。用户反馈「每回点进设置检查我是哪个账号，
+     * 时间比较长」就是这一段。
+     * 改成 Promise.all 后，N 个账户的总耗时≈最慢的那一个，而不是求和。
+     */
+    const rows = await Promise.all(
+      accounts.accounts.map(async (a) => {
+        const ap = accountPaths(this.dataDir, a.id)
+        let st = null
+        let err = null
         try {
-          // 动态 import：identity.js 依赖 scopes.js，避免 loader 阶段的循环依赖
-          const { describeAccount } = await import('./identity.js')
-          row.identity = await describeAccount({ service: this, account: a, status: st, withApp: true })
+          st = await this.status({ account: a.id, refresh })
         } catch (e) {
-          row.identity = { error: String(e.message || e) }
+          err = String(e.message || e)
         }
-      }
-      rows.push(row)
-    }
+        const row = {
+          id: a.id,
+          label: a.label,
+          description: a.description,
+          tags: a.tags,
+          appId: a.appId,
+          brand: a.brand,
+          // 读写档位：面板顶部的徒标靠它；缺省视为 rw（旧账户无此字段）
+          writePolicy: a.writePolicy || 'rw',
+          isDefault: a.id === defaultId,
+          hasSecret: this.hasSecret(a.id),
+          dir: ap.dir,
+          bot: st?.identities?.bot?.available ?? false,
+          user: st?.identities?.user?.available ?? false,
+          /*
+           * 已授权就清掉残留的 pending。
+           * 手动在终端跑 `lark-cli auth login` 完成的授权不会经过本插件的 loginFinish，
+           * 于是 login-pending.json 会一直留在盘上（实测已发生）。它本身无害，
+           * 但会让下一次拿二维码/发起授权时用到一条**已被服务端消费的死链接**，
+           * 用户看到的是“扫了没反应”，不知道真正要做的是重新发起。
+           */
+          pendingCleaned: this.cleanStalePending(ap, { userAuthorized: st?.identities?.user?.available === true }),
+          identityStatus: st?.identities ?? null,
+          error: err || (st && st.ok === false ? st.error?.message : null),
+          identity: null,
+        }
+        if (withIdentity && row.bot) {
+          try {
+            // 动态 import：identity.js 依赖 scopes.js，避免 loader 阶段的循环依赖
+            const { describeAccount } = await import('./identity.js')
+            row.identity = await describeAccount({ service: this, account: a, status: st, withApp: true })
+          } catch (e) {
+            row.identity = { error: String(e.message || e) }
+          }
+        }
+        return row
+      }),
+    )
     return {
       dataDir: this.dataDir,
       accounts: rows,

@@ -252,6 +252,8 @@ export function validateAccountInput(input) {
   if (brand && !['feishu', 'lark'].includes(brand)) errors.push("brand 只能是 feishu 或 lark")
   const tags = input?.tags
   if (tags !== undefined && !Array.isArray(tags)) errors.push('tags 必须是字符串数组')
+  const wp = input?.writePolicy
+  if (wp !== undefined && !['rw', 'ro'].includes(String(wp))) errors.push('writePolicy 只能是 rw（可写）或 ro（只读）')
   return { ok: errors.length === 0, errors }
 }
 
@@ -318,6 +320,8 @@ export class AccountsStore {
       ...('tags' in patch && patch.tags !== undefined ? { tags: (patch.tags || []).map(String).filter(Boolean) } : {}),
       ...('appId' in patch && patch.appId !== undefined ? { appId: String(patch.appId) } : {}),
       ...('brand' in patch && patch.brand !== undefined ? { brand: String(patch.brand) } : {}),
+      // 读写档位：rw = 可读可写（默认），ro = 只读。缺省视为 rw，保持向后兼容。
+      ...('writePolicy' in patch && patch.writePolicy !== undefined ? { writePolicy: String(patch.writePolicy) } : {}),
       updatedAt: now,
     }
     if (!next.brand) next.brand = 'feishu'

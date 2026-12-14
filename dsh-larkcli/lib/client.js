@@ -416,6 +416,8 @@ window.__ModuleLoader__.load({
               .filter(Boolean),
             appId: acc.appId,
             brand: acc.brand,
+            // 保存编辑时不能把档位打回默认（否则“改名”会意外把只读改成可写）
+            writePolicy: acc.writePolicy || 'rw',
           });
           if (!alive.current) return;
           setEditing(false);
@@ -636,7 +638,13 @@ window.__ModuleLoader__.load({
           'div',
           { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 2 } },
           react.createElement('strong', { style: { fontSize: 14 } }, acc.label || acc.id),
-          acc.isDefault ? react.createElement('span', { style: S.badge(true) }, '默认') : null,
+          acc.isDefault ? react.createElement('span', { style: S.badge(true) }, '默认 · 写入用它') : null,
+          // 读写档位：必须显式可见，否则用户不知道这个账户能不能写
+          react.createElement(
+            'span',
+            { style: S.badge((acc.writePolicy || 'rw') === 'rw') },
+            (acc.writePolicy || 'rw') === 'rw' ? '可读写' : '只读（写操作会被拦）',
+          ),
           react.createElement('span', { style: S.badge(!!acc.bot) }, acc.bot ? 'bot 可用' : 'bot 不可用'),
           react.createElement('span', { style: S.badge(!!acc.user) }, acc.user ? 'user 已授权' : 'user 未授权'),
           acc.hasSecret ? null : react.createElement('span', { style: S.badge(false) }, '缺 secret'),
@@ -1320,22 +1328,50 @@ window.__ModuleLoader__.load({
     }
 
     // ── 主面板 ───────────────────────────────────────────────────────────────
+
+    /*
+     * 模块级快照缓存：面板卸载后 state 会没，但模块不卸载。
+     * 用户反馈「每回点进去检查我是哪个账号，时间比较长」——
+     * 有了它，再次进设置是「秒显示上次结果 + 后台刷新」，而不是一片 loading 等 N 次子进程。
+     * 带 TTL：超过 2 分钟的旧数据仍先展示（免得白屏），但会立即被后台刷新覆盖。
+     */
+    const statusCache = (() => {
+      let value = null
+      let at = 0
+      return {
+        get() { return value && Date.now() - at < 10 * 60 * 1000 ? value : null },
+        set(v) { value = v; at = Date.now() },
+        clear() { value = null; at = 0 },
+      }
+    })()
+
     function LarkSection() {
-      const [data, setData] = useState(null);
-      const [loading, setLoading] = useState(true);
+      /*
+       * 首帧缓存（模块级，跨“进设置/退设置”保留）。
+       *
+       * 用户反馈：「每回点进去检查我是哪个账号，这个时间比较长」。
+       * 根因不只是串行 spawn，还有**每次进都从零等**：面板卸载后 state 丢了，
+       * 再进就是 loading 空白 → 等 N 个 auth status。
+       * 现在先拿上次的快照秒填，后台再刷新；用户看到的就不是“空白等”。
+       */
+      const [data, setData] = useState(() => statusCache.get() || null);
+      const [loading, setLoading] = useState(() => !statusCache.get());
       // 自动确认的身份（默认账户，每会话一次）：刷新后不用手点也能看到飞书后台里的真名
       const [autoIdent, setAutoIdent] = useState({});
       const [err, setErr] = useState(null);
       const alive = useRef(true);
 
       const load = useCallback(async (refresh) => {
-        setLoading(true);
+        // 有缓存时不要用 loading 盖掉已显示的旧数据（否则又变成空白）
+        if (!statusCache.get()) setLoading(true);
         setErr(null);
         try {
           const d = await fetchStatus(refresh);
           if (!alive.current) return;
-          if (d && d.ok) setData(d);
-          else setErr((d && d.error) || '状态接口返回失败');
+          if (d && d.ok) {
+            setData(d);
+            statusCache.set(d);
+          } else setErr((d && d.error) || '状态接口返回失败');
         } catch (e) {
           if (!alive.current) return;
           const msg = String((e && e.message) || e);

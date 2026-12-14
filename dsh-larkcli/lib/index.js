@@ -346,6 +346,11 @@ export function apply(ctx, config) {
           tags: { type: 'array', items: { type: 'string' }, description: '关键词，例如 ["研发","周报","项目A","多维表格"]。' },
           appId: { type: 'string', description: '飞书应用 App ID，形如 cli_xxxx。' },
           brand: { type: 'string', enum: ['feishu', 'lark'], description: 'feishu（国内）或 lark（国际）。' },
+          writePolicy: {
+            type: 'string',
+            enum: ['rw', 'ro'],
+            description: "读写档位：rw（可读可写，默认）或 ro（只读，插件层拦截写操作）。",
+          },
           makeDefault: { type: 'boolean', description: '设为默认账户（不传 account 时用它）。' },
         },
         required: ['id'],
@@ -360,6 +365,7 @@ export function apply(ctx, config) {
           tags: args?.tags,
           appId: args?.appId,
           brand: args?.brand,
+          writePolicy: args?.writePolicy,
         }
         const v = validateAccountInput(input)
         if (!v.ok) return `❌ 参数不合法：\n- ${v.errors.join('\n- ')}`
@@ -1175,7 +1181,7 @@ export function apply(ctx, config) {
                   return json(res, 400, { ok: false, error: '这个接口不接受密钥；请用工具 lark_account_set_secret' })
                 }
               }
-              const v = validateAccountInput({ id: body.id, appId: body.appId, brand: body.brand, tags: body.tags })
+              const v = validateAccountInput({ id: body.id, appId: body.appId, brand: body.brand, tags: body.tags, writePolicy: body.writePolicy })
               if (!v.ok) return json(res, 400, { ok: false, error: v.errors.join('; ') })
               const acc = service.store.upsert({
                 id: body.id,
@@ -1184,6 +1190,7 @@ export function apply(ctx, config) {
                 tags: body.tags,
                 appId: body.appId,
                 brand: body.brand,
+                writePolicy: body.writePolicy,
                 makeDefault: body.makeDefault === true,
               })
               service.invalidateStatus(acc.id)
