@@ -9,12 +9,14 @@ console.log('Config  =', mod.Config ? 'schemastery present' : 'undefined（宿�
 console.log('version =', (await import('../package.json', { with: { type: 'json' } })).default.version)
 
 assert.equal(mod.name, 'dsh-larkcli')
-assert.deepEqual(mod.inject, ['tools'])
+// skills 是可选依赖（用于注册分域指南索引技能）；顺序无关，按集合比
+assert.deepEqual([...mod.inject].sort(), ['skills', 'tools'])
 assert.equal(typeof mod.apply, 'function')
 
 // 用一个最小假 ctx 跑一遍 apply，确认注册了预期数量的工具且不抛异常
 const tools = []
 const effects = []
+const skillProviders = []
 // 路由：只验「有没有真接上」，不验 handler 行为（那要真服务）
 // 之前这里写的是 register(){ }——什么都不记，所以**新增路由漏接时测试仍然是绿的**。
 const routes = []
@@ -27,6 +29,16 @@ const fakeCtx = {
   tools: { register(def) { tools.push(def); return () => {} } },
   inject(_names, fn) {
     fn({ effect: fakeCtx.effect, webServer: { register(decl) { routes.push(decl.path); return () => {} } } })
+  },
+  /*
+   * 技能注册用的假 service：记录 registerProvider 被调用与否。
+   * 必须存在才能走到“注册成功”分支；缺了它 apply 会进 catch（那是降级路径，另行验证）。
+   */
+  skills: {
+    registerProvider(fn) {
+      skillProviders.push(fn)
+      return () => {}
+    },
   },
   set() {},
 }
@@ -41,6 +53,28 @@ for (const t of tools) {
   assert.equal(t.parameters?.type, 'object', `${t.name} parameters 不是 object`)
   assert.equal(typeof t.execute, 'function', `${t.name} 缺 execute`)
 }
+
+/*
+ * 技能注册：索引 lark-cli 内嵌的 25 份分域指南。
+ * 这是 0.2.5 新增的能力，对应官方连接器 dsh-feishu 的做法——
+ * 但指南本体留在 CLI 里（跟着 CLI 版本同步），我们只提供索引。
+ */
+assert.equal(skillProviders.length, 1, `应注册 1 个技能 provider，实际 ${skillProviders.length}`)
+const prov = skillProviders[0]({ invalidate() {} })
+assert.equal(prov.name, 'dsh-larkcli')
+const listed = await prov.list()
+assert.equal(listed.length, 1, '技能 provider 应列出 1 个技能')
+assert.equal(listed[0].name, 'larkcli', `技能名应为 larkcli，实际 ${listed[0].name}`)
+assert.ok(listed[0].description.length > 20, '技能缺 description')
+assert.ok(
+  listed[0].resourceBase && listed[0].resourceBase.kind === 'opaque',
+  'resourceBase 应为 opaque（指南不在磁盘上，需用 CLI 读）',
+)
+const got = await prov.get('larkcli')
+assert.ok(got.content.length > 500, '技能正文太短（路由表应完整）')
+assert.ok(/skills.*read/.test(got.content), '技能正文应告诉模型怎么读分域指南')
+assert.ok(/lark-base/.test(got.content) && /lark-doc/.test(got.content), '路由表应含主要分域')
+console.log('技能注册：OK（larkcli / opaque resource / 路由表完整）')
 console.log('\n注册路由数 =', routes.length)
 for (const p of routes) console.log(' -', p)
 

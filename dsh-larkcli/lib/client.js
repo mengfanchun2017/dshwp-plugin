@@ -1512,6 +1512,50 @@ window.__ModuleLoader__.load({
             alive,
           })),
 
+        /*
+         * 技能卡：用户要求“结构怎么放、怎么检查、后续怎么更新，都要在面板里看到”。
+         * 三件事实：文件在不在、指南多少份、是否已注册给模型。
+         */
+        data && data.skill
+          ? react.createElement(
+              'div',
+              { style: S.card },
+              react.createElement(
+                'div',
+                { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 } },
+                react.createElement('strong', { style: { fontSize: 13 } }, '飞书命令指南（技能）'),
+                react.createElement(
+                  'span',
+                  { style: S.badge(!!data.skill.registered) },
+                  data.skill.registered ? '已注册给模型' : '未注册（宿主无 skills 服务）',
+                ),
+                react.createElement(
+                  'span',
+                  { style: S.badge(data.skill.guideCount > 0 ? 'ok' : 'warn') },
+                  data.skill.guideCount > 0 ? `${data.skill.guideCount} 份分域指南` : '指南数未知',
+                ),
+              ),
+              react.createElement(
+                'p',
+                { style: { ...S.hint, margin: '0 0 4px' } },
+                '指南本体内嵌在 lark-cli 二进制里（随 CLI 版本自动同步，升级 CLI 就更新，不用升插件）。',
+                '本插件只提供索引与路由表，不复制一份文档。',
+              ),
+              react.createElement(Row, { k: '技能文件', v: data.skill.file }),
+              react.createElement(
+                'p',
+                { style: { ...S.hint, margin: '6px 0 0' } },
+                '看全部指南：',
+                react.createElement('code', { style: { fontSize: 11.5 } }, 'lark_call args=["skills","list"]'),
+                '｜读某一份：',
+                react.createElement('code', { style: { fontSize: 11.5 } }, 'lark_call args=["skills","read","lark-doc"]'),
+              ),
+              data.skill.exists
+                ? null
+                : react.createElement('p', { style: { ...S.hint, color: C.warn } }, '技能文件缺失：重新安装插件即可恢复。'),
+            )
+          : null,
+
         react.createElement(NewAccount, { onChanged: () => load(true), alive }),
 
         react.createElement(

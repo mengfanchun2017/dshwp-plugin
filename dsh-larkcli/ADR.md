@@ -652,3 +652,41 @@ writeFileAtomic(file, JSON.stringify(buildCliConfig(account, secretFile)))
 - 全账户自动拉身份（API 调用数随账户线性增长，打开面板就有一串请求）。
 - 面板启动即自动发起 `auth login`（用户没要求授权时不应弹授权页）。
 - 只靠 `ident` 判断显隐（就是本 bug 的成因）。
+---
+
+## ADR-021：分域指南「只做索引，不复制文档」
+
+**结论**：新增技能 `larkcli`，它只是一张路由表 + 打开方式；25 份指南本体留在 lark-cli 二进制里，用 `lark-cli skills read <name>` 现取。
+
+**理由**：
+
+做任何飞书任务时，模型最需要知道的不是"有哪些 API"，而是"这个需求该看哪一份文档"。原来的插件只有 `lark_schema` 自省——256 个方法，模型得自己猜该查哪个。这是真实成本：一次任务多烧 3-5 轮。
+
+研究官方连接器 `@deepseek-ai/dsh-feishu` 时发现了这个机制（它也是我最开始想"借鉴"的东西）：
+
+- 它的 `skills/feishu/SKILL.md` 只有 6.8 KB，**纯索引**
+- 真正的内容在 `lark-cli` 二进制里：实测 `lark-cli skills list` 返回 **25 份指南**，带版本号（`lark-base v1.2.23`、`lark-sheets v3.5.2`…）
+- `skills --help` 原文：`Read agent-readable skill content (SKILL.md and reference files) embedded in the CLI binary at build time, so it stays in sync with the CLI version`
+
+**关键洞察：这些指南跟着 CLI 版本走，所以插件不需要也不应该复制它们。** 复制一份的后果是版本漂移——CLI 升级后命令变了，而插件里的副本还是旧的，模型会照着过时文档写出跑不通的命令。这是比"没有文档"更糟的状态。
+
+**做法**：
+
+1. `skills/larkcli/SKILL.md` 只写：路由表（需求 → 哪份指南）、打开方式、6 条铁律、与插件工具的分工
+2. `registerLarkSkill(ctx)` 用 `ctx.skills.registerProvider` 注册，`resourceBase.kind = 'opaque'`——明确告诉模型"资源不在磁盘上，用 CLI 读"
+3. `inject` 加 `skills`，但 `apply` 里**先判空再调用**：没有这个服务时只记一条日志，15 个工具照常工作
+4. 设置面板加「飞书命令指南（技能）」卡片，显示文件在不在 / 多少份指南 / 是否已注册
+
+**反面代价**：
+
+- 模型得多走一步：读技能 → 再 `lark_call skills read` → 才拿到命令细节。比"直接有全文"多一次往返，但省下的是每次任务都背着 1.5 MB schema 的固定成本。
+- 指南内容不在 git 里，没法 review。好处是它本来就不归我们维护；坏处是哪天 CLI 改坏了指南，我们看不到 diff。
+- 技能名 `larkcli` 与显示名 `Mlarkcli` 不同（前者是技能 id，后者是设置分区名）。这里刻意保留小写，避免与「M + 技能名」的显示名规则混淆。
+- 依赖 `ctx.skills` 这个宿主服务。旧宿主没有时降级为"不注册"，面板会显示「未注册」——用户可能以为是坏了，所以那张卡上写了原因。
+
+**已否决**：
+
+- **把 25 份指南复制进插件仓库**：会版本漂移，且 25 份带 references 的文档上 MB，`git clone` 变慢。这是最重要的否决项。
+- **只靠 `lark_schema` 自省，不加技能**：实测多烧 3-5 轮，且模型容易查错域。
+- **自己重写一份中文指南**：等于把维护责任接过来，CLI 一升级就得跟着改，长期必然腐烂。
+- **同时装官方 `dsh-feishu` 用它的技能**：它的 `--profile` 是 App 配置不是身份，无法多账户；且它锁 CLI 1.0.100，我们的插件用 1.0.101，两者并存会有版本漂移风险。但**凭据不冲突**（它读 `~/.lark-cli`，我们读 `C:\dsh\data-larkcli`），所以可以并存，只是没必要。

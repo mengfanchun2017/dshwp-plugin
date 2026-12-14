@@ -47,7 +47,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const DERIVED = derivePaths(HERE)
 
 export const name = 'dsh-larkcli'
-export const inject = ['tools']
+/*
+ * skills 是可选依赖：没有它插件仍然完全可用（15 个工具靠 lark_schema 自省）。
+ * 加进 inject 后，若宿主没提供这个服务，Cordis 会给 undefined——
+ * 所以 apply 里必须先判空再注册，绝不能直接调（否则整个宿主半不注册，且控制台干净）。
+ */
+export const inject = ['tools', 'skills']
 
 // ---------------------------------------------------------------------------
 // 配置（schemastery 由宿主提供；拿不到就退化成无表单，功能照常）
@@ -192,8 +197,100 @@ function renderStatus(st) {
 // ---------------------------------------------------------------------------
 // 插件入口
 // ---------------------------------------------------------------------------
+// 技能：索引 lark-cli 内嵌的 25 份分域指南
+// ---------------------------------------------------------------------------
+
+/**
+ * 把 skills/larkcli/SKILL.md 注册成一个可被模型加载的技能。
+ *
+ * 设计取舍（理由见文件头）：
+ *   - 技能文件随插件走（能进 git、能看 diff、能在面板显示状态）
+ *   - 指南本体留在 CLI（不重复一份 25 份大文档，也不会版本漂移）
+ *   - resourceBase 用 opaque：告诉模型“资源不在磁盘上，用 CLI 读”
+ */
+function registerLarkSkill(ctx) {
+  const entry = path.join(HERE, '..', 'skills', 'larkcli', 'SKILL.md')
+  let raw = ''
+  try {
+    raw = fs.readFileSync(entry, 'utf8')
+  } catch (e) {
+    ctx.logger?.warn?.(`larkcli: skill file missing: ${entry}`)
+    return
+  }
+
+  // 解析 YAML frontmatter（只取 name / description，不引 yaml 依赖）
+  const m = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u.exec(raw)
+  if (!m) {
+    ctx.logger?.warn?.('larkcli: SKILL.md has no frontmatter')
+    return
+  }
+  const block = m[1]
+  const nameM = /^name:\s*(.+)$/m.exec(block)
+  const descM = /^description:\s*["']?([\s\S]*?)["']?\s*$/m.exec(block)
+  const skillName = nameM ? nameM[1].trim() : ''
+  const description = descM ? descM[1].trim() : ''
+  if (!skillName || !description) {
+    ctx.logger?.warn?.('larkcli: SKILL.md needs name and description')
+    return
+  }
+
+  const content = raw.slice(m[0].length).trim()
+  const candidate = {
+    name: skillName,
+    description,
+    invocation: { modelInvocable: true, userInvocable: true },
+    provider: 'dsh-larkcli',
+    source: 'bundled',
+    rank: 100,
+    locator: entry,
+    resourceBase: {
+      kind: 'opaque',
+      description:
+        '指南不在磁盘上：它们在 lark-cli 二进制里。用 lark_call args=["skills","read","<名称>"] 读。',
+    },
+  }
+
+  ctx.skills.registerProvider((control) => ({
+    name: 'dsh-larkcli',
+    list: () => Promise.resolve([candidate]),
+    get: (id) => {
+      if (id !== skillName) return Promise.reject(new Error(`unknown skill: ${id}`))
+      const { rank: _r, locator: _l, ...summary } = candidate
+      return Promise.resolve({ ...summary, content })
+    },
+  }))
+}
+
+// ---------------------------------------------------------------------------
 
 export function apply(ctx, config) {
+  /*
+   * 技能注册（可选能力）。
+   *
+   * 为什么做这个：lark-cli 二进制里**内嵌了 25 份分域指南**（build 时打包，
+   * 用 `lark-cli skills read <name>` 读），而原来的插件只能靠 `lark_schema` 自省，
+   * 模型得自己“猜该看哪些方法”。官方连接器 (@deepseek-ai/dsh-feishu) 做的就是这个索引。
+   *
+   * 我们只抄“索引”这个形式，不抄它的依赖：
+   *   - 指南本体留在 CLI 里 → 跟着 CLI 版本自动同步，插件不用重新发版
+   *   - 技能文件在 skills/larkcli/SKILL.md → 归本插件管，设置面板能看到状态
+   *
+   * 沉余设计：ctx.skills 不存在（旧宿主/精简 profile）时只记一条日志，
+   * 插件其余功能完全不受影响。
+   */
+  try {
+    if (ctx.skills && typeof ctx.skills.registerProvider === 'function') {
+      registerLarkSkill(ctx)
+    }
+  } catch (e) {
+    // 不能让技能注册失败拖垮整个宿主半
+    try {
+      ctx.logger?.warn?.(`larkcli: skill registration skipped: ${String((e && e.message) || e)}`)
+    } catch {
+      /* ignore */
+    }
+  }
+
   /**
    * 解析数据目录。绝不能“有什么就用什么”：
    * 手改的 YAML / 旧版本同步过来的垃圾值（比如 `dataDir: 123`）会让
@@ -1156,7 +1253,36 @@ export function apply(ctx, config) {
               } catch {
                 /* ignore */
               }
-              json(res, 200, { ok: true, snapshot: snap, layout, version })
+              /*
+               * 技能状态一并返回，面板要能“看到、知道状态”。
+               * 只报事实（文件在不在、多少份指南），不报内容——
+               * 内容动辄几十 KB，不该每次拉状态都传。
+               */
+              let skill = null
+              try {
+                const sf = path.join(HERE, '..', 'skills', 'larkcli', 'SKILL.md')
+                const exists = fs.existsSync(sf)
+                let guideCount = 0
+                if (exists && layout.binaryExists) {
+                  try {
+                    const r = await service.run(['skills', 'list', '--json'], { timeoutMs: 20000 })
+                    const arr = Array.isArray(r.json) ? r.json : r.json?.skills || []
+                    guideCount = arr.length
+                  } catch {
+                    /* 拿不到就报 0，不阻断面板 */
+                  }
+                }
+                skill = {
+                  name: 'larkcli',
+                  file: sf,
+                  exists,
+                  guideCount,
+                  registered: !!(ctx.skills && typeof ctx.skills.registerProvider === 'function'),
+                }
+              } catch {
+                skill = null
+              }
+              json(res, 200, { ok: true, snapshot: snap, layout, version, skill })
             } catch (err) {
               json(res, 500, { ok: false, error: String((err && err.message) || err) })
             }

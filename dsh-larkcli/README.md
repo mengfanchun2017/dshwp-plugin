@@ -7,7 +7,7 @@
 |---|---|---|
 | **README.md**（本文） | **怎么用**：工具清单、面板长什么样、多账户模型、日常例子 | 想用它做点什么 |
 | [BOOTSTRAP.md](BOOTSTRAP.md) | **怎么做**：安装、验证、排错、换机、升级、改哪要重启 | 装不上 / 坏了 / 换机器 |
-| [ADR.md](ADR.md) | **为什么**：20 条决策 + 反面代价 + 已否决方案 | 想改设计、或质疑某个选择 |
+| [ADR.md](ADR.md) | **为什么**：21 条决策 + 反面代价 + 已否决方案 | 想改设计、或质疑某个选择 |
 
 ---
 
@@ -362,6 +362,46 @@ user token 约 2 小时过期，CLI 自动用 refresh token 续（refresh 约 7 
 4. **账户选择纯本地**：`lark_account_search` 不调 CLI、不花配额。
 5. **结果自动截断**（默认 24000 字符）并提示 `--page-limit` / `--page-size`，
    同时剥掉 CLI 的 `_notice` 升级提示。
+6. **分域指南按需读**（v0.2.5）：不再把全部命令文档塞进上下文——
+   本插件只提供一张路由表，具体命令细节用 `lark_call args=["skills","read","<名称>"]` 现取。
+
+## 6.1 飞书命令指南（技能 `larkcli`）
+
+`lark-cli` 二进制里**内嵌了 25 份分域指南**（build 时打包），这是官方自己维护的文档体系：
+
+```
+lark-approval  lark-apps  lark-attendance  lark-base  lark-calendar  lark-contact
+lark-doc  lark-drive  lark-event  lark-im  lark-mail  lark-markdown  lark-meeting
+lark-note  lark-okr  lark-openapi-explorer  lark-shared  lark-sheets  lark-skill-maker
+lark-slides  lark-task  lark-whiteboard  lark-wiki
+lark-workflow-meeting-summary  lark-workflow-standup-report
+```
+
+**本插件的做法：只提供索引，不复制文档。**
+
+| 东西 | 放哪 | 谁维护 | 怎么更新 |
+|---|---|---|---|
+| 路由表（哪个需求看哪份指南） | `skills/larkcli/SKILL.md`（随插件走） | 本插件 | 改文件 + 重启宿主 |
+| 25 份指南本体 | **lark-cli 二进制内部** | 官方 CLI | **升 CLI 就自动更新，不用升插件** |
+
+这样做的三个好处：
+
+1. **不会版本漂移**——指南是 CLI build 时打包的，永远跟当前 CLI 版本匹配
+2. **不占仓库体积**——25 份带 references 的文档动辄上 MB
+3. **能在面板看到状态**——设置页有「飞书命令指南（技能）」卡片，显示：
+   文件在不在 / 多少份分域指南 / 是否已注册给模型
+
+用法（任意一句都行）：
+
+```
+lark_call args=["skills","list"]                                 # 看全部 25 份 + 版本号
+lark_call args=["skills","read","lark-doc"]                    # 读某一份
+lark_call args=["skills","read","lark-doc","references/lark-doc-fetch.md"]   # 读它的参考
+lark_call args=["skills","list","lark-base"]                   # 看某一份下面有哪些参考文件
+```
+
+> **降级设计**：宿主没有 `skills` 服务（旧版/精简 profile）时，插件照常工作，
+> 只是在面板上显示「未注册」。15 个工具和 `lark_schema` 自省不受影响。
 实测：`lark_schema` 索引 ≈ 6 KB；单方法查询 ≈ 2 KB；原始全量 1,571,017 字节（**约 260 倍差**）。
 
 ---
