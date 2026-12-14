@@ -1113,7 +1113,7 @@ window.__ModuleLoader__.load({
     }
 
     // ── lark-cli 本体：版本 / 升级 ───────────────────────────────────────────
-    function Installer({ version }) {
+    function Installer({ version, onInstalled }) {
       const [st, setSt] = useState(null);
       const [busy, setBusy] = useState(null);
       const [msg, setMsg] = useState(null);
@@ -1160,6 +1160,12 @@ window.__ModuleLoader__.load({
                 '\n重启 DSH 后生效（宿主半缓存了版本号）。'
               : '已是最新 ' + d.version + '，无需重装。',
           });
+          /*
+           * 升级成功后**自动刷新面板状态**（用户要求“更新 CLI 时自动触发”）。
+           * 技能的 25 份指南在二进制里，换了 exe 就应该看到新的指南版本——
+           * 不需要用户再手动点一次刷新才知道。
+           */
+          if (d.changed && typeof onInstalled === 'function') onInstalled();
         } catch (e) {
           if (alive.current) setMsg({ ok: false, text: String((e && e.message) || e) });
         } finally {
@@ -1397,35 +1403,44 @@ window.__ModuleLoader__.load({
       /*
        * 自动确认**默认账户**的身份（每会话一次）。
        *
-       * 为什么只拉默认账户：/identity 每账户要 2-3 次服务端调用（无缓存），
-       * 全账户自动拉会把面板打开变成一串 API 请求；而默认账户恰恰是
-       * 「省略 account 参数时用的那个」，是用户最关心的。其余账户保留手动按钮。
+       * 为什么**所有**账户都自动确认（v0.2.6 修正）。
        *
-       * 这解决的是「刷新后看到的名字是用户自己起的，不是飞书后台里的」——
-       * 横幅标着「未确认」时，用户无从判断到底是不是接对了应用。
+       * 早先只拉默认账户，理由是「/identity 每账户 2-3 次 API」。但那留下了一个
+       * 真实的体验缺陷：多账户时，非默认账户的横幅永远写着「未确认」，
+       * 用户看到的是「是不是坏了」——而实际上 service 层 4.4 秒就能拿到真名。
+       *
+       * 现在改成：所有账户**并行**拉（Promise.all），总耗时≈最慢的那个，
+       * 不是 N 倍。实测每个账户 ~4.4s，2 个账户几乎同时返回。
        */
       useEffect(() => {
         if (!data || !data.snapshot) return undefined;
-        const def = data.snapshot.accounts.find((a) => a.id === data.snapshot.defaultId);
-        if (!def) return undefined;
+        const accs = data.snapshot.accounts || [];
+        if (!accs.length) return undefined;
         let stopped = false;
         ;(async () => {
-          try {
-            const r = await fetch('/plugins/larkcli/identity?account=' + encodeURIComponent(def.id), {
-              headers: { accept: 'application/json' },
-            });
-            if (stopped || !r.ok) return;
-            const j = await r.json();
-            const one = j && j.accounts && j.accounts[0];
-            if (!stopped && one) setAutoIdent((m) => ({ ...m, [def.id]: one }));
-          } catch {
-            /* 静默：自动确认失败不影响面板可用，用户仍可手动点 */
-          }
+          await Promise.all(
+            accs.map(async (a) => {
+              try {
+                const r = await fetch('/plugins/larkcli/identity?account=' + encodeURIComponent(a.id), {
+                  headers: { accept: 'application/json' },
+                });
+                if (stopped || !r.ok) return;
+                const j = await r.json();
+                const one = j && j.accounts && j.accounts[0];
+                if (!stopped && one) setAutoIdent((m) => ({ ...m, [a.id]: one }));
+              } catch {
+                /* 单个账户失败不影响其他账户 */
+              }
+            }),
+          );
         })();
         return () => {
           stopped = true;
-        };
-      }, [data && data.snapshot && data.snapshot.defaultId, data && data.snapshot && data.snapshot.accounts.length]);
+      };
+      // 依赖账户 id 列表：改名/改描述不需重拉，但增删账户要重拉
+      }, [
+        (data && data.snapshot && data.snapshot.accounts ? data.snapshot.accounts.map((a) => a.id).join(',') : ''),
+      ]);
 
       const snap = data && data.snapshot;
       const layout = data && data.layout;
@@ -1482,7 +1497,7 @@ window.__ModuleLoader__.load({
          * 安装卡放在状态卡之后、账户列表之前：它回答「能不能用」的前置问题。
          * version 从 /status 拿（首帧已拉过），不额外跑子进程。
          */
-        react.createElement(Installer, { version: data && data.version }),
+        react.createElement(Installer, { version: data && data.version, onInstalled: () => load(true) }),
 
         accounts.length === 0 && !loading
           ? react.createElement(
@@ -1514,7 +1529,11 @@ window.__ModuleLoader__.load({
 
         /*
          * 技能卡：用户要求“结构怎么放、怎么检查、后续怎么更新，都要在面板里看到”。
-         * 三件事实：文件在不在、指南多少份、是否已注册给模型。
+         * 这不是“展示一下就算了”——用户明确要求：
+         * 「说明状态，让用户知道到底有没有问题。如果有问题，需要怎么更新，
+         *   或者它会随着 CLI 更新自动更新，这些都写清楚。」
+         *
+         * 所以卡片四件事：文件在不在、已注册、多少份、版本号 + 更新方式。
          */
         data && data.skill
           ? react.createElement(
@@ -1527,32 +1546,52 @@ window.__ModuleLoader__.load({
                 react.createElement(
                   'span',
                   { style: S.badge(!!data.skill.registered) },
-                  data.skill.registered ? '已注册给模型' : '未注册（宿主无 skills 服务）',
+                  data.skill.registered ? '已注册给模型' : '未注册（宿主无 skills）',
                 ),
                 react.createElement(
                   'span',
                   { style: S.badge(data.skill.guideCount > 0 ? 'ok' : 'warn') },
-                  data.skill.guideCount > 0 ? `${data.skill.guideCount} 份分域指南` : '指南数未知',
+                  data.skill.guideCount > 0 ? `${data.skill.guideCount} 份指南` : '指南数未知',
                 ),
               ),
-              react.createElement(
-                'p',
-                { style: { ...S.hint, margin: '0 0 4px' } },
-                '指南本体内嵌在 lark-cli 二进制里（随 CLI 版本自动同步，升级 CLI 就更新，不用升插件）。',
-                '本插件只提供索引与路由表，不复制一份文档。',
-              ),
-              react.createElement(Row, { k: '技能文件', v: data.skill.file }),
-              react.createElement(
-                'p',
-                { style: { ...S.hint, margin: '6px 0 0' } },
-                '看全部指南：',
-                react.createElement('code', { style: { fontSize: 11.5 } }, 'lark_call args=["skills","list"]'),
-                '｜读某一份：',
-                react.createElement('code', { style: { fontSize: 11.5 } }, 'lark_call args=["skills","read","lark-doc"]'),
+              // 版本信息：CLI 版本与指南版本并列，用户一眼判断是否跟得上
+              react.createElement(Row, { k: 'CLI 版本', v: data.skill.cliVersion || data.version || '未知' }),
+              react.createElement(Row, {
+                k: '指南版本',
+                v: data.skill.newestGuideVersion
+                  ? `最新 ${data.skill.newestGuideVersion}` +
+                    (data.skill.sampleGuides && data.skill.sampleGuides.length
+                      ? `（如 ${data.skill.sampleGuides.map((g) => g.name + ' ' + (g.version || '未标版本')).join('、')}）`
+                      : '')
+                  : '未知（CLI 未报告版本）',
+              }),
+              react.createElement('div', {
+                style: {
+                  ...S.hint,
+                  margin: '6px 0 0',
+                  padding: '6px 8px',
+                  borderLeft: '3px solid ' + C.brand,
+                  background: C.layer2,
+                  lineHeight: 1.7,
+                },
+              },
+                '如何更新：指南打包在 lark-cli 二进制里，',
+                react.createElement('strong', null, '升级 CLI 就会一起更新'),
+                '，不需要也不应该单独升级指南。用本面板上方安装卡的「检查更新 / 升级」即可；',
+                '升级后这里的版本号会自动变。',
               ),
               data.skill.exists
                 ? null
                 : react.createElement('p', { style: { ...S.hint, color: C.warn } }, '技能文件缺失：重新安装插件即可恢复。'),
+              react.createElement(Row, { k: '技能文件', v: data.skill.file }),
+              react.createElement(
+                'p',
+                { style: { ...S.hint, margin: '6px 0 0' } },
+                '看全部：',
+                react.createElement('code', { style: { fontSize: 11.5 } }, 'lark_call args=["skills","list"]'),
+                '｜读一份：',
+                react.createElement('code', { style: { fontSize: 11.5 } }, 'lark_call args=["skills","read","lark-doc"]'),
+              ),
             )
           : null,
 

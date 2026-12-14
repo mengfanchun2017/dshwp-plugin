@@ -1263,20 +1263,46 @@ export function apply(ctx, config) {
                 const sf = path.join(HERE, '..', 'skills', 'larkcli', 'SKILL.md')
                 const exists = fs.existsSync(sf)
                 let guideCount = 0
+                let newest = null
+                let sample = []
                 if (exists && layout.binaryExists) {
                   try {
-                    const r = await service.run(['skills', 'list', '--json'], { timeoutMs: 20000 })
+                    const r = await service.run(['skills', 'list', '--json'], { timeoutMs: 20000, skipGate: true })
                     const arr = Array.isArray(r.json) ? r.json : r.json?.skills || []
                     guideCount = arr.length
+                    // 采样前几份的名字+版本，让用户能看到“确实有版本”
+                    sample = arr.slice(0, 3).map((x) => ({ name: x.name, version: x.version || '' }))
+                    const vs = arr
+                      .map((x) => x.version)
+                      .filter((v) => typeof v === 'string' && /^\d+\.\d+/.test(v))
+                      .sort((a, b) => {
+                        const pa = a.split('.').map(Number)
+                        const pb = b.split('.').map(Number)
+                        for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+                          const d = (pa[i] || 0) - (pb[i] || 0)
+                          if (d) return d
+                        }
+                        return 0
+                      })
+                    newest = vs.length ? vs[vs.length - 1] : null
                   } catch {
                     /* 拿不到就报 0，不阻断面板 */
                   }
                 }
+                /*
+                 * 关键事实：指南**内嵌在 CLI 二进制里**，build 时打包。
+                 * 所以 cliVersion 与指南版本是同一件事的两面——
+                 * 升 CLI 就自动更新指南，插件不需要也不应该自己升级、复制或同步。
+                 * 面板把这两个版本并排显示，用户一眼能判断“跟不跟得上”。
+                 */
                 skill = {
                   name: 'larkcli',
                   file: sf,
                   exists,
                   guideCount,
+                  newestGuideVersion: newest,
+                  sampleGuides: sample,
+                  cliVersion: version || '',
                   registered: !!(ctx.skills && typeof ctx.skills.registerProvider === 'function'),
                 }
               } catch {

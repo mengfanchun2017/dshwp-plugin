@@ -443,4 +443,23 @@ console.log('浏览器接入契约：OK（身份横幅 / 免手填 appId / 两�
 console.log('组件接线：OK（安装卡 / 身份 / 权限清单 都已在树里）')
 
 
+/*
+ * v0.2.6 修正的两件事，都是用户实际碰到的体验缺陷：
+ *   ① 多账户时非默认账户的横幅永远「未确认」（只拉了默认账户）
+ *   ② 技能卡只报“有多少份”，不报版本、不说怎么更新
+ * 这两处都容易在重构中静默退化，所以用源码断言守住。
+ */
+assert.ok(
+  /Promise\.all\([\s\S]{0,400}?accounts/.test(srcClient) || /accs\.map\(async/.test(srcClient),
+  '身份自动确认应覆盖所有账户（并行），而不是只拉默认账户',
+)
+assert.ok(
+  !/const def = data\.snapshot\.accounts\.find/.test(srcClient),
+  '不应再用“只找默认账户”的写法',
+)
+assert.ok(/newestGuideVersion/.test(srcClient), '技能卡应显示指南版本')
+assert.ok(/升级 CLI 就会一起更新/.test(srcClient), '技能卡应说明指南随 CLI 更新')
+assert.ok(/onInstalled/.test(srcClient), 'CLI 升级后应能自动刷新面板状态')
+console.log('多账户确认与技能版本：OK（全账户并行 / 版本可见 / 升级联动）')
+
 console.log('\n✅ 浏览器半检查通过')
