@@ -1837,7 +1837,7 @@ function checkedAtText(atMs) {
       const [repoScanBusy, setRepoScanBusy] = useState(false);
       const [repoScanPick, setRepoScanPick] = useState({});
       const scanRootEff = (repoScanRoot || form?.workspaceRoot || 'C:\\dsh').trim();
-      const registeredPaths = new Set(repoRows.map(r => (r.path || '').toLowerCase()).filter(Boolean));
+      const registeredPaths = new Set((((form && Array.isArray(form.targets)) ? form.targets : [])).filter(r => r.repo === true).map(r => String(r.path || '').toLowerCase()).filter(Boolean));
       /* 扫描结果的派生量：可勾选的（未登记 + 是 git）与已勾数量。 */
       const scanCands = (repoScan && repoScan.candidates) || [];
       const pickableCands = scanCands.filter(c => c.isGit && !c.registered
@@ -1871,7 +1871,7 @@ function checkedAtText(atMs) {
         const picked = cands.filter(c => repoScanPick[c.path] && c.isGit && !c.registered
           && !registeredPaths.has(c.path.toLowerCase()));
         if (!picked.length) { setMsg({ text: '没有可加入的选中仓库（或都已在清单里）。', kind: 'err' }); return; }
-        setRepoRows([...repoRows.filter(r => r.id || r.path), ...picked.map(c => ({ id: '', path: c.path, enabled: true }))]);
+        setTargetRows([...targetRows.filter(r => r.name || r.path), ...picked.map(c => ({ name: c.name || String(c.path).split(/[\\/]/).pop(), path: c.path, workspace: true, repo: true, enabled: true }))]);
         setRepoScanPick({});
         setMsg({ text: `已把 ${picked.length} 个仓库加进草稿（默认启用）。确认后点「保存」才落盘。`, kind: 'ok' });
       };
@@ -1889,6 +1889,53 @@ function checkedAtText(atMs) {
         });
         setWsRows(merged);
         return sugg.length;
+      };
+
+      /* ── 统一目标表（0.27.0，ADR-054）──────────────────────────────────
+         设置页只编辑这一张表：一行 = 一个本地路径。
+         workspace=true → 保存时进入 workspaceMap；repo=true → 进入 codeRepos；enabled 控制是否启用仓库同步。
+         同一路径的 DSH 工作区名、代码仓库名不再各写各的；旧表由宿主 mergeConfig 自动派生。 */
+      const targetRowsRaw = (form && Array.isArray(form.targets)) ? form.targets : [];
+      const targetRows = targetRowsRaw.length ? targetRowsRaw : [{ name: '', path: '', workspace: true, repo: false, enabled: true }];
+      const setTargetRows = next => setForm(f => ({ ...(f || {}), targets: next }));
+      const normPathKey = p => String(p || '').trim().replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+      const patchTargetRow = (row, patch) => {
+        if (row._formIndex >= 0) {
+          setTargetRows(targetRows.map((r, j) => (j === row._formIndex ? { ...r, ...patch } : r)));
+        } else {
+          const base = targetRows.filter(r => r.name || r.path);
+          base.push({ name: row.name || '', path: row.path || '', workspace: true, repo: false, enabled: true, ...patch });
+          setTargetRows(base);
+        }
+      };
+      const addTargetRow = () => setTargetRows([...targetRows.filter(r => r.name || r.path), { name: '', path: '', workspace: true, repo: false, enabled: true }]);
+      const removeTargetRow = i => {
+        const left = targetRows.filter((_, j) => j !== i);
+        setTargetRows(left.length ? left : [{ name: '', path: '', workspace: true, repo: false, enabled: true }]);
+      };
+      const wrLive = (status && status.workspaceReport) || {};
+      const liveTargets = Array.isArray(wrLive.targets) ? wrLive.targets : [];
+      const liveByPath = new Map(liveTargets.map(t => [normPathKey(t.path), t]));
+      const targetUiRows = targetRows.map((row, i) => ({ ...row, _formIndex: i, _live: liveByPath.get(normPathKey(row.path)) || null }));
+      const formPathSet = new Set(targetRows.filter(r => r.path).map(r => normPathKey(r.path)));
+      for (const live of liveTargets) {
+        if (live.discovered && !formPathSet.has(normPathKey(live.path))) {
+          targetUiRows.push({ name: live.name, path: live.path, workspace: false, repo: false, enabled: true, _formIndex: -1, _live: live, discovered: true });
+        }
+      }
+      /* 一键对齐：把 DSH 已登记、目录存在、但还没进统一表的 git 仓库加入草稿（workspace+repo 同时对齐；仍要「保存」才落盘）。 */
+      const alignTargets = () => {
+        const rows = targetRows.filter(r => r.name || r.path).map(r => ({ ...r }));
+        const have = new Set(rows.map(r => normPathKey(r.path)));
+        let added = 0;
+        for (const live of liveTargets) {
+          const k = normPathKey(live.path);
+          if (!live.discovered || have.has(k)) continue;
+          rows.push({ name: live.name, path: live.path, workspace: true, repo: live.isGit === true, enabled: true });
+          have.add(k); added += 1;
+        }
+        setTargetRows(rows.length ? rows : [{ name: '', path: '', workspace: true, repo: false, enabled: true }]);
+        return added;
       };
       const setSurf = (id, v) => setForm(f => {
         const next = { ...(f || {}) };
@@ -1997,66 +2044,6 @@ function checkedAtText(atMs) {
         form === null ? e('div', { className: 'k' }, '读取中…')
           : e(react.Fragment, null,
             F('machine', '机器名', '每台机器必须不同（可多台），否则分不清「最近一次推送来自哪台」'),
-            /* 工作区映射表：每行 = 「注册名 + 本地位置」。
-               注册名就是 DSH 里那个工作区的名字（title，唯一）；
-               本地位置留空 = 默认 <workspaceRoot>\<注册名>，也可手填。
-               它只用于体检与展示（会话归属仍由 workspace.json 决定）。 */
-            e('div', { className: 'field', style: { gridTemplateColumns: '1fr' } },
-              e('label', null, '工作区映射（同步哪些工作区、它们在本机哪里）'),
-              e('div', { className: 'hint', style: { gridColumn: '1' } },
-                '一行一个工作区。注册名要等于 DSH 侧边栏里的工作区名（如 dshplug、base）；本地位置留空则用 ',
-                e('code', null, (form?.workspaceRoot || 'C:\\dsh') + '\\<注册名>'), '。'),
-              e('table', { style: { marginTop: 6 } },
-                e('thead', null, e('tr', null,
-                  e('th', null, '注册名'), e('th', null, '本地位置（可留空）'), e('th', null, '对照'), e('th', null, ''))),
-                e('tbody', null,
-                  wsRows.map((row, i) => {
-                    const rep = (status && status.workspaceReport && status.workspaceReport.rows || []).find(r => r.name && row.name && r.name.toLowerCase() === row.name.toLowerCase());
-                    return e('tr', { key: i },
-                      e('td', null, e('input', {
-                        type: 'text', value: row.name || '', placeholder: 'dshplug',
-                        style: { width: '100%', boxSizing: 'border-box', font: 'inherit', padding: 4, borderRadius: 5, border: '1px solid rgba(128,128,128,.4)', background: 'transparent', color: 'inherit' },
-                        onChange: ev => setWsRow(i, { name: ev.target.value }),
-                      })),
-                      e('td', null, e('input', {
-                        type: 'text', value: row.path || '', placeholder: '(留空 = 默认)',
-                        style: { width: '100%', boxSizing: 'border-box', font: 'inherit', padding: 4, borderRadius: 5, border: '1px solid rgba(128,128,128,.4)', background: 'transparent', color: 'inherit' },
-                        onChange: ev => setWsRow(i, { path: ev.target.value }),
-                      })),
-                      e('td', null, rep
-                        ? e('span', { className: rep.state === 'matched' && rep.pathExists ? 'good' : rep.state === 'unregistered' ? 'red' : 'warn' },
-                          rep.state === 'unregistered' ? '未登记' : (rep.pathExists ? '已对齐' : '路径不存在'))
-                        : e('span', { className: 'muted' }, row.name ? '未保存' : '')),
-                      e('td', null, e('button', {
-                        type: 'button', style: { padding: '2px 8px' },
-                        onClick: () => removeWsRow(i), title: '删除这一行',
-                      }, '×')));
-                  }))),
-              e('div', { className: 'btns' },
-                e('button', { type: 'button', onClick: addWsRow }, '＋ 增加一行'),
-                e('button', {
-                  type: 'button',
-                  disabled: !(status && status.workspaceReport && status.workspaceReport.suggestions && status.workspaceReport.suggestions.length),
-                  onClick: () => {
-                    const n = autofillWorkspaces();
-                    if (n) setMsg({ text: `已按 DSH 真实登记填入 ${n} 个工作区（注册名与路径都来自 workspace.json），确认后点「保存」。`, kind: 'ok' });
-                  },
-                  title: '从 DSH 的 workspace.json 读取真实工作区，自动填入名字和路径（不涉及 AI）',
-                }, '检查并自动填写')),
-              // ⚠ 这里必须有逗号：上面 e('div',{className:'btns'},…) 是 field 的同级子节点，
-              // 漏掉逗号会让 `e(...)` 的返回值被当成函数调用（`e(...) is not a function`），
-              // 且只在 form 非空（配置读回来）时才求值 → 首帧正常、数据一到整块设置页白屏。
-              (status && status.workspaceReport && status.workspaceReport.missingInMap && status.workspaceReport.missingInMap.length)
-                ? e('div', { className: 'note' },
-                  'DSH 里还登记了这些工作区，但没在你的映射表里：',
-                  status.workspaceReport.missingInMap.map(m => e('span', { key: m.name },
-                    ' ', e('code', null, m.name), m.pathExists ? '' : e('span', { className: 'warn' }, '(路径不存在)'))),
-                  e('br'), '一键加上：',
-                  e('button', {
-                    type: 'button', style: { marginLeft: 4, padding: '2px 8px' },
-                    onClick: () => adoptMissingWorkspaces(),
-                  }, '全部加入'))
-                : null),
             e('div', { className: 'field' },
               e('label', null, '工作区根目录'),
               e('input', {

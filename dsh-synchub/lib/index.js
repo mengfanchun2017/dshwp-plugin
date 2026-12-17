@@ -247,6 +247,73 @@ function normalizeWorkspaceMap(list, root) {
   return out;
 }
 
+/** 代码仓库白名单规范化（绝对路径、按路径去重、id 撞名用父目录/短哈希兜底）。 */
+function normalizeCodeRepos(list) {
+  const byPath = new Map();
+  const usedIds = new Set();
+  for (const r of Array.isArray(list) ? list : []) {
+    if (!r || typeof r !== 'object') continue;
+    const p = String(r.path || '').trim();
+    if (!p || !path.isAbsolute(p)) continue;
+    const key = path.resolve(p).toLowerCase();
+    if (byPath.has(key)) continue;
+    let id = String(r.id || path.basename(p)).trim() || path.basename(p);
+    if (usedIds.has(id.toLowerCase())) {
+      const parent = path.basename(path.dirname(p));
+      let alt = parent ? `${parent}-${id}` : id;
+      if (usedIds.has(alt.toLowerCase())) {
+        const h = crypto.createHash('sha256').update(key).digest('hex').slice(0, 8);
+        alt = `${id}-${h}`;
+      }
+      id = alt;
+    }
+    usedIds.add(id.toLowerCase());
+    byPath.set(key, { id, path: p, enabled: r.enabled !== false });
+  }
+  return [...byPath.values()];
+}
+
+/** 统一目标表（0.27.0）：一行 = 一个本地路径；workspace/repo 两个布尔标记取代两张易漂移的表。 */
+function normalizeTargets(list, root) {
+  const base = (typeof root === 'string' && root.trim()) ? root.trim() : defaultWorkspaceRoot();
+  const out = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(list) ? list : []) {
+    if (!raw || typeof raw !== 'object') continue;
+    let name = String(raw.name ?? raw.id ?? '').trim();
+    let p = String(raw.path ?? '').trim();
+    if (!name && p) name = path.basename(p.replace(/[\\/]+$/, ''));
+    if (!p && name) p = path.join(base, name);
+    if (!name || !p || !path.isAbsolute(p)) continue;
+    const key = path.resolve(p).toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({
+      name, path: p,
+      workspace: raw.workspace !== false,
+      repo: raw.repo === true,
+      enabled: raw.enabled !== false,
+    });
+    if (out.length >= 100) break;
+  }
+  return out;
+}
+
+/** 由旧的 workspaceMap + codeRepos 派生统一目标表（兼容旧配置；同名路径以工作区注册名为准）。 */
+function buildTargets(workspaceMap, codeRepos) {
+  const byPath = new Map();
+  for (const m of normalizeWorkspaceMap(workspaceMap, defaultWorkspaceRoot())) {
+    byPath.set(path.resolve(m.path).toLowerCase(), { name: m.name, path: m.path, workspace: true, repo: false, enabled: true });
+  }
+  for (const r of normalizeCodeRepos(codeRepos)) {
+    const key = path.resolve(r.path).toLowerCase();
+    const hit = byPath.get(key);
+    if (hit) { hit.repo = true; hit.enabled = r.enabled !== false; }
+    else byPath.set(key, { name: r.id, path: r.path, workspace: false, repo: true, enabled: r.enabled !== false });
+  }
+  return [...byPath.values()];
+}
+
 /* ---------------------------------------------------------- 真实工作区登记
  * 从 workspace.json 读「DSH 实际登记了哪些工作区」（UUID + title + path + 会话数），
  * 再和用户配的 workspaceMap 对照。这样“注册名 → 本机位置”不是拍脑袋，
@@ -298,6 +365,46 @@ async function workspaceReport(cfg) {
   const missingInMap = real.workspaces
     .filter(w => w.title && !configuredNames.has(w.title.toLowerCase()))
     .map(w => ({ name: w.title, path: w.path, sessionCount: w.sessionCount, pathExists: w.pathExists }));
+  /* 0.27.0 统一视图（ADR-054）：同一路径只出现一行，同时标出 DSH 登记 / 工作区映射 / 代码仓库同步。
+     DSH 登记了但路径不存在的旧条目放进 staleWorkspaces，不混进可同步目标；DSH 已登记且磁盘存在的缺配置项作为 discovered 行供一键对齐。 */
+  const baseTargets = (Array.isArray(cfg.targets) && cfg.targets.length)
+    ? normalizeTargets(cfg.targets, cfg.workspaceRoot)
+    : buildTargets(map, cfg.codeRepos);
+  const targetByPath = new Map();
+  for (const t of baseTargets) {
+    const key = path.resolve(t.path).toLowerCase();
+    targetByPath.set(key, {
+      ...t, pathExists: fs.existsSync(t.path),
+      dshRegistered: false, dshTitles: [], dshSessionCount: 0, dshPathExists: null,
+      discovered: false, issues: [],
+    });
+  }
+  const staleWorkspaces = [];
+  for (const w of real.workspaces) {
+    const key = path.resolve(w.path || '.').toLowerCase();
+    const hit = targetByPath.get(key);
+    if (hit) {
+      hit.dshRegistered = true;
+      if (w.title) hit.dshTitles.push(w.title);
+      hit.dshSessionCount += w.sessionCount || 0;
+      hit.dshPathExists = w.pathExists;
+      if (w.title && w.title.toLowerCase() !== hit.name.toLowerCase()) hit.issues.push(`DSH 名称是「${w.title}」`);
+      if (!w.pathExists) hit.issues.push('DSH 登记路径不存在');
+    } else if (w.pathExists) {
+      targetByPath.set(key, {
+        name: w.title || path.basename(w.path), path: w.path,
+        workspace: false, repo: false, enabled: true, pathExists: true,
+        dshRegistered: true, dshTitles: w.title ? [w.title] : [], dshSessionCount: w.sessionCount || 0,
+        dshPathExists: true, discovered: true, issues: [],
+      });
+    } else {
+      staleWorkspaces.push({ id: w.id, name: w.title, path: w.path, sessionCount: w.sessionCount, pathExists: false });
+    }
+  }
+  for (const t of targetByPath.values()) {
+    if (t.workspace && !t.dshRegistered) t.issues.push('DSH 里没有登记这个路径（会话侧不会出现这个工作区）');
+    if (!t.pathExists) t.issues.push('磁盘路径不存在');
+  }
   return {
     ok: true,
     workspaceRoot: cfg.workspaceRoot,
@@ -307,6 +414,9 @@ async function workspaceReport(cfg) {
     missingInMap,
     // 全部真实工作区的名字+路径（确定性），供面板「检查并自动填写」一键带入。
     suggestions: real.suggestions || [],
+    targets: [...targetByPath.values()],
+    staleWorkspaces,
+    discoveredCount: [...targetByPath.values()].filter(t => t.discovered).length,
     defaultWorkspaceId: real.defaultWorkspaceId || null,
   };
 }
@@ -323,6 +433,8 @@ const DEFAULTS = {
      - path 可省略，省略时默认 C:\\dsh\\<name>
      它回答「要同步哪些工作区、它们在本机哪里」，比纯路径列表好管。 */
   workspaceMap: [],
+  /* 统一目标表（0.27.0，ADR-054）：设置页只编辑这一张表，保存时自动派生 workspaceMap + codeRepos。 */
+  targets: [],
   showInSidebar: true,
   surfaces: Object.fromEntries(SURFACES.map(s => [s.id, s.on])),
   idlePushMinutes: 20,
@@ -522,30 +634,7 @@ function mergeConfig(base, patch) {
      现在按「路径」去重（同路径只留一条），id 撞名时用父目录名 / 路径短哈希兜底，
      保证一条都不丢。 */
   if (Array.isArray(patch.codeRepos)) {
-    const byPath = new Map();
-    const usedIds = new Set();
-    for (const r of patch.codeRepos) {
-      if (!r || typeof r !== 'object') continue;
-      const p = String(r.path || '').trim();
-      if (!p) continue;
-      /* 只收绝对路径：相对路径会随 cwd 飘移，同步目标变得不可预测。 */
-      if (!path.isAbsolute(p)) continue;
-      const key = path.resolve(p).toLowerCase();
-      if (byPath.has(key)) continue;
-      let id = String(r.id || path.basename(p)).trim() || path.basename(p);
-      if (usedIds.has(id.toLowerCase())) {
-        const parent = path.basename(path.dirname(p));
-        let alt = parent ? `${parent}-${id}` : id;
-        if (usedIds.has(alt.toLowerCase())) {
-          const h = crypto.createHash('sha256').update(key).digest('hex').slice(0, 8);
-          alt = `${id}-${h}`;
-        }
-        id = alt;
-      }
-      usedIds.add(id.toLowerCase());
-      byPath.set(key, { id, path: p, enabled: r.enabled !== false });
-    }
-    out.codeRepos = [...byPath.values()];
+    out.codeRepos = normalizeCodeRepos(patch.codeRepos);
   }
   if (Number.isFinite(Number(patch.codeRepoAutoMinutes))) {
     out.codeRepoAutoMinutes = Math.min(1440, Math.max(0, Math.trunc(Number(patch.codeRepoAutoMinutes))));
@@ -571,6 +660,16 @@ function mergeConfig(base, patch) {
         out.memory.tidy.intervalHours = Math.min(720, Math.max(0, Math.trunc(Number(m.tidy.intervalHours))));
       }
     }
+  }
+  /* 0.27.0 统一目标表：设置页保存 targets 时由它派生两张旧表（向后兼容所有读 cfg.workspaceMap/cfg.codeRepos 的代码）；
+     旧配置/局部 PATCH 没带 targets 时，从旧表反向派生 targets 供新 UI 显示。 */
+  if (Array.isArray(patch.targets)) {
+    const rows = normalizeTargets(patch.targets, out.workspaceRoot);
+    out.targets = rows;
+    out.workspaceMap = normalizeWorkspaceMap(rows.filter(t => t.workspace).map(t => ({ name: t.name, path: t.path })), out.workspaceRoot);
+    out.codeRepos = normalizeCodeRepos(rows.filter(t => t.repo).map(t => ({ id: t.name, path: t.path, enabled: t.enabled })));
+  } else {
+    out.targets = buildTargets(out.workspaceMap, out.codeRepos);
   }
   return out;
 }
