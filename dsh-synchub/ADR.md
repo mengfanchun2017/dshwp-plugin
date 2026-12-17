@@ -2453,3 +2453,72 @@ DSH 升到 0.3.0-rc.3 后 `@deepseek-ai/dsh-web-app` 的 bundle patch 多挂了�
 | 新增 `test/enter-autosync-smoke.cjs` | 21 条源码契约断言通过（入口不要求空闲、仍保护 behind/不可达/无改动、前端进入触发与慢检查重拉、refreshSeq 代际） |
 | 既有 `synchub-smoke` / `render-smoke` / `alert-level-smoke` / `sidebar-structure-smoke` / `repo-sync-smoke` | 全部通过（repo-sync 80/80） |
 | 真实入口效果 | 恢复 autoPush 后由启动/入口自动触发，将本机运行时变动自动提交并推送；见本轮最终回复 |
+
+
+## ADR-054 · 0.27.0：工作区与代码仓库统一成一张目标表（按路径对齐）
+
+**日期**：2026-12-17　**状态**：已采纳
+
+### 结论
+
+配置新增统一 `targets = [{ name, path, workspace, repo, enabled }]`，设置页只保留一张「工作区与代码仓库（统一）」表：
+
+- `workspace=true` → 保存时派生 `workspaceMap`（DSH 工作区登记映射，只用于体检/展示/默认路径）。
+- `repo=true` → 派生出 `codeRepos`（真正参与 commit/pull/push 的代码仓库）；`enabled` 是其启用开关。
+- 名称以 DSH 工作区 title 为准；DSH 未登记的外部仓库也可以单独一行（`workspace=false, repo=true`）。
+- 旧字段不废：`mergeConfig({targets})` 由统一表一次派生两张旧表；旧配置/局部 PATCH 没带 targets 时由 `buildTargets(workspaceMap, codeRepos)` 反向派生 targets（同路径以工作区名覆盖 `dshwp-*` 这类仓库 id）。所有读 `cfg.workspaceMap` / `cfg.codeRepos` 的旧代码保持兼容。
+- 后端 `workspaceReport.targets` 按规范路径合并：配置行 + DSH 真实登记 + 磁盘存在 + `.git` 探测。每行有 `dshRegistered / dshSessionCount / pathExists / isGit / discovered / issues`。DSH 已登记、路径存在、尚未进配置的项成为 `discovered` 行；DSH 登记但路径不存在的旧项进 `staleWorkspaces` 单列，不混进可同步目标。
+- 设置页「检查并自动填写 / 全部加入」/候选扫描「加入选中的」都只写入统一表草稿：新增 discovered git 仓库默认 `workspace=true, repo=true, enabled=true`，**仍按「保存」才落盘**（保留「不未经同意自动纳入仓库同步」的硬规则）。取消勾选 = `repo=true, enabled=false`（保留登记但停用），移除行才同时从两张表移除（不删磁盘、不改 DSH 登记）。
+
+### 背景
+
+用户新增 DSH 工作区 `dentalsys`（目录 `C:\dsh\dentalsys`，同名 GitHub 仓库），又把工作区目录 `C:\dsh\dw-meshwork` 改名 `C:\dsh\meshwork`（git 仓库也改了）。设置页出现两张互不一致的表：
+
+- 「工作区映射」草稿：`dentalsys`(未保存)、`dw-base`(已对齐)、`dw-meshwork`(未保存)、`dw-plugin`(已对齐)、`dw-video`(已对齐)。
+- 「代码仓库同步」：`dshwp-plugin → C:\dsh\dw-plugin`、`dshwp-base → C:\dsh\dw-base`、`meshwork → C:\dsh\meshwork`、`dw-video → C:\dsh\dw-video`。
+
+实查保存的 config.json：`workspaceMap` 已是 dw-base/meshwork/dw-plugin/dw-video，`codeRepos` 仍是旧 id dshwp-plugin/dshwp-base/meshwork/dw-video，没有 dentalsys；DSH workspace.json 的 dw-meshwork 条目随后由外部更新为 meshwork（本插件不改 DSH 登记）。根因：两张表各自保存、各自发现；`workspaceMap` 名字来自 DSH title，`codeRepos` id 来自旧仓库名或手填；新增只在一张表出现时另一张不会知道。用户手动「检查并自动填写」又把 DSH 的旧名字/旧路径带进草稿，两张表继续对不上。
+
+注：`workspaceMap` 从来不是会话同步的开关——会话归属只读 DSH 的 workspace.json；它只是体检/展示/默认路径映射。真正做同步的是 `codeRepos`。这次把两者合成一个视图，避免用户误以为「两张表各管一套同步」。
+
+### 本机迁移（2026-12-17 已执行）
+
+备份：`~/.dsh/dsh-synchub/config.json.bak-20261217-before-unified-targets`。用 `readConfig → workspaceReport → 加 discovered git → mergeConfig({targets})` 写回。迁移后：
+
+| 名称 | 路径 | DSH 登记 | workspaceMap | codeRepo | enabled |
+|---|---|---|---|---|---|
+| dw-base | C:\dsh\dw-base | 已登记（47 会话） | ✓ | ✓ id=dw-base | ✓ |
+| meshwork | C:\dsh\meshwork | 已登记（1 会话） | ✓ | ✓ id=meshwork | ✓ |
+| dw-plugin | C:\dsh\dw-plugin | 已登记（30 会话） | ✓ | ✓ id=dw-plugin | ✓ |
+| dw-video | C:\dsh\dw-video | 已登记（6 会话） | ✓ | ✓ id=dw-video | ✓ |
+| dentalsys | C:\dsh\dentalsys | 已登记（1 会话） | ✓ | ✓ id=dentalsys | ✓ |
+
+`discoveredCount=0`、`staleWorkspaces=[]`；旧仓库 id `dshwp-plugin`/`dshwp-base` 归并为工作区名 `dw-plugin`/`dw-base`（id 仅作 UI/接口键，远端地址仍由各仓库 origin 决定）。dentalsys 首次纳入定时提交/推送范围，后续自动提交会备份它自己的 git 仓库。
+
+### 反面代价
+
+- config.json 同时保留 targets 与派生的 workspaceMap/codeRepos，体积略大且有冗余；以 targets 为准、旧表只读派生。手工改旧表时下次 readConfig 会反向重新生成 targets（若同时存在 targets 则以 targets 为准）。
+- codeRepo id 会随工作区名改变（dshwp-plugin → dw-plugin）。历史 `/repos/sync {id}` 脚本若写死旧 id 要改用新 id；UI 按钮都用当前 `/repos` 返回的 id，自动适应。Git remote 不受影响。
+- 统一表一行同时含两种身份，用户取消「仓库同步」勾选是停用而非删除登记；要彻底移除用「移除」按钮（仍不删磁盘）。
+- 仍不自动修改 DSH 的 workspace.json；若 DSH 还有失效路径，只在界面单列提醒，不混进同步目标（避免插件越权改宿主状态）。
+- 新增的 dentalsys 自动纳入 60 分钟定时提交/推送，这是用户明确要求「新增工作区也要同步」后的结果；若不想自动推送，取消该行勾选并保存即可。
+
+### 已否决的替代方案
+
+| 方案 | 否决理由 |
+|---|---|
+| 只手工改 config.json 对齐这次两条 | 下次新增/改名还会漂移；且 UI 仍有两张表让人各改各的 |
+| 完全删除 workspaceMap / codeRepos，只留 targets | 大量旧代码、旧配置、旧测试和外部脚本依赖旧字段；先派生兼容，降低迁移风险 |
+| 把 workspaceMap 的注册名强改成 GitHub 仓库名 | 工作区名应等于 DSH title，仓库名是远端仓库的事；让仓库 id 服从工作区名比反过来合理 |
+| 自动把扫描到的所有 git 仓库加入并启用 | 违背「只同步明确登记的仓库」；仍保留草稿 + 保存确认，一键对齐也只对 DSH 已登记且目录存在的项 |
+| 让 synchub 自动改 DSH workspace.json 的 title/path | DSH 有内存 registry 与索引，直接改盘会被覆盖或留悬空引用；宿主登记应由宿主 API/用户操作完成，synchub 只检测提示 |
+| 保留两张表但加同步按钮手工点 | 按钮仍要用户记得点；把保存链路统一为 targets 派生才是根治 |
+
+### 验证
+
+| 项 | 结果 |
+|---|---|
+| 新增 `test/unified-targets-smoke.cjs` | 16 条通过（同路径合并、命名、enabled、targets 派生、旧配置反向、PATCH 不清空、重复/脏数据） |
+| 真实 workspaceReport | 5 行全部 dshRegistered=true / pathExists / isGit；discoveredCount=0；staleWorkspaces=[] |
+| 真实 codeReposPayload | dw-base/meshwork/dw-plugin/dw-video/dentalsys 全部 enabled，未提交/领先/落后均同步（dw-plugin 仅本轮开发改动，提交后归零） |
+| 既有 smoke | render-smoke、synchub-smoke 等更新断言后通过 |
