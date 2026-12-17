@@ -13,6 +13,7 @@
 > 不记版本；清单落 `dsh-home/plugins/manifest.json`，随同步走；恢复是「预览 → 确认 → 执行」，
 > npm 走宿主 `pluginManager` 服务、link 写回依赖后 pnpm install；带开关（默认关，与 dsh-market
 > 的备份导出二选一）。
+0.25.0 是**代码仓库自动提交护栏版**（ADR-052）：修 2026-12-17 用户报的「dshwp-base 4806 个文件没提交、1 待推送，点同步拉取都不解决」。真因有三层：① `_tmp/probe-video` 是没提交的空内嵌 git 仓库，裸 `git add -A` 直接 fatal；② `demo-ddentos/edge-profile` 是浏览器运行目录（4358 文件 / 433MB，含 Cookies / Login Data），不该进 Git；③ 已推到本机的旧提交还带了 `hf-test/bin/ffmpeg.exe`（100.54MB > GitHub 100MB 上限），远端 pre-receive 拒收，而旧代码把失败 push 的某些输出误判成「已是最新」。新版：自动提交前把 `_tmp/`、`_probe/`、`.tmp-*/`、`node_modules/`、`.venv/`、`__pycache__/`、`*.pyc`、各类浏览器 `*-profile/` 幂等写进本机 `.git/info/exclude`（只拦未跟踪文件，不改 .gitignore、不影响别人）；待提交文件 >95MB 在 `git add` 前直接拒绝并点名；add 超时 20s→300s 并容忍单个索引失败；push 非 0 一律如实报错，远端探测失败不再当「无远端」；失败原因写入顶层 error、自动任务日志与侧栏仓库卡。已清理 dshwp-base 两个未推送提交里的超大二进制（文件保留在磁盘、`.gitignore` 忽略 `hf-test/bin/`），新提交 `da02e0b` 已推送并与远端对齐。回归：repo-sync-smoke 80/80。
 0.24.0 是**口径统一 + 一键到底版**（ADR-051）：① 修一个硬 bug —— `refresh()` 引用从未定义的
 `fastStatus`，首屏与手动刷新直接 `ReferenceError`，表现为「两次点击差 3min、内容全没了」；
 ② 仪表盘结论与四个数**同时统计同步通道与代码仓库**，不再出现「上面已同步、下面 1 领先」的自相矛盾，
@@ -253,6 +254,8 @@ dsh-msynchub/
 | 发现候选 | 「扫描候选」**只读**列出 DSH 工作区 + 指定根目录下的 git 仓库；**默认全不勾**，勾中点「加入选中」只进草稿，仍要按「保存」才登记 |
 | 同步流程 | 先提交 → 再 `pull --rebase --autostash` → 最后 push；冲突时 `rebase --abort` 保留现场，等你处理 |
 | 定时提交 | 全局开关 + 全局间隔（分钟）；到点时把所有「有改动的已启用仓库」一起提交，没有改动就不提交、不联网 |
+
+**自动提交护栏（0.25.0）**：「立即同步」和定时提交在 `git add` 前会幂等写入本机 `.git/info/exclude`，跳过 `_tmp/`、`_probe/`、`.tmp-*/`、`node_modules/`、`.venv/`、`__pycache__/`、`*.pyc` 以及 `edge-profile/` / `chrome-profile/` / `chromium-profile/` / `firefox-profile/` 等运行目录；只拦未跟踪文件，不会动已跟踪内容，也不改仓库的 `.gitignore`。待提交的单个文件超过 95MB 会拒绝并点名（GitHub 硬限制 100MB），不会先写进一个大提交。超时放宽且 push 失败一定如实上报；自动失败原因显示在侧栏「代码仓库」卡。若你的仓库确实需要跟踪这些目录中的文件，用 `git add -f <路径>` 手动跟踪即可（已跟踪文件不再受 info/exclude 影响）。
 
 **为什么发现是「只读 + 你勾」而不是自动加**：登记之后，定时任务会对它
 `add -A → commit → pull --rebase → push`。用户没明确点头就动他的仓库（可能推到远端）

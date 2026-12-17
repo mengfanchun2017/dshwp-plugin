@@ -2332,3 +2332,70 @@ SSE 之外的所有数据都拿不到。这就是「两次点击差 3min，内�
 | 仓库领先→黄点 / 落后→红点 / 脏文件→黄点 | alert-level-smoke 6/7 组（5 断言） |
 | 不传 repos 时行为与 0.23.0 一致 | alert-level-smoke 8 组（2 断言） |
 | 全部 smoke | 17 / 17 通过 |
+
+
+## ADR-052 · 0.25.0：代码仓库自动提交的三道护栏（空内嵌仓库 / 运行产物 / 超大二进制）
+
+**日期**：2026-12-17　**状态**：已采纳
+
+### 结论
+
+`dsh-synchub` 自动提交（定时任务、手动「仓库同步」、`/sync` 的 codeRepos 段）在 `git add` 前必须先过三道护栏：
+
+1. **运行产物护栏**：把 `_tmp/`、`_probe/`、`.tmp-*/`、`node_modules/`、`.venv/`、`__pycache__/`、`*.pyc`、`edge-profile/`、`chrome-profile/`、`chromium-profile/`、`firefox-profile/` 幂等写进该仓库本机 `.git/info/exclude` 的受管块（首尾标记 `>>> dsh-synchub auto excludes >>>` / `<<< ... <<<`）。只拦未跟踪文件；已跟踪文件不受影响；不改受版本控制的 `.gitignore`。
+2. **超大文件护栏**：`git ls-files -z --others --exclude-standard --modified` 列出的待提交文件，若单个 >95 MiB（GitHub 硬限制 100 MiB，留 5 MiB 余量），在 `git add` 前直接失败并点名路径，提示移出仓库 / 忽略 / Git LFS。不留半提交。
+3. **如实失败**：`git add -A --ignore-errors` 超时 20s→300s，commit 30s→120s，pull 60s→300s，push 60s→300s；add 返回非 0 时以 `git diff --cached` 是否有内容判定是否部分成功；远端探测只有 git 明确回答「No such remote」才能当本地仓库；push 非 0 一律 `ok:false` 并带原始错误，不再用正则猜「也许其实是成功」。
+
+失败必须传得到人：`syncAllCodeRepos` 返回顶层 `error`（含失败仓库与步骤详情），自动 tick 把 `{ok,count,error,failed}` 写进 diag，`/repos` 的 `auto.lastResult` 下发给侧栏，在「代码仓库」卡上保留上次自动失败原因。
+
+### 背景（2026-12-17 现场）
+
+用户报「synchub 更新后这里出现报错：dshwp-base 4806 个文件没提交、1 领先；点了同步拉取都没解决」。
+实查四仓里只有 `C:\dsh\dw-base` 有问题，其它三仓 0 未提交 / 与远端对齐。`dw-base` 当时 4806 条 `git status -uall`：
+
+- 已修改 5 个跟踪文件（hf-test 的 package/lock/video-state、inside/README、memory/PROJECT.md）。
+- `_tmp/probe-video/`：`git init` 过但没有任何提交的**空内嵌 .git**。裸 `git add -A` 在隔离索引里 11.8s 后 `fatal: adding files failed — '_tmp/probe-video/' does not have a commit checked out`。这是「点多少次同步都不解决」的第一道墙。
+- `demo-ddentos/edge-profile/`：Edge 浏览器运行目录，4358 文件 / 433.2 MB，包含 `Default/Login Data`、`Default/Network/Cookies`、`History` 等登录态数据。`demo-ddentos/GD-DentOS-main/` 是演示源码，源码部分该备份；但浏览器 profile 绝不该进 Git。
+- `hf-test/bin/ffmpeg.exe`：105,423,872 bytes = **100.54 MB**，早已在本地未推送提交 `0a464bb` 里。GitHub `pre-receive` 实测拒收：`GH001: Large files detected … exceeds GitHub's file size limit of 100.00 MB`。这是第二道墙，只修 add 也推不上去。
+- 即使只忽略上面两类，剩下 511 个待提交文件用隔离索引实测 `git add` 也要 **20.5s**，刚好超过旧代码写死的 20s 超时。大仓稍大就会被 execFile 杀掉。
+- 旧代码的 push 分支把错误文本里含 `up to date` 当成功、`remote get-url` 超时当「无远端」；`syncAllCodeRepos` 失败只回 `{ok:false,results}` 没有顶层 error，自动任务只记 `{"phase":"code-repo-auto","ok":false,"count":4}`，界面只说「点立即同步」。所以用户反复点也看不到真正原因。
+
+### 与 DSH 0.3.0 自带 git 功能的关系（源码实查，不是猜）
+
+DSH 升到 0.3.0-rc.3 后 `@deepseek-ai/dsh-web-app` 的 bundle patch 多挂了一条 `workspace-changes`（包 `@deepseek-ai/dsh-workspace-changes`），每个顶层 turn 用 git 快照统计本轮改了哪些文件。读 `app.asar/dsh/node_modules/@deepseek-ai/dsh-workspace-changes/README.md` 与 `lib/index.js`：
+
+- 每个 Session 用自己的 `mkdtemp(tempRoot/dsh-workspace-changes-)`，`GIT_OBJECT_DIRECTORY` 指临时对象目录、`GIT_ALTERNATE_OBJECT_DIRECTORIES` 只读挂仓库 objects，`GIT_INDEX_FILE` 指临时索引；`locateGitWorkspace` 只读定位。
+- README 明说：**repository's index, objects, work tree, and refs stay untouched**；Session 结束删临时目录。
+- 另一条 `dsh-session-checkpoint-policy` 是会话日志持久化检查点，跟 git 无关；`dsh-sandbox-policy-git` 只给 linked worktree 的 Session 追加可写 Git 目录。
+
+所以**不是 DSH 新功能与 synchub 抢着提交、抢 index/refs 的冲突**。两者唯一共性是对同一个大工作区跑 git：workspace-changes 的快照也会扫到这些未跟踪垃圾（可能变慢），但把 `_tmp` / 浏览器 profile 挡出仓库后对两边都更轻。真因是 synchub 把「所有未跟踪文件」都当成该自动提交的资产。
+
+### 反面代价
+
+- 本机 `.git/info/exclude` 是 synchub 管理的受管块：用户手工改了块里的规则也会在下次同步被重写。要长期跟踪某目录，必须 `git add -f` 让它成为已跟踪文件，或改 synchub 的 `AUTO_EXCLUDE_PATTERNS`。这是为了避免「每次同步又偷偷把 433MB 浏览器资料加回来」。
+- 超过 95MiB 的文件现在会让整次同步失败（不提交其余小改动）。这是有意的 fail-closed：需要人决定是移走、忽略还是 LFS，而不是让 synchub 猜着跳过用户的大文件或悄悄提交后永远推不上去。
+- 超时放宽后，遇到死网络的一次 push 最坏等更久（3 次 × 300s）；但网络瞬断重试只对网络类错误，认证/拒收不重试，且失败原因会显示出来，不会再假装成功。
+- 本机已重写 `dw-base` 的**未推送**历史：旧 HEAD `0c74759`（含 100MB 二进制）留在本地备份分支 `backup/synchub-unpushed-20261217`，不推远端；新提交 `da02e0b` 从 `origin/main` 长出，不含 ffmpeg.exe。代价是这两个旧提交的哈希变了（远端本来就没有它们，不影响其它机器）。`ffmpeg.exe` 原地保留在磁盘。
+
+### 已否决的替代方案
+
+| 方案 | 否决理由 |
+|---|---|
+| 只把 `demo-ddentos/edge-profile` 加进仓库根 `.gitignore` 了事 | 只治这一个目录；换个仓 / 换个工具又会产生新的浏览器 profile 与空内嵌仓库，下一个人再踩。仓库级 `.gitignore` 是受版本控制的业务文件，不该被同步器偷偷改 |
+| 自动把 `_tmp`、浏览器 profile 加进 `.gitignore` 并提交 | 在用户仓库制造额外 diff、可能与他人冲突；本机环境垃圾不该跨机传播 |
+| 遇到大文件 / 内嵌仓就静默跳过继续提交其它文件 | 用户不知道 ffmpeg 没备份；若大文件已被跟踪，跳过也不解决 push 拒收。必须点名并让人决定 |
+| 把超时无限放大，不做大小/路径护栏 | 437MB 一起提交会把含 Cookies/Login Data 的浏览器资料永久写进 Git 历史，且 GitHub 仍会拒收 >100MB 单文件。放大超时治不了隐私与远端拒收 |
+| 用 `git add -A --ignore-errors` 单独兜底 | 它只让部分文件能暂存；空内嵌仓库会一直留在 status 里当 4806 欠账之一，且不阻止 433MB 垃圾。只能当第三层容错，不能当主修复 |
+| 把代码仓库并进 DSH 自带的 workspace-changes 快照 | 那个功能只读、会话结束清理、不接受 push/提交语义；synchub 要的是跨机备份与 rebase，职责不同 |
+| 直接 force push 新历史覆盖远端 | 远端没有这两个提交，本就不需要 force；同步器的硬规则是永不 force 覆盖远端历史 |
+
+### 验证
+
+| 项 | 结果 |
+|---|---|
+| 复现旧失败：隔离索引 + 临时对象库对 `dw-base` 跑 `git add -A` | 11.8s 后 fatal（空内嵌仓库）；加忽略后 20.5s（>旧 20s 超时） |
+| GitHub 限流/限大小真实错误 | 手工 push 返回 `GH001 … hf-test/bin/ffmpeg.exe is 100.54 MB`；清理后 `2eedc42..da02e0b main -> main` 成功，`ls-remote` = 本地 HEAD |
+| `repo-sync-smoke.cjs` | **80 passed / 0 failed**：D2 空内嵌仓库 + edge-profile + 幂等 + 用户规则保留；D3 96MB 稀疏文件在暂存前被拒；批量失败顶层 error；远端探测/ push 真失败回归 |
+| 语法 | `node --check lib/index.js`、`lib/client.js` 通过 |
+| 真实 dw-base 同步 | 自动 tick 第一次修复实测已能提交 511 文件；重写历史后独立再跑 `syncCodeRepo` 得到 commit `da02e0b`，push 网络首试失败如实 `ok:false`，重试成功；之后四仓 0 未提交 / 0 领先 / 0 落后 |
+| DSH 自带 workspace-changes | 只读源码证据（临时对象/索引 + 仓库 refs 不写）；未修改任何 DSH 安装文件 |

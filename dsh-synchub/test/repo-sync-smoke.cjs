@@ -193,6 +193,26 @@ function write(d, rel, content) {
   const sRt2 = await T.syncCodeRepo({}, { id: 'rt', path: rRt });
   ok('重复同步幂等（exclude 不重复追加、不产生空提交）', sRt2.ok === true && fs.readFileSync(exFile, 'utf8') === exText && sRt2.committed === null);
   ok('护栏常量导出给离线测试', Array.isArray(T.AUTO_EXCLUDE_PATTERNS) && T.AUTO_EXCLUDE_PATTERNS.includes('_tmp/') && typeof T.ensureAutoExcludes === 'function');
+
+  /* ── D3. 超大文件护栏（0.25.0：hf-test/bin/ffmpeg.exe 100.54MB 被 GitHub 拒收）── */
+  console.log('\nD3. 超大文件护栏');
+  const rBig = mkRepo('oversize-guard');
+  created.push(rBig);
+  write(rBig, 'small.txt', 'ok\n');
+  const bigAbs = path.join(rBig, 'hf-test', 'bin', 'ffmpeg.exe');
+  write(rBig, 'hf-test/bin/ffmpeg.exe', 'placeholder\n');
+  /* 稀疏文件：大小 >95MB，不真占 96MB 磁盘、不真写 96MB 数据。 */
+  const fd = fs.openSync(bigAbs, 'r+');
+  fs.ftruncateSync(fd, 96 * 1024 * 1024);
+  fs.closeSync(fd);
+  const sBig = await T.syncCodeRepo({}, { id: 'big', path: rBig });
+  ok('待提交的超大文件被提前拦截', sBig.ok === false && (sBig.steps || []).some(s => s.id === 'size'), JSON.stringify(sBig.steps).slice(0, 250));
+  ok('拦截原因点名文件与 GitHub 上限', /ffmpeg\.exe/.test(sBig.message || '') && /95 MB|100MB/.test(sBig.message || ''), sBig.message);
+  ok('拦截发生在暂存之前（没有半提交）', g(rBig, ['log', '-1'], true).ok === false && !g(rBig, ['diff', '--cached', '--name-only'], true).out);
+  const bigFound = await T.findOversizePending(rBig);
+  ok('findOversizePending 能识别超限文件', bigFound.length === 1 && bigFound[0].rel.replace(/\\/g, '/') === 'hf-test/bin/ffmpeg.exe', JSON.stringify(bigFound));
+  ok('push 退出非 0 不再被正则猜成成功', !/everything up-to-date\|up to date/i.test(src.slice(src.indexOf('async function syncCodeRepo'), src.indexOf('async function syncAllCodeRepos'))));
+  ok('有远端但探测失败不能当成无远端', /读取 origin 远端失败/.test(src));
   /* ── E. 有远端：首次推送 + 双端分叉 rebase ─────────────────────── */
   console.log('\nE. 有远端（本地 bare 仓库模拟 GitHub）');
   const bare = path.join(ROOT, 'origin.git');

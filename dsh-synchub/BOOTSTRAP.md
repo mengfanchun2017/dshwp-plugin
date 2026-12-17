@@ -218,7 +218,7 @@ Get-ChildItem "$P\test" -Filter *.cjs | Sort-Object Name | ForEach-Object {
 | `state-smoke.cjs` | 状态目录真实状态 |
 | `unsynced-smoke.cjs` | 假绿回归：unsynced/pending/payloadMissing |
 | `diverge-smoke.cjs` | 分叉二选一 |
-| `repo-sync-smoke.cjs` | 代码仓库四态 + G 候选发现（只读/深度/跳过 node_modules/.worktree/已登记标记）+ H 登记规范化（id 撞名不丢、死字段已删） |
+| `repo-sync-smoke.cjs` | 代码仓库四态 + G 候选发现 + H 登记规范化 + **D2 运行产物护栏（空内嵌仓库 / 浏览器 profile / 幂等 / 保留用户 exclude）** + **D3 超大文件 95MB 上限提前拦截** + 批量失败顶层 error / push 真实失败回归（80 条） |
 | `alert-level-smoke.cjs` | 提醒级别（ADR-048 / ADR-051）：把真实 `deriveAlerts` 取出来跑——历史跳过+当前干净不点亮黄点 / 仍欠账由 ahead 报 / 真失败仍 warn / 宿主半两处 `skipped` / 首帧不谎报 / **代码仓库领先→黄、落后→红、脏文件→黄** / 不传 repos 时行为不变 |
 | `sidebar-structure-smoke.cjs` | 侧边栏结构（ADR-049 / ADR-051）：真渲染多种状态——常态不出黄字段 / 欠账不静默 / pre 已回不重复 / 加载中不报警 / **通道干净但仓库领先时不能说「全部已同步」** / 仓库干净时不出拆账行 / 段标题无空提示 |
 | `memoryedit-smoke.cjs` | 编辑白名单：允许用户级/工作区 memory 下 .md，拒绝相对路径、越界、非 md、凭据、目录穿越；含登记表损坏态 |
@@ -421,6 +421,8 @@ Copy-Item "$($b.FullName)\storages\workspace.json" "$env:USERPROFILE\.dsh\storag
 | 侧边栏/设置都可配、不知道改哪 | 0.5.4 已重划分工 | 侧边栏只看状态+点同步；**所有配置在设置**。侧边栏有「配置在哪里改」卡 |
 | 拉取报「远端不存在」 | GitHub 仓库没建或没权限 | 去 GitHub 建空私有仓库（Private、不勾 README），再「重新检查」 |
 | 推送被拒「behind-remote」 | 另一台推过、本机落后 | 先「拉取并应用」再推，永不 force |
+| 代码仓库 N 千个文件没提交、点立即同步/拉取都没用（0.25.0 修复的 2026-12-17 故障） | 三堵墙叠加：① `_tmp` 下有空的未提交内嵌 git 库，`git add -A` fatal；② `edge-profile/` 是 433MB 浏览器运行目录（含 Cookies/Login Data），不该入库；③ 旧未推送提交带了 `hf-test/bin/ffmpeg.exe` 100.54MB，GitHub `pre-receive` 拒收 `GH001`；旧代码还把失败误报 ok | 升级 0.25.0：自动提交会把 `_tmp/`、`_probe/`、`node_modules/`、`.venv/`、`*.pyc`、`*-profile/` 写进本机 `.git/info/exclude`；>95MB 待提交文件提前拒绝点名；push 失败如实显示。若已误提交大文件：先 `git branch backup/...` 备份，再 `git reset --mixed origin/<分支>`，把大文件加进 `.gitignore`，重新同步即可（本机 2026-12-17 已按此处理 dw-base，文件保留在磁盘） |
+| 仓库卡显示「上次自动提交/推送失败：…」 | 0.25.0 起定时任务把失败原因存在 `/repos` 的 `auto.lastResult.error` 并显示出来 | 按冒号后的 git 原文处理：`GH001`/large files → 大文件移出或忽略；`Connection was reset`/`Could not connect` → 网络抖动，稍后重试；`non-fast-forward`/分叉 → 先拉取并处理分叉（永不 force） |
 | 黄点一直在，但四格数字都正常 | ① 0.22.0 前：「上次自动推送失败」被当成当前故障；② 0.24.0 前：圆点只看同步通道，不看代码仓库 | 升级到 0.24.0；圆点与面板结论现在同时覆盖通道与代码仓库 |
 | 上面写「已同步」，下面仓库写「N 领先」 | 0.24.0 前：仪表盘只统计同步通道，完全不认识代码仓库 | 升级到 0.24.0；四个数与结论已合并两端，并有一行拆账说明 |
 | 点开侧边栏后内容空了 / 两次点击差几分钟又要重查 | 0.24.0 前：`refresh()` 引用未定义的 `fastStatus`（ReferenceError），且 `selfCheckData` 未从缓存初始化、`/self-check` 超时 60s 而实际要 86s | 升级到 0.24.0。若仍空，看 DevTools Console 有没有 `fastStatus is not defined` |

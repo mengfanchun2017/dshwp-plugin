@@ -1784,6 +1784,26 @@ async function ensureAutoExcludes(dir) {
   }
 }
 
+/* GitHub 硬限制单文件 100 MiB，超了 pre-receive 直接拒收。留 5 MiB 余量，
+ * 自动提交前先看未跟踪/已改动文件的大小：超过就明确拒绝并列出路径，
+ * 而不是先写进一个大提交、把仓库永远卡在推送失败上（2026-12-17 dw-base 实测）。 */
+const CODE_REPO_MAX_FILE_BYTES = 95 * 1024 * 1024;
+
+async function findOversizePending(dir) {
+  const r = await git(dir, ['ls-files', '-z', '--others', '--exclude-standard', '--modified'], 30000);
+  if (!r.ok || !r.out) return [];
+  const out = [];
+  for (const rel of r.out.split('\0')) {
+    if (!rel) continue;
+    let st;
+    try { st = fs.statSync(path.join(dir, rel)); } catch { continue; }
+    if (st.isFile() && st.size > CODE_REPO_MAX_FILE_BYTES) {
+      out.push({ rel, bytes: st.size, mb: Math.round((st.size / 1048576) * 10) / 10 });
+    }
+  }
+  return out;
+}
+
 /**
  * 同步一个代码仓库：add → commit（有改动才）→ pull --rebase --autostash → push。
  *
@@ -1821,6 +1841,13 @@ async function syncCodeRepo(cfg, repo, opts = {}) {
   const ex = await ensureAutoExcludes(dir);
   if (ex.ok && ex.changed) res.steps.push({ id: 'exclude', ok: true, detail: '已在本机 .git/info/exclude 登记运行产物护栏（不进入提交）' });
   if (!ex.ok) res.warnings.push('运行产物护栏写入失败：' + ex.error);
+
+  /* 超大文件不进自动提交：先查后 add，失败时不留下半提交。 */
+  const oversized = await findOversizePending(dir);
+  if (oversized.length) {
+    const list = oversized.slice(0, 5).map(x => `${x.rel}（${x.mb} MB）`).join('、');
+    return fail('size', `发现 ${oversized.length} 个文件超过 ${Math.round(CODE_REPO_MAX_FILE_BYTES / 1048576)} MB 安全上限（GitHub 拒收 >100MB），本次未暂存任何内容：${list}。请移出仓库、加入忽略规则或改用 Git LFS 后再同步。`);
+  }
 
   /* ── 1) 暂存 + 提交（只有真的有改动才提交）── */
   const before = await git(dir, ['status', '--porcelain', '-uall'], 15000);
@@ -1865,12 +1892,18 @@ async function syncCodeRepo(cfg, repo, opts = {}) {
   }
 
   /* ── 2) pull --rebase --autostash：push 前必做 ── */
-  const hasRemote = (await git(dir, ['remote', 'get-url', 'origin'], 8000)).ok;
-  if (!hasRemote) {
-    res.steps.push({ id: 'pull', ok: true, detail: '没有 origin 远端，只做本地提交' });
-    res.steps.push({ id: 'push', ok: true, detail: '无远端，跳过推送' });
-    res.message = res.committed ? `已提交 ${res.committed}（本地仓库，无远端）` : '本地无改动';
-    return res;
+  const remoteProbe = await git(dir, ['remote', 'get-url', 'origin'], 15000);
+  if (!remoteProbe.ok) {
+    const why = ((remoteProbe.err || '') + ' ' + (remoteProbe.out || '')).trim();
+    /* 只有 git 明确回答「没有 origin」才算本地仓库；超时/异常不能当成没远端，
+       否则会把「有远端但探测失败」误报成 ok:true（0.25.0 前确实发生过）。 */
+    if (/No such remote|does not have a remote|no such remote/i.test(why)) {
+      res.steps.push({ id: 'pull', ok: true, detail: '没有 origin 远端，只做本地提交' });
+      res.steps.push({ id: 'push', ok: true, detail: '无远端，跳过推送' });
+      res.message = res.committed ? `已提交 ${res.committed}（本地仓库，无远端）` : '本地无改动';
+      return res;
+    }
+    return fail('remote', '读取 origin 远端失败（不能当成无远端）：' + (why || '未知错误').slice(0, 300));
   }
 
   const pl = await git(dir, ['pull', '--rebase', '--autostash', 'origin', branch], 300000);
@@ -1901,12 +1934,10 @@ async function syncCodeRepo(cfg, repo, opts = {}) {
   /* ── 3) push ── */
   const ps = await gitRetry(dir, ['push', 'origin', branch], 300000);
   if (!ps.ok) {
-    const txt = (ps.out || '') + (ps.err || '');
-    if (/everything up-to-date|up to date/i.test(txt)) {
-      res.steps.push({ id: 'push', ok: true, detail: '远端已是最新' });
-    } else {
-      return fail('push', (ps.err || ps.out || 'push 失败').slice(0, 300));
-    }
+    /* 不再用正则猜「也许其实是成功」：push 退出非 0 就必须原样报告失败。
+       GitHub 的 >100MB 拒收、权限/网络错误都在这里如实回传。 */
+    const detail = ((ps.err || '') + ' ' + (ps.out || '')).trim() || 'push 失败';
+    return fail('push', detail.slice(0, 600));
   } else {
     res.pushed = true;
     res.steps.push({ id: 'push', ok: true, detail: `已推送到 origin/${branch}` });
@@ -4616,4 +4647,4 @@ async function codeRepoAutoTick(ctx) {
 export { name, inject, apply };
 export const VERSION_INFO = VERSION;
 // 供离线 smoke 测试用（node --check 查不出逻辑错，必须真跑一遍）。
-export const __test = { memoryMap, archiveSessionById, tidyMemoryNow, editMemoryFile, resolveMemoryEditPath, llmOptions, codeRepoList, codeRepoState, codeReposPayload, codeRepoCandidates, syncCodeRepo, syncAllCodeRepos, divergeInfo, resolveKeepLocal, resolveKeepRemote, stampTrailer, purgePreview, purgeExecute, purgeVerify, sessionIdForms, walkSessionRefs, bareSessionId, sessionNoteTemplate, sessionNotePreview, sessionNoteWrite, resolveNotePath, sessionMigrateGroup, sessionMigratePreview, sessionMigrateExecute, sessionMigrateVerify, encodeWorkspaceGroup, decodeWorkspaceGroup, stateInfo, installInfo, idleStandard, mergeConfig, normalizeRemoteToHttps, repoFacts, normalizeWorkspaceMap, realWorkspaces, workspaceReport, selfCheck, channelState, readConfig, statusPayload, preflightReport: selfCheck, sessionDoctorScan, sessionDoctorApply, channelsOf, repoKeyOf, remoteOf, surfaceEnabled, diffLocalToPayload, stageChanges, commitChanges, pushChannels, pullChannels, applyPayload, ensureRepo, channelLabel, classifyPluginSpec, gitRetry, ensureAutoExcludes, AUTO_EXCLUDE_PATTERNS };
+export const __test = { memoryMap, archiveSessionById, tidyMemoryNow, editMemoryFile, resolveMemoryEditPath, llmOptions, codeRepoList, codeRepoState, codeReposPayload, codeRepoCandidates, syncCodeRepo, syncAllCodeRepos, divergeInfo, resolveKeepLocal, resolveKeepRemote, stampTrailer, purgePreview, purgeExecute, purgeVerify, sessionIdForms, walkSessionRefs, bareSessionId, sessionNoteTemplate, sessionNotePreview, sessionNoteWrite, resolveNotePath, sessionMigrateGroup, sessionMigratePreview, sessionMigrateExecute, sessionMigrateVerify, encodeWorkspaceGroup, decodeWorkspaceGroup, stateInfo, installInfo, idleStandard, mergeConfig, normalizeRemoteToHttps, repoFacts, normalizeWorkspaceMap, realWorkspaces, workspaceReport, selfCheck, channelState, readConfig, statusPayload, preflightReport: selfCheck, sessionDoctorScan, sessionDoctorApply, channelsOf, repoKeyOf, remoteOf, surfaceEnabled, diffLocalToPayload, stageChanges, commitChanges, pushChannels, pullChannels, applyPayload, ensureRepo, channelLabel, classifyPluginSpec, gitRetry, ensureAutoExcludes, AUTO_EXCLUDE_PATTERNS, findOversizePending, CODE_REPO_MAX_FILE_BYTES };
