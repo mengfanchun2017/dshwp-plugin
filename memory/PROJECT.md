@@ -247,3 +247,76 @@
 ## 未决/未提供
 - 麦克风快捷键的具体方案：未确定。
 - 高德 MCP 插件市场的搜索结果与官方细节：尚未给出。
+## 2026-12-17 归档：session-87979b85-9bb8-4fe0-a895-f565e92aea7c
+
+- 工作区：dw-plugin
+- 模型：deepseek-account/deepseek-flash
+
+# 会话归档：DSH 插件 `dsh-synchub`（界面名 Msynchub）
+
+> 注：本轮用户没有提出新问题，第 7、8 轮用户只回复「继续」，第 9 轮没有用户内容，因此按上文记录整理。
+
+## 1. 已确定的结论与决策
+
+**代码仓库同步**
+- 同步流程固定为：**先提交 → 再 `pull --rebase` → 最后 `push`**；发生冲突时停止并保留现场，等待用户处理，不静默覆盖改动。
+- 仓库名称可以留空，留空时自动使用目录名；仓库路径必须是绝对路径，并且该路径在磁盘上确实存在。
+- 自动提交的触发条件与空闲自动上传相互独立：自动提交只判断距上次提交过了多久，没有改动就不提交，也不联网。
+- 实际参数（来自界面显示）：**定时自动提交 60 分钟一次；空闲自动同步约 20 分钟触发**。这是两个不同的时间阈值；用户曾误以为两者都是 60 分钟或都是 20 分钟，需要在界面上明确区分。
+- 已登记仓库（界面显示 3 个）：
+  - `dshwp-plugin` — `C:\dsh\dw-plugin`（master）
+  - `dshwp-base` — `C:\dsh\dw-base`（main）
+  - `dshwp-plugin` — `C:\dsh\dshplug`
+  - `dw-meshwork` — 路径没有在对话中给出，属于新增仓库
+- 自动发现候选：扫描 `C:\dsh` 下的 git 仓库作为候选；已登记仓库在候选列表中应显示为**已勾选**（不再是灰色不可点的空框）；用户需要时可手动输入其他路径。
+
+**同步范围（已经划定的边界，目的是精简界面、避免误解）**
+- **不**同步其他插件的配置；尤其**不**同步大模型 API key 及有关内容，每台机器各自配置。
+- **不**同步 `tree` 等账号登录态；这些本来就没有同步，相关条目全部从界面去掉。
+- 插件自身带有导出、导入功能（如 dsh-tree）的，不纳入此处。
+- 技能同步：用户先要求去掉，随后自行纠正为**保留**，要求技能在同步仓库中有清晰的位置，架构也要优化，让人一眼看出技能在哪里，并且能在仓库里自行查到。
+- 插件同步（其他插件本身的安装、分发）：已确定**不在本插件处理**，改由 DSH 插件市场完成；需要在 **ADR-046** 中记录“插件同步已移除”，并相应简化本插件功能。
+
+**提示与状态等级**
+- 历史失败（如 `remote-unreachable: all`）不应长期挂成黄色或红色徽标；只有在**当前确实同步失败**时才出现黄点或红点。
+- 历史失败且现在已同步正常时，降级为 `info`，文案例如“上次自动同步没跑（…）；现在已同步正常，不用处理”。
+- `state`、`never` 类提醒由 `warn` 降为 `info`。
+- 与「开工检查」重复的提醒不重复显示。
+
+**界面组织**
+- 侧边栏曾重构为三组：`需要你处理`、`日常同步`、`详情与维护`（组提示语为“排查、换机、开发环境”）。
+- 但用户反馈，左侧这两个组标题占用过多空间且没有内容显示，因此布局需要继续改进并折叠。
+
+## 2. 已经实施的代码改动（据前文摘要）
+- `C:\dsh\dw-plugin\dsh-synchub\lib\client.js`（约 2270→2300 行）
+  - 用 `groupHead` 将侧边栏分为三组，并新增 CSS：`.dsc .group`、`.g-name`、`.g-hint`、`.group.needs/.daily/.maint`、`.hint-neutral`、`.card.quiet`。
+  - 调整 `deriveAlerts(own)` 第 ⑤ 项：当 `cleanNow = behind===0 && ahead===0 && unsynced===0 && pending===0 && noPayload.length===0` 且 `wasSkip`（`skipped===true` 或 reason 匹配 `behind-remote|remote-unreachable`）时，降级为 `info`。
+  - 当 `stepsWillShow = Boolean(pre && pre.todo > 0)` 时，`coveredBySteps` 改为条件集合：待办>0 时覆盖 `remote/behind/ahead/dirty/switch`，否则只覆盖 `remote/switch`。
+- 冒烟测试：`test/*-smoke.cjs`，共 17 个套件，用 DSH 自带 Node 运行。
+- 更新通道确认（改动 `src` 不需要重启应用）：`client.js` 走 `dsh-client-hmr` 500ms 轮询；`index.js` 走 `dsh-hmr` 根监听，同进程热重载；`cordis.patch.yml` 走 `watchConfig`。
+
+## 3. 待办（尚未完成或仍需核实）
+1. **状态显示不一致**：顶部显示“✓ 已同步，不用管”，但 `dshwp-base` 显示“! 0 未提交 · 1 领先”。需要解释并统一两者的计算方式（`ahead` 应计入总览），或更改展示方式。
+2. **状态过期**：两次点击相差约 3 分钟，之前的结果就消失，需要重新检查。按对话，结果应在 20 分钟内沿用以免等待；需要修复状态的缓存与持久化。
+3. **「新主机安装（复制地址）」文案有误**：页面提示“本仓库没配 git remote（或不是扁平 dshplug 布局），无法给出 git 安装地址”；用户确认 Git 与 GCM 认证正常，可以连通，因此要排查 remote 推导逻辑或提示文案。`#path:dsh-synchub` 的必要性说明目前正确：dshplug 是多插件 monorepo，仓库根不是 bundle。
+4. **侧边栏组头布局**：`日常同步`、`详情与维护 / 排查 / 换机 / 开发环境` 占据左侧空间且没有内容显示，需要压缩或折叠，使其更简洁。
+5. **更新 ADR-046**：写明插件同步已经移除，改用插件市场，本插件只负责代码仓库同步、技能和 HMR 等核心功能。
+6. 侧边栏整体信息组织再审：减少黄字与符号噪音，让用户看到的信息更准确、更有逻辑。
+7. 自动发现候选的交互收尾：已登记仓库显示为已勾选状态，并修正“自动发现”该行左右分隔的样式。
+8. 用户第 7、8 轮只回复「继续」，上述第 1–4 项仍在进行中。
+
+## 4. 涉及的文件与路径
+- 插件源码：`C:\dsh\dw-plugin\dsh-synchub\`
+  - `lib\index.js`（Host 侧，`webServer.register`，`kind: 'exact'`，拒绝 `sec-fetch-site: cross-site`）
+  - `lib\client.js`（浏览器侧，`window.__ModuleLoader__.load({id, factory})`）
+  - `lib\sessionlog.js`（`decodeSessionLog`，解码 zstd 多帧 JSONL 会话日志）
+  - `test\*-smoke.cjs`（17 个冒烟测试套件）
+- 配置：`$DSH_HOME\dsh-synchub\config.json`（`mergeConfig(DEFAULTS, patch)`）
+- 同步工作副本：`~/.dsh/dsh-synchub/repos/all/`，镜像目录 `dsh-home/`
+- 日志：`~/.dsh/logs/dsh-synchub-boot.log`
+- 仓库登记路径：`C:\dsh\dw-plugin`、`C:\dsh\dw-base`、`C:\dsh\dshplug`；新增 `dw-meshwork` 的路径未知
+- 版本：插件 v0.20.0；相关决策编号 ADR-046
+
+## 5. 需要澄清或注意的事项
+- 用户引用的 session `session-1428c2a5-67ec-4e8b-9567-76449896efdb` 实际内容是 `dsh-getbrain` 的 `__ModuleLoader__` 注册失败与 HMR 配置，**不包含**插件同步移除的结论；插件同步移除的决定是在本会话（ADR-046、v0.20.0）中做出的。后续引用该 session 时不要混淆。
+- `gitRetry(cwd, args, timeout, tries)`：只重试网络类失败；push 重试 3 次，读类（fetch、ls-remote）重试 2 次，按 `GIT_TRANSIENT` 正则识别。

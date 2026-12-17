@@ -34,7 +34,7 @@ const execFileAsync = promisify(execFile);
 
 const name = 'dsh-synchub';
 const inject = ['webServer'];
-const VERSION = '0.24.0';
+const VERSION = '0.25.0';
 /* 分支不能写死。远端仓库可能是 master（GitHub 旧默认）也可能是 main，
    写死一个就会在已有仓库上推出一个**平行的空历史分支**。
    优先级：config.channels[ch].branch → 远端 HEAD 指向的分支 → DEFAULT_BRANCH。 */
@@ -1604,6 +1604,7 @@ async function codeReposPayload(cfg) {
     auto: {
       enabled: cfg.codeRepoAutoEnabled === true,
       minutes: Number(cfg.codeRepoAutoMinutes) || 0,
+      lastResult: CODE_REPO_RUNTIME.lastResult || null,
     },
     repos,
   };
@@ -1723,6 +1724,66 @@ async function codeRepoCandidates(cfg, opts = {}) {
   };
 }
 
+/* ============================================================================
+ * 自动提交的运行产物护栏（0.25.0，ADR-052）
+ *
+ * 2026-12-17 实测：dw-base 里 demo-ddentos/edge-profile 是浏览器运行目录
+ * （4358 个文件 / 433 MB，含 Cookies / Login Data），_tmp/probe-video 是一个
+ * 没提交的空内嵌 .git。旧实现 `git add -A`（20s 超时）把两者都往仓库里塞：
+ *   ① 空内嵌仓库直接 fatal: '_tmp/probe-video/' does not have a commit checked out；
+ *   ② 即使修掉它，437 MB 待提交也远超 20s，且会把浏览器的登录数据推上远端。
+ *
+ * 护栏写进 `.git/info/exclude`（本机、不进历史、不影响别的机器）：
+ *   · 只拦**未跟踪**文件；已经被跟踪的文件不受影响，不会静默丢改动；
+ *   · 不改受版本控制的 .gitignore，不在别人的仓库里制造额外 diff；
+ *   · 受管块用首尾标记圈起来，每次同步幂等重写，不碰用户自己写的规则。
+ * ========================================================================== */
+const AUTO_EXCLUDE_BEGIN = '# >>> dsh-synchub auto excludes >>>';
+const AUTO_EXCLUDE_END = '# <<< dsh-synchub auto excludes <<<';
+const AUTO_EXCLUDE_PATTERNS = [
+  '_tmp/',
+  '_probe/',
+  '.tmp-*/',
+  'node_modules/',
+  '.venv/',
+  '__pycache__/',
+  '*.pyc',
+  'edge-profile/',
+  'chrome-profile/',
+  'chromium-profile/',
+  'firefox-profile/',
+];
+
+/** 把运行产物忽略规则幂等写入该仓库的 .git/info/exclude（兼容 worktree：用 common dir）。 */
+async function ensureAutoExcludes(dir) {
+  const gd = await git(dir, ['rev-parse', '--git-common-dir'], 8000);
+  if (!gd.ok || !gd.out) return { ok: false, changed: false, error: gd.err || gd.out || '无法定位 git 目录' };
+  let commonDir = gd.out.trim();
+  if (!path.isAbsolute(commonDir)) commonDir = path.resolve(dir, commonDir);
+  const file = path.join(commonDir, 'info', 'exclude');
+  let existing = '';
+  try { existing = await fsp.readFile(file, 'utf8'); }
+  catch (e) { if (e && e.code !== 'ENOENT') return { ok: false, changed: false, error: String(e.message || e) }; }
+  const normalized = existing.replace(/\r\n/g, '\n');
+  const b = normalized.indexOf(AUTO_EXCLUDE_BEGIN);
+  const e = b >= 0 ? normalized.indexOf(AUTO_EXCLUDE_END, b) : -1;
+  let base = normalized;
+  if (b >= 0 && e > b) {
+    base = (normalized.slice(0, b) + normalized.slice(e + AUTO_EXCLUDE_END.length)).replace(/^\n/, '');
+  }
+  base = base.replace(/\n+$/, '');
+  const block = AUTO_EXCLUDE_BEGIN + '\n' + AUTO_EXCLUDE_PATTERNS.join('\n') + '\n' + AUTO_EXCLUDE_END + '\n';
+  const next = (base ? base + '\n\n' : '') + block;
+  if (next === existing) return { ok: true, changed: false, file };
+  try {
+    await fsp.mkdir(path.dirname(file), { recursive: true });
+    await fsp.writeFile(file, next, 'utf8');
+    return { ok: true, changed: true, file };
+  } catch (err) {
+    return { ok: false, changed: false, error: String(err.message || err) };
+  }
+}
+
 /**
  * 同步一个代码仓库：add → commit（有改动才）→ pull --rebase --autostash → push。
  *
@@ -1734,8 +1795,8 @@ async function codeRepoCandidates(cfg, opts = {}) {
  */
 async function syncCodeRepo(cfg, repo, opts = {}) {
   const dir = repo.path;
-  const res = { id: repo.id || dir, path: dir, ok: true, steps: [], committed: null, pushed: false, pulled: null, message: null };
-  const fail = (step, detail) => { res.ok = false; res.steps.push({ id: step, ok: false, detail }); return res; };
+  const res = { id: repo.id || dir, path: dir, ok: true, steps: [], committed: null, pushed: false, pulled: null, message: null, warnings: [] };
+  const fail = (step, detail) => { res.ok = false; res.message = detail; res.steps.push({ id: step, ok: false, detail }); return res; };
 
   if (!fs.existsSync(dir)) return fail('check', '目录不存在：' + dir);
   if (!fs.existsSync(path.join(dir, '.git'))) return fail('check', '不是 git 仓库：' + dir);
@@ -1755,12 +1816,29 @@ async function syncCodeRepo(cfg, repo, opts = {}) {
   }
   if (branch === 'HEAD' || !branch) return fail('check', '无法确定当前分支（游离 HEAD 或仓库损坏），先 git checkout 到具体分支');
 
+  /* 自动提交前先把运行产物挡在仓库外（本机 info/exclude，已跟踪文件不受影响）。
+     只写受管块：用户自己写的 exclude 规则原样保留。写不进去也不拦同步，只记 warning。 */
+  const ex = await ensureAutoExcludes(dir);
+  if (ex.ok && ex.changed) res.steps.push({ id: 'exclude', ok: true, detail: '已在本机 .git/info/exclude 登记运行产物护栏（不进入提交）' });
+  if (!ex.ok) res.warnings.push('运行产物护栏写入失败：' + ex.error);
+
   /* ── 1) 暂存 + 提交（只有真的有改动才提交）── */
   const before = await git(dir, ['status', '--porcelain', '-uall'], 15000);
   const dirtyLines = before.ok && before.out ? before.out.split('\n').filter(Boolean) : [];
   if (dirtyLines.length) {
-    const added = await git(dir, ['add', '-A'], 20000);
-    if (!added.ok) return fail('add', added.err || 'git add 失败');
+    /* 大仓库首次提交可能上百 MB / 数千文件，20s 会在索引写完前被 execFile 杀掉。
+       --ignore-errors：单个文件索引失败（例如无法跟踪的内嵌仓库）不再让整笔提交全灭；
+       是否真的有东西被暂存，以 diff --cached 为准，不能只看退出码。 */
+    const added = await git(dir, ['add', '-A', '--ignore-errors'], 300000);
+    if (!added.ok) {
+      const probe = await git(dir, ['diff', '--cached', '--name-only'], 15000);
+      if (!probe.ok || !probe.out) {
+        return fail('add', ((added.err || added.out || 'git add 失败') + '').slice(0, 500));
+      }
+      const warn = '部分文件无法暂存（已跳过，其余改动继续提交）：' + ((added.err || added.out || '').slice(0, 300));
+      res.warnings.push(warn);
+      res.steps.push({ id: 'add', ok: true, detail: warn });
+    }
 
     /* 提交信息带文件摘要：只留时间戳等于把「改了什么」全丢掉（monitor.sh 踩过）。 */
     const staged = await git(dir, ['diff', '--cached', '--name-only'], 15000);
@@ -1770,7 +1848,7 @@ async function syncCodeRepo(cfg, repo, opts = {}) {
       + (files.length > 12 ? `\n  …还有 ${files.length - 12} 个` : '');
     const msg = files.length ? `${subject}\n\n${body}` : subject;
 
-    const cm = await git(dir, ['commit', '-m', msg], 30000);
+    const cm = await git(dir, ['commit', '-m', msg], 120000);
     if (!cm.ok) {
       if (/nothing to commit|no changes added/i.test((cm.out || '') + (cm.err || ''))) {
         res.steps.push({ id: 'commit', ok: true, detail: '没有可提交的改动（可能被 .gitignore 忽略）' });
@@ -1795,7 +1873,7 @@ async function syncCodeRepo(cfg, repo, opts = {}) {
     return res;
   }
 
-  const pl = await git(dir, ['pull', '--rebase', '--autostash', 'origin', branch], 60000);
+  const pl = await git(dir, ['pull', '--rebase', '--autostash', 'origin', branch], 300000);
   if (!pl.ok) {
     /* 冲突：abort 保现场，原样上报。绝不自动 resolve —— 代码冲突要人看。 */
     const inRebase = fs.existsSync(path.join(dir, '.git', 'rebase-merge'))
@@ -1821,7 +1899,7 @@ async function syncCodeRepo(cfg, repo, opts = {}) {
   }
 
   /* ── 3) push ── */
-  const ps = await gitRetry(dir, ['push', 'origin', branch], 60000);
+  const ps = await gitRetry(dir, ['push', 'origin', branch], 300000);
   if (!ps.ok) {
     const txt = (ps.out || '') + (ps.err || '');
     if (/everything up-to-date|up to date/i.test(txt)) {
@@ -1852,7 +1930,20 @@ async function syncAllCodeRepos(cfg, opts = {}) {
       results.push({ id: r.id || r.path, path: r.path, ok: false, steps: [], message: String(e.message || e) });
     }
   }
-  return { ok: results.every(r => r.ok), at: new Date().toISOString(), count: results.length, results };
+  const failed = results.filter(r => !r.ok);
+  const why = failed.map(r => {
+    const detail = r.message || (r.steps || []).filter(s => !s.ok).map(s => s.detail).filter(Boolean).join('；') || '未知原因';
+    return `${r.id}: ${detail}`;
+  }).join(' | ');
+  /* 顶层 error 必须是人能读的失败原因：前端 act() 和脚本都直接看它。
+     0.24.0 只给 ok:false + results，界面只能显示一坨截断 JSON，自动任务只记 ok:false。 */
+  return {
+    ok: failed.length === 0,
+    at: new Date().toISOString(),
+    count: results.length,
+    results,
+    ...(failed.length ? { error: `${failed.length}/${results.length} 个仓库同步失败：${why}`.slice(0, 1200) } : {}),
+  };
 }
 
 /** 以本机为准：全量 stage+commit 后 force-with-lease 推送，远端变成本机样子。 */
@@ -4508,14 +4599,21 @@ async function codeRepoAutoTick(ctx) {
   CODE_REPO_RUNTIME.lastTickAt = now;
   try {
     const r = await syncAllCodeRepos(cfg, {});
-    CODE_REPO_RUNTIME.lastResult = { at: new Date().toISOString(), ok: r.ok, count: r.count };
-    diag({ phase: 'code-repo-auto', ok: r.ok, count: r.count });
+    CODE_REPO_RUNTIME.lastResult = {
+      at: new Date().toISOString(), ok: r.ok, count: r.count,
+      ...(r.ok ? {} : { error: r.error || '有仓库同步失败（未返回原因）' }),
+    };
+    diag({
+      phase: 'code-repo-auto', ok: r.ok, count: r.count,
+      ...(r.ok ? {} : { error: r.error || 'unknown', failed: r.results.filter(x => !x.ok).map(x => ({ id: x.id, message: x.message || null, steps: x.steps })) }),
+    });
   } catch (e) {
     CODE_REPO_RUNTIME.lastResult = { at: new Date().toISOString(), ok: false, error: String(e && e.message || e) };
+    diag({ phase: 'code-repo-auto', ok: false, error: String(e && e.message || e) });
   }
 }
 
 export { name, inject, apply };
 export const VERSION_INFO = VERSION;
 // 供离线 smoke 测试用（node --check 查不出逻辑错，必须真跑一遍）。
-export const __test = { memoryMap, archiveSessionById, tidyMemoryNow, editMemoryFile, resolveMemoryEditPath, llmOptions, codeRepoList, codeRepoState, codeReposPayload, codeRepoCandidates, syncCodeRepo, syncAllCodeRepos, divergeInfo, resolveKeepLocal, resolveKeepRemote, stampTrailer, purgePreview, purgeExecute, purgeVerify, sessionIdForms, walkSessionRefs, bareSessionId, sessionNoteTemplate, sessionNotePreview, sessionNoteWrite, resolveNotePath, sessionMigrateGroup, sessionMigratePreview, sessionMigrateExecute, sessionMigrateVerify, encodeWorkspaceGroup, decodeWorkspaceGroup, stateInfo, installInfo, idleStandard, mergeConfig, normalizeRemoteToHttps, repoFacts, normalizeWorkspaceMap, realWorkspaces, workspaceReport, selfCheck, channelState, readConfig, statusPayload, preflightReport: selfCheck, sessionDoctorScan, sessionDoctorApply, channelsOf, repoKeyOf, remoteOf, surfaceEnabled, diffLocalToPayload, stageChanges, commitChanges, pushChannels, pullChannels, applyPayload, ensureRepo, channelLabel, classifyPluginSpec, gitRetry };
+export const __test = { memoryMap, archiveSessionById, tidyMemoryNow, editMemoryFile, resolveMemoryEditPath, llmOptions, codeRepoList, codeRepoState, codeReposPayload, codeRepoCandidates, syncCodeRepo, syncAllCodeRepos, divergeInfo, resolveKeepLocal, resolveKeepRemote, stampTrailer, purgePreview, purgeExecute, purgeVerify, sessionIdForms, walkSessionRefs, bareSessionId, sessionNoteTemplate, sessionNotePreview, sessionNoteWrite, resolveNotePath, sessionMigrateGroup, sessionMigratePreview, sessionMigrateExecute, sessionMigrateVerify, encodeWorkspaceGroup, decodeWorkspaceGroup, stateInfo, installInfo, idleStandard, mergeConfig, normalizeRemoteToHttps, repoFacts, normalizeWorkspaceMap, realWorkspaces, workspaceReport, selfCheck, channelState, readConfig, statusPayload, preflightReport: selfCheck, sessionDoctorScan, sessionDoctorApply, channelsOf, repoKeyOf, remoteOf, surfaceEnabled, diffLocalToPayload, stageChanges, commitChanges, pushChannels, pullChannels, applyPayload, ensureRepo, channelLabel, classifyPluginSpec, gitRetry, ensureAutoExcludes, AUTO_EXCLUDE_PATTERNS };

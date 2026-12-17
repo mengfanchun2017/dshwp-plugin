@@ -77,6 +77,11 @@ function write(d, rel, content) {
   ok('代码仓库同步与 idle 自动推送是两套独立闸门', src.includes('codeRepoAutoEnabled') && src.includes('autoPush'));
   ok('默认不开启自动提交（不默默改别人仓库）', /codeRepoAutoEnabled:\s*false/.test(src));
   ok('默认不开启自动提交（不默默改别人仓库）', /codeRepoAutoEnabled:\s*false/.test(src));
+  /* 0.25.0 事故回归（ADR-052）：dw-base 的 _tmp/probe-video 空内嵌仓库 + edge-profile 433MB。
+     护栏是行为测试（见 D2），这里同时锁住实现不能回退到 20s 超时的裸 git add -A。 */
+  ok('自动提交前写本机运行产物护栏', /async function ensureAutoExcludes/.test(src) && /AUTO_EXCLUDE_PATTERNS/.test(src));
+  ok('git add 不再用 20s 硬超时，且容忍单个索引失败', /'add', '-A', '--ignore-errors'\], 300000/.test(src), '退回短超时/裸 add 会让大仓再次永远同步失败');
+  ok('批量同步失败返回可读顶层 error', /1,?\d*\}\s*个仓库同步失败|个仓库同步失败/.test(src));
   /* 0.19.0：候选发现（只读）。为什么必须是独立路由而不是前端猜：
      前端拿不到文件系统；而「发现 ≠ 登记」的边界要由宿主半来守。 */
   ok('注册了 /repos/candidates 只读发现路由', src.includes("path: '/api/dsh-synchub/repos/candidates'"));
@@ -114,6 +119,8 @@ function write(d, rel, content) {
 
   const badSync = await T.syncCodeRepo({}, { id: 'n', path: notGit });
   ok('对非 git 目录执行同步 → ok=false，不抛异常', badSync.ok === false && badSync.steps.length > 0);
+  const badAll = await T.syncAllCodeRepos({ codeRepos: [{ id: 'n', path: notGit }] });
+  ok('批量同步失败带人可读 error（不再是截断 JSON）', badAll.ok === false && /^1\/1 个仓库同步失败：n:/.test(badAll.error || ''), badAll.error);
 
   /* ── C. 本地仓库：提交与空提交 ─────────────────────────────────── */
   console.log('\nC. 本地仓库（无远端）');
@@ -156,6 +163,36 @@ function write(d, rel, content) {
   ok('被忽略的文件未入库', !/secret\.env|debug\.log|big\/blob/.test(tracked.out), tracked.out);
   ok('未被忽略的文件已入库', /keep\.txt/.test(tracked.out));
 
+  /* ── D2. 运行产物护栏（0.25.0 真实事故回归）─────────────────────── */
+  console.log('\nD2. 运行产物护栏（空内嵌 git 仓 / 浏览器 profile）');
+  const rRt = mkRepo('runtime-guard');
+  created.push(rRt);
+  write(rRt, 'note.md', 'keep\n');
+  /* 复刻 dw-base/_tmp/probe-video：git init 了但没有任何提交的内嵌仓库。
+     旧实现 git add -A 会 fatal: does not have a commit checked out。 */
+  const nested = path.join(rRt, '_tmp', 'probe-video');
+  fs.mkdirSync(nested, { recursive: true });
+  g(nested, ['init', '-b', 'main']);
+  write(nested, 'scratch.txt', 'scratch\n');
+  /* 复刻 dw-base/demo-ddentos/edge-profile：浏览器登录态/缓存。 */
+  write(rRt, 'demo-ddentos/edge-profile/Default/Network/Cookies', 'cookie-bytes\n');
+  write(rRt, 'demo-ddentos/edge-profile/Default/History', 'history\n');
+  write(rRt, 'demo-ddentos/keep.txt', 'real source\n');
+  const exFile = path.join(rRt, '.git', 'info', 'exclude');
+  fs.appendFileSync(exFile, 'my-local-rule.xyz\n', 'utf8');
+  const sRt = await T.syncCodeRepo({}, { id: 'rt', path: rRt });
+  ok('空内嵌仓库 + 浏览器目录不阻塞同步', sRt.ok === true, JSON.stringify(sRt.steps));
+  const filesRt = g(rRt, ['ls-files']).out;
+  ok('运行产物没有进提交', !/_tmp\/|edge-profile/.test(filesRt), filesRt);
+  ok('普通源码照常入库', /note\.md/.test(filesRt) && /demo-ddentos\/keep\.txt/.test(filesRt), filesRt);
+  const exText = fs.readFileSync(exFile, 'utf8');
+  ok('护栏写本机 info/exclude 且不改 .gitignore', exText.includes('>>> dsh-synchub auto excludes >>>') && exText.includes('edge-profile/') && !fs.existsSync(path.join(rRt, '.gitignore')));
+  ok('用户原有 exclude 规则保留', exText.includes('my-local-rule.xyz'));
+  const stRt = await T.codeRepoState({ id: 'rt', path: rRt });
+  ok('护栏路径不再被算作待同步欠账', stRt.unsynced === 0, 'unsynced=' + stRt.unsynced);
+  const sRt2 = await T.syncCodeRepo({}, { id: 'rt', path: rRt });
+  ok('重复同步幂等（exclude 不重复追加、不产生空提交）', sRt2.ok === true && fs.readFileSync(exFile, 'utf8') === exText && sRt2.committed === null);
+  ok('护栏常量导出给离线测试', Array.isArray(T.AUTO_EXCLUDE_PATTERNS) && T.AUTO_EXCLUDE_PATTERNS.includes('_tmp/') && typeof T.ensureAutoExcludes === 'function');
   /* ── E. 有远端：首次推送 + 双端分叉 rebase ─────────────────────── */
   console.log('\nE. 有远端（本地 bare 仓库模拟 GitHub）');
   const bare = path.join(ROOT, 'origin.git');

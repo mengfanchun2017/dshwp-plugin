@@ -789,6 +789,12 @@ function checkedAtText(atMs) {
       /* 代码仓库的自动提交设置（来自 /repos 的 auto 字段，无需再请求 /config）。
          后端没给时按「未开启」显示 —— 宁可保守也不谎报已开。 */
       const reposAuto = (repos && repos.auto) || { enabled: false, minutes: 0 };
+      /* 上次定时提交/推送为什么失败必须留在卡片上：以前只在后端 diag 里记 ok:false，
+         界面永远只说「N 个文件没提交，点立即同步」，用户点了也不知道卡在哪。 */
+      const replAutoFail = (reposAuto.lastResult && reposAuto.lastResult.ok === false)
+        ? e('div', { className: 'act red', style: { marginBottom: 6 } },
+          `上次自动提交/推送失败（${fmt(reposAuto.lastResult.at)}）：${reposAuto.lastResult.error || '未知原因'}`)
+        : null;
       const actRepoSync = useCallback((id) => act('仓库:' + id, async () => {
         const r = await post(`${API}/repos/sync`, { id });
         setRepos(await getJSON(`${API}/repos`));
@@ -1262,6 +1268,7 @@ function checkedAtText(atMs) {
             '  ' + repoShown.length + ' 个 · 定时提交 ' + (reposAuto.enabled ? (reposAuto.minutes || 60) + ' 分钟' : '未开启'))),
         e('div', { className: 'muted', style: { marginBottom: 6 } },
           '把你自己的 git 仓库（插件源码 / 工作区笔记）纳入：先提交，再先拉后推；冲突时停下等你处理。'),
+        replAutoFail,
         repoShown.map((r, i) => {
           /* 三种「不是同步成功」必须分开画（ADR-026 同型，第三次踩）：
                error         读不到（目录不存在 / 不是仓库）→ 红 ✗
