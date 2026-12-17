@@ -2399,3 +2399,57 @@ DSH 升到 0.3.0-rc.3 后 `@deepseek-ai/dsh-web-app` 的 bundle patch 多挂了�
 | 语法 | `node --check lib/index.js`、`lib/client.js` 通过 |
 | 真实 dw-base 同步 | 自动 tick 第一次修复实测已能提交 511 文件；重写历史后独立再跑 `syncCodeRepo` 得到 commit `da02e0b`，push 网络首试失败如实 `ok:false`，重试成功；之后四仓 0 未提交 / 0 领先 / 0 落后 |
 | DSH 自带 workspace-changes | 只读源码证据（临时对象/索引 + 仓库 refs 不写）；未修改任何 DSH 安装文件 |
+
+
+## ADR-053 · 0.26.0：进来发现欠账就自动补同步；后台清账后检查明细必须跟新
+
+**日期**：2026-12-17　**状态**：已采纳
+
+### 结论
+
+1. **入口补同步**：`autoPushTick(ctx, opts)` 增加 `ignoreIdle / ignoreCooldown / trigger`。启动/热重载后延迟 5 秒、以及每次打开 Msynchub 面板时（前端 `POST /auto {trigger:'enter'}`），若 `autoPush` 开启且本机确有欠账，立即走一次自动同步，不再等 20 分钟空闲。仍经过同一套保护：`behind-remote` 不写、`remote-unreachable` 不写、无改动不提交、`runtime.busy` 不并发；`autoPush` 关闭时完全不动。旧的绕过保护直接 stage+push 的 `autoPushTickManually` 删除。
+2. **慢检查跟新**：20 秒快轮询发现「上一帧有欠账、现在为 0」或 `auto.lastResult.at` 变化时，立即 `refresh(false)` 重拉 preflight/self-check；轮询回写 `PANEL_CACHE.own`。
+3. **旧响应不覆盖新结果**：`PANEL_CACHE.refreshSeq` 代际号，`refresh` 的 fast 与 slow 结果回来时若不是最新一代直接丢弃；20 秒轮询保留已取到的 `install` 不被 `fast=1` 的 `null` 抹掉。
+
+### 背景（用户看到的自相矛盾）
+
+09:54 用户截图：顶部「✓ 全部已同步，不用管 / 0 待同步」，下面「检查明细 ● 1 项待处理 / 暂存本机变动 — 5 处变动还没进仓库 → 点提交并推送」。用户问「正常 20 分钟后自己提交么？不点会不会自己解决？进来发现不同自动同步是不是好些？」
+
+实查 09:54:49：运行时同步仓库 `repos/all` 已 clean，最新提交 `36a70da` 时间 **09:53:40**（`synchub: RedmiPro @ 2026-12-17T01:53:39.842Z`），此前为 09:22:18。配置 `autoPush=true, idlePushMinutes=20`。结论：那 5 处**已经被 20 分钟空闲自动推送提交了**。顶部读的是每 20 秒一次的 `status?fast=1`（新鲜）；「检查明细」的 preflight/self-check 只在面板首屏与 5 分钟慢刷新时拉，且自动推送完成后没有触发重拉，于是旧卡片保留「5 处没进仓库」。不是没自动提交，是两套数据新旧不一致。
+
+但旧逻辑确实有两个可改进点：① `runtime.lastActivity` 在模块加载时初始化，启动后即使早就有欠账也要等满 20 分钟；面板打开（只读 GET）不会触发推送。用户离开机器 20 分钟才会自动推，持续使用期间可能一直是黄的。② 慢检查没有代际保护，并发 refresh 时旧的慢响应后到还会把新结果覆盖回旧状态。
+
+### 为什么入口自动同步安全
+
+- 入口触发只跳过「空闲等待」与「5 分钟冷却」，**没有跳过**远端的 `fetch + behind` 检查与 `fetched === false` 不可达检查；不会把本机写到分叉远端上。
+- `stageChanges` 只在本机镜像仓库做整目录快照提交，`pushChannels` 仍是先拉后推的既有安全路径；失败原因回写 `lastAutoResult`，侧栏可显示。
+- 启动入口延迟 5 秒，给同一轮 apply 的其它初始化写入一点沉淀时间；`runtime.busy` 保证启动入口、面板入口、60 秒 tick 三者最多一个在跑。
+- `autoPush` 是用户开关，默认仍关闭；关闭时入口函数第一步就返回 `auto-off`，零副作用。
+- 空闲 20 分钟自动推送保留为持续使用中的兜底，没有提高自动提交频率上限到失控：入口触发是离散事件（启动/打开面板），不是每次轮询都触发。
+
+### 反面代价
+
+- 打开面板现在可能产生一次后台提交/推送（只在本机确有欠账且 autoPush 开启时），并可能让首屏在几秒后自动刷新一次。如果不希望自动推，关掉「自动同步」即可。
+- 入口同步若网络慢，会在后台运行，不阻塞面板渲染；状态会通过 `runtime.busy` 显示，失败会留原因。
+- 5 秒启动延迟意味着「立即」不是 0 秒；这是为避免同步到应用启动半截状态。
+- 源码级契约测试不能替代真实网络端到端；behind/unreachable 分支继续复用 0.25.0 起已在真实 GitHub 与 smoke 中验证的 `autoPushTick` 保护路径。
+
+### 已否决的替代方案
+
+| 方案 | 否决理由 |
+|---|---|
+| 把空闲阈值从 20 分钟改成 0 | 会让 60 秒 tick 每次都在活跃会话持续写入时提交，且失去「离开后自动备份」的语义；用户只是希望进来就补，不是每秒都推 |
+| 让 `/status?fast=1` 的 GET 轮询直接触发写操作 | GET 应只读；20 秒轮询会在 behind/失败时反复打网络，副作用不可预期 |
+| 自动同步失败后反复重试轰击远端 | 保留 5 分钟冷却给空闲路径；入口只在打开面板/启动离散触发，失败原因可见，手动「立即同步」仍可强制 |
+| 只在前端把「暂存本机变动」藏掉，不修数据流 | 掩盖了顶部与明细不一致；用户仍不知道自动推送是否发生，也解决不了启动要等 20 分钟 |
+| 保留 `autoPushTickManually` 给入口用 | 它绕过 behind/不可达检查直接 commit+push，自动调用可能覆盖分叉远端；必须统一走安全入口 |
+
+### 验证
+
+| 项 | 结果 |
+|---|---|
+| 实测 09:53:40 自动提交 `36a70da` 后 `repos/all` clean | git status 0；证明 20 分钟自动推送本身在工作 |
+| `node --check lib/index.js` / `lib/client.js` | 通过 |
+| 新增 `test/enter-autosync-smoke.cjs` | 21 条源码契约断言通过（入口不要求空闲、仍保护 behind/不可达/无改动、前端进入触发与慢检查重拉、refreshSeq 代际） |
+| 既有 `synchub-smoke` / `render-smoke` / `alert-level-smoke` / `sidebar-structure-smoke` / `repo-sync-smoke` | 全部通过（repo-sync 80/80） |
+| 真实入口效果 | 恢复 autoPush 后由启动/入口自动触发，将本机运行时变动自动提交并推送；见本轮最终回复 |

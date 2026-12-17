@@ -13,6 +13,7 @@
 > 不记版本；清单落 `dsh-home/plugins/manifest.json`，随同步走；恢复是「预览 → 确认 → 执行」，
 > npm 走宿主 `pluginManager` 服务、link 写回依赖后 pnpm install；带开关（默认关，与 dsh-market
 > 的备份导出二选一）。
+0.26.0 是**进入即自动同步 + 检查明细不再滞后版**（ADR-053）：用户看到顶部「全部已同步 0 待同步」、下面「检查明细」还写「暂存本机变动 — 5 处变动还没进仓库」。实查 5 处变动已由 20 分钟空闲自动推送在 09:53:40 提交，顶部读的是新鲜 git 状态，检查明细是自动推送前的旧慢检查缓存。新版：① 启动/热重载后 5 秒、以及每次打开 Msynchub 面板时，若 `autoPush` 开启且本机确有欠账，立即补一次自动同步，不再等 20 分钟空闲；仍走 behind-remote / remote-unreachable / 无改动 / busy 同一套保护，不写分叉远端、不造空提交。② 20 秒轮询发现欠账被后台清掉（或自动结果变化）立即重拉 preflight/self-check；`refresh` 加代际号，旧慢响应不得覆盖新结果，轮询也不再抹掉 install。③ 空闲 20 分钟自动推送保留为持续使用中的兜底。回归：新增 enter-autosync-smoke 21 条，共 18 份 smoke。
 0.25.0 是**代码仓库自动提交护栏版**（ADR-052）：修 2026-12-17 用户报的「dshwp-base 4806 个文件没提交、1 待推送，点同步拉取都不解决」。真因有三层：① `_tmp/probe-video` 是没提交的空内嵌 git 仓库，裸 `git add -A` 直接 fatal；② `demo-ddentos/edge-profile` 是浏览器运行目录（4358 文件 / 433MB，含 Cookies / Login Data），不该进 Git；③ 已推到本机的旧提交还带了 `hf-test/bin/ffmpeg.exe`（100.54MB > GitHub 100MB 上限），远端 pre-receive 拒收，而旧代码把失败 push 的某些输出误判成「已是最新」。新版：自动提交前把 `_tmp/`、`_probe/`、`.tmp-*/`、`node_modules/`、`.venv/`、`__pycache__/`、`*.pyc`、各类浏览器 `*-profile/` 幂等写进本机 `.git/info/exclude`（只拦未跟踪文件，不改 .gitignore、不影响别人）；待提交文件 >95MB 在 `git add` 前直接拒绝并点名；add 超时 20s→300s 并容忍单个索引失败；push 非 0 一律如实报错，远端探测失败不再当「无远端」；失败原因写入顶层 error、自动任务日志与侧栏仓库卡。已清理 dshwp-base 两个未推送提交里的超大二进制（文件保留在磁盘、`.gitignore` 忽略 `hf-test/bin/`），新提交 `da02e0b` 已推送并与远端对齐。回归：repo-sync-smoke 80/80。
 0.24.0 是**口径统一 + 一键到底版**（ADR-051）：① 修一个硬 bug —— `refresh()` 引用从未定义的
 `fastStatus`，首屏与手动刷新直接 `ReferenceError`，表现为「两次点击差 3min、内容全没了」；
@@ -398,7 +399,7 @@ statusPayload():
 > 看到的永远是上次 fetch 的旧快照，把「另一台刚推过」误报成「与远端一致」。
 > 现在 `status` / `preflight` / `check` 全部传 `fetch: true`。
 
-### 空闲自动上传
+### 自动同步（进入即补 + 空闲兜底）
 
 `idlePushMinutes`（默认 20 分钟）+ 5 分钟冷却。触发条件**全部**满足才动：
 
@@ -411,6 +412,8 @@ statusPayload():
 无人值守时最不该做的事就是替你制造分叉。
 
 `autoPush` 默认关闭。
+
+**0.26.0 起（ADR-053）**：只要 `autoPush` 开启，还有两个不等空闲的入口触发点：① 应用启动 / 插件热重载后约 5 秒；② 每次打开 Msynchub 面板若发现本机有未同步欠账。两者都只跳过「空闲阈值 / 5 分钟冷却」，仍然检查**本机不落后远端、远端可达、确实有改动、没有并发任务**；`autoPush` 关闭时完全不动。后台自动提交完成后，面板 20 秒轮询会发现欠账归零并立即重拉 preflight/self-check，所以「顶部已同步、下面检查明细还挂着旧欠账」不会再现。
 
 ---
 
@@ -519,7 +522,7 @@ API：`GET /api/dsh-synchub/memory-map`。**只读，不写盘**；枚举失败�
 | `POST /pull` | 拉取（`apply:true` 才写回本机，`prune:true` 才删） | 视参数 |
 | `POST /push` | 提交 + 推送（落后则拒绝） | 是（仅 dsh-home） |
 | `POST /sync` | pull → 拉取不一致则停；否则 stage → push | 视情况 |
-| `POST /auto` | 空闲自动上传的一次 tick | 视情况 |
+| `POST /auto` | 立即执行一次自动同步（入口补同步/脚本用；忽略空闲与冷却，但仍检查 behind / 远端可达 / 无改动 / busy） | 视情况（有欠账且 autoPush 开启时） |
 | `GET /repos` | 代码仓库状态清单（未提交 / 领先 / 落后 / 是否连远端，只读本地） | 否 |
 | `GET /repos/candidates?root=&depth=` | 候选发现（只读）：DSH 工作区 ∪ 指定根目录下的 git 仓库；不写盘、不登记 | 否 |
 | `POST /repos/sync` `{id}` | 单个代码仓库：add -A → commit → push（无远端则只提交并说明） | 是（提交该仓库） |
@@ -730,7 +733,9 @@ $DSH_HOME/dsh-synchub/
 **空闲 = 距上次对 Msynchub 面板/接口的手动操作超过 `idlePushMinutes`（默认 20 分钟）**，
 并且同时满足：确实有本机改动、没落后远端、不在上次自动推送后的 5 分钟冷却期。
 
-⚠️ **它不检测 DSH 会话里有没有正在跑的 agent/turn**——只按本插件收到的 HTTP 操作计时，
+这是**空闲兜底**路径。0.26.0 起还多了**入口补同步**：启动/热重载后 5 秒、打开 Msynchub 面板时，只要 `autoPush` 开启且本机确有欠账就立即补一次（同样保护 behind/不可达/无改动），不需要等 20 分钟。
+
+⚠️ **它不检测 DSH 会话里有没有正在跑的 agent/turn**——只按本插件收到的手动操作计时，
 所以 agent 在后台干活、你没碰面板时仍会被判为空闲。`autoPush` 默认关闭。
 
 ### Q3. 插件是走「dshmanager」第三方吗？

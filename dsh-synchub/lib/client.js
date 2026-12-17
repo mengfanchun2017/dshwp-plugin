@@ -454,6 +454,7 @@ window.__ModuleLoader__.load({
 const PANEL_TTL_MS = 20 * 60 * 1000;
 const PANEL_CACHE = {
   own: null, map: null, repos: null, pre: null, selfCheck: null,
+  refreshSeq: 0, /* 慢接口竞态：只允许最新一轮 refresh 写回结果 */
   at: 0, /* 上次成功刷新的时刻（毫秒） */
 };
 
@@ -579,6 +580,9 @@ function checkedAtText(atMs) {
         setErr('');
         // 标记一下，让头部按钮有真实反馈（之前写了「刷新中…」但从不设 busy，永远不会显）。
         if (manual) setBusy('刷新');
+        /* 新一轮 refresh 开始后，旧一轮的 fast/slow 结果一律不许再写状态：
+           否则自动同步刚清掉欠账，先前发出的 preflight 慢响应回来又把「暂存本机变动」盖回去。 */
+        const seq = ++PANEL_CACHE.refreshSeq;
         /* 分两批拿：
            快接口（status?fast=1 / map / repos）先到先渲染，慢接口（preflight / self-check）随后补上。
            之前四个一起 Promise.allSettled，任何一个超时都会让整次刷新看上去全挂了 ——
@@ -591,7 +595,7 @@ function checkedAtText(atMs) {
         const installP = getJSON(`${API}/install-info`, undefined, 15000);
 
         const [s, m, rp, ip] = await Promise.allSettled([fastStatus, mapP, reposP, installP]);
-        if (!mounted.current) return;
+        if (!mounted.current || seq !== PANEL_CACHE.refreshSeq) return;
         const inst = ip.status === 'fulfilled' ? ip.value : null;
         let S = s.status === 'fulfilled' ? s.value : null;
         const M = m.status === 'fulfilled' ? m.value : null;
@@ -625,7 +629,7 @@ function checkedAtText(atMs) {
           getJSON(`${API}/preflight`, undefined, 90000),
           getJSON(`${API}/self-check`, undefined, 180000),
         ]);
-        if (!mounted.current) return;
+        if (!mounted.current || seq !== PANEL_CACHE.refreshSeq) return;
         const [p, sc] = slow;
         /* 只在真拿到时才覆盖：失败保留上一次的（可能是几分钟前，但总比空白好）。 */
         if (p.status === 'fulfilled' && p.value) setPre(p.value);
@@ -639,13 +643,45 @@ function checkedAtText(atMs) {
         mounted.current = true;
         const cached = panelCacheFresh();
         refresh(false);
+        /* 0.26.0：进入面板发现本机有欠账且 autoPush 开启时，不等 20 分钟，立刻补一次自动同步。
+           后端 autoPushTick 仍检查 behind / 不可达 / 无改动与 busy；这里只负责「进来」这个触发点。 */
+        (async () => {
+          try {
+            const S0 = await getJSON(`${API}/status?fast=1`, undefined, 20000);
+            if (!mounted.current || !S0 || !S0.auto || !S0.auto.enabled) return;
+            const sum = S0.summary || {};
+            const dirty = (sum.unsynced || 0) > 0 || (sum.pending || 0) > 0;
+            if (!dirty || S0.auto.busy) return;
+            const r = await post(`${API}/auto`, { trigger: 'enter' });
+            if (!mounted.current) return;
+            if (r && r.ok === false && !r.skipped) {
+              setErr(`进入时自动同步失败：${r.error || r.reason || '未知原因'}`);
+            }
+            await refresh(false);
+          } catch { /* 进入时自动同步失败不阻塞面板；手动的「立即同步」仍可用 */ }
+        })();
         const tick = () => {
           getJSON(`${API}/status?fast=1`, undefined, 20000)
             .then(S => {
               if (!mounted.current) return;
-              setOwn(S); setCheckedAt(new Date());
+              const prev = PANEL_CACHE.own;
+              const prevSum = (prev && prev.summary) || {};
+              const nowSum = (S && S.summary) || {};
+              const prevDirty = (prevSum.pending || 0) + (prevSum.unsynced || 0);
+              const nowDirty = (nowSum.pending || 0) + (nowSum.unsynced || 0);
+              const prevAutoAt = prev && prev.auto && prev.auto.lastResult && prev.auto.lastResult.at;
+              const nowAutoAt = S && S.auto && S.auto.lastResult && S.auto.lastResult.at;
+              /* 保留已取到的 install（fast=1 时它恒为 null），不然 20s 轮询会把安装卡蒙掉。 */
+              const nextOwn = (prev && prev.install) ? Object.assign({}, S, { install: prev.install }) : S;
+              setOwn(nextOwn); setCheckedAt(new Date());
+              panelCacheStore({ own: nextOwn });
               /* 圆点必须与面板结论一致：把上一次的仓库结果一并传进去（这里不重拉，省一次 git）。 */
-              bridge.publish(deriveAlerts(S, PANEL_CACHE.repos));
+              bridge.publish(deriveAlerts(nextOwn, PANEL_CACHE.repos));
+              /* 后台自动同步/别处操作清掉欠账后，慢接口（preflight/selfCheck）也必须重算：
+                 否则顶部已显示「全部已同步」，下面「检查明细」还挂着旧的「点提交并推送」。 */
+              if ((prevDirty > 0 && nowDirty === 0) || (nowAutoAt && nowAutoAt !== prevAutoAt)) {
+                refresh(false);
+              }
             })
             .catch(() => { /* 轮询失败不弹错 */ });
           getJSON(`${API}/repos`, undefined, 20000)

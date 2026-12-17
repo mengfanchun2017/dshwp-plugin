@@ -34,7 +34,7 @@ const execFileAsync = promisify(execFile);
 
 const name = 'dsh-synchub';
 const inject = ['webServer'];
-const VERSION = '0.25.0';
+const VERSION = '0.26.0';
 /* 分支不能写死。远端仓库可能是 master（GitHub 旧默认）也可能是 main，
    写死一个就会在已有仓库上推出一个**平行的空历史分支**。
    优先级：config.channels[ch].branch → 远端 HEAD 指向的分支 → DEFAULT_BRANCH。 */
@@ -3461,6 +3461,7 @@ const runtime = {
   lastAutoPushAt: null,
   lastAutoResult: null,
   timer: null,
+  entryTimer: null,
   busy: null,
 };
 
@@ -3468,36 +3469,46 @@ function touchActivity() {
   runtime.lastActivity = Date.now();
 }
 
-async function autoPushTick(ctx) {
-  if (runtime.busy) return;
+/** 自动同步统一入口。
+ *  opts.ignoreIdle / opts.ignoreCooldown 只给「启动 / 进入面板」的一次性补同步用；
+ *  仍然经过 behind-remote / remote-unreachable / 无改动 三道保护，不会把本机写到分叉远端上。 */
+async function autoPushTick(ctx, opts = {}) {
+  if (runtime.busy) return { ok: true, skipped: true, reason: 'busy' };
   const cfg = await readConfig();
-  if (!cfg.autoPush || !cfg.idlePushMinutes) return;
-  const idleMs = Date.now() - runtime.lastActivity;
-  if (idleMs < cfg.idlePushMinutes * 60 * 1000) return;
-  if (runtime.lastAutoPushAt && Date.now() - runtime.lastAutoPushAt < 5 * 60 * 1000) return;
+  if (!cfg.autoPush) return { ok: true, skipped: true, reason: 'auto-off' };
+  const trigger = opts.trigger || 'idle';
+  if (!opts.ignoreIdle) {
+    if (!cfg.idlePushMinutes) return { ok: true, skipped: true, reason: 'idle-off' };
+    const idleMs = Date.now() - runtime.lastActivity;
+    if (idleMs < cfg.idlePushMinutes * 60 * 1000) return { ok: true, skipped: true, reason: 'not-idle' };
+  }
+  if (!opts.ignoreCooldown && runtime.lastAutoPushAt && Date.now() - runtime.lastAutoPushAt < 5 * 60 * 1000) {
+    return { ok: true, skipped: true, reason: 'cooldown' };
+  }
 
-  runtime.busy = 'auto';
+  runtime.busy = 'auto:' + trigger;
   try {
     const st = {};
     for (const ch of channelsOf(cfg)) st[ch] = await channelState(ch, cfg, { fetch: true });
     const behind = Math.max(...channelsOf(cfg).map(ch => st[ch].behind || 0));
     if (behind > 0) {
-      runtime.lastAutoResult = { at: new Date().toISOString(), ok: false, skipped: true, reason: 'behind-remote' };
+      runtime.lastAutoResult = { at: new Date().toISOString(), ok: false, skipped: true, reason: 'behind-remote', trigger };
       runtime.lastAutoPushAt = Date.now();
-      return;
+      return { ok: true, skipped: true, reason: 'behind-remote' };
     }
     // fetch 失败时 behind 会停在 0，不能误以为追平了就去写。
     const unreachable = channelsOf(cfg).filter(ch => st[ch].initialized && st[ch].fetched === false);
     if (unreachable.length) {
-      runtime.lastAutoResult = { at: new Date().toISOString(), ok: false, skipped: true, reason: `remote-unreachable: ${unreachable.join(',')}` };
+      runtime.lastAutoResult = { at: new Date().toISOString(), ok: false, skipped: true, reason: `remote-unreachable: ${unreachable.join(',')}`, trigger };
       runtime.lastAutoPushAt = Date.now();
-      return;
+      return { ok: true, skipped: true, reason: 'remote-unreachable' };
     }
     const staged = await stageChanges(cfg);
     if (!staged.written && !staged.deleted) {
-      runtime.lastAutoResult = { at: new Date().toISOString(), ok: true, reason: 'nothing-to-do' };
+      const r = { at: new Date().toISOString(), ok: true, reason: 'nothing-to-do', trigger };
+      runtime.lastAutoResult = r;
       runtime.lastAutoPushAt = Date.now();
-      return;
+      return r;
     }
     await commitChanges(cfg, `synchub: auto @ ${new Date().toISOString()}`);
     const pushed = await pushChannels(cfg, {});
@@ -3505,13 +3516,17 @@ async function autoPushTick(ctx) {
       const r = pushed[ch];
       return !r || r.ok !== false || r.skipped;
     });
-    runtime.lastAutoResult = { at: new Date().toISOString(), ok, pushed };
+    const r = { at: new Date().toISOString(), ok, pushed, trigger };
+    runtime.lastAutoResult = r;
     runtime.lastAutoPushAt = Date.now();
     touchActivity();
-    log(ctx, 'info', `auto push: ${ok ? 'ok' : 'failed'} (written ${staged.written})`);
+    log(ctx, 'info', `auto push (${trigger}): ${ok ? 'ok' : 'failed'} (written ${staged.written})`);
+    return r;
   } catch (e) {
-    runtime.lastAutoResult = { at: new Date().toISOString(), ok: false, reason: String(e && e.message || e) };
+    const r = { at: new Date().toISOString(), ok: false, reason: String(e && e.message || e), trigger };
+    runtime.lastAutoResult = r;
     runtime.lastAutoPushAt = Date.now();
+    return r;
   } finally {
     runtime.busy = null;
   }
@@ -4071,8 +4086,15 @@ function routesFor() {
               lastResult: runtime.lastAutoResult,
             });
           }
+          /* 0.26.0：面板一进来 / 启动后的立即补同步走这里。
+             忽略空闲阈值与 5 分钟冷却，但仍经过 behind / 不可达 / 无改动保护；
+             不再走绕过安全检查的 autoPushTickManually。 */
+          const body = await readBody(req).catch(() => ({}));
           touchActivity();
-          const r = await autoPushTickManually(cfg);
+          const r = await autoPushTick(HOST_CTX, {
+            ignoreIdle: true, ignoreCooldown: true,
+            trigger: body && body.trigger === 'enter' ? 'enter' : 'manual',
+          });
           return json(res, 200, r);
         } catch (e) {
           return json(res, 500, { ok: false, error: String(e.message || e) });
@@ -4254,17 +4276,6 @@ function routesFor() {
   ];
 }
 
-async function autoPushTickManually(cfg) {
-  runtime.busy = 'manual';
-  try {
-    const staged = await stageChanges(cfg);
-    await commitChanges(cfg, `synchub: manual auto @ ${new Date().toISOString()}`);
-    const pushed = await pushChannels(cfg, {});
-    return { ok: Object.values(pushed).every(v => v.ok !== false), staged, pushed };
-  } finally {
-    runtime.busy = null;
-  }
-}
 
 let HOST_CTX = null;
 
@@ -4580,10 +4591,22 @@ function apply(ctx) {
     if (runtime.timer.unref) runtime.timer.unref();
   } catch { /* 定时器失败不影响主功能 */ }
 
+  /* 0.26.0：启动 / 热重载后不等 20 分钟，补一次自动同步。
+     只读配置；autoPush 关闭时自动跳过；仍走 behind / 不可达 / 无改动保护。
+     延迟 5s 让同一轮启动的其它写入先落盘，避免同步到半截状态。 */
+  try {
+    runtime.entryTimer = setTimeout(() => {
+      runtime.entryTimer = null;
+      autoPushTick(ctx, { ignoreIdle: true, ignoreCooldown: true, trigger: 'startup' }).catch(() => {});
+    }, 5000);
+    if (runtime.entryTimer.unref) runtime.entryTimer.unref();
+  } catch { /* 入口补同步失败不影响主功能 */ }
+
   // ⚠️ ctx.effect(fn) 会立即调用 fn，并把返回值当清理函数 —— 必须返回闭包。
   try {
     ctx.effect(() => () => {
       if (runtime.timer) clearInterval(runtime.timer);
+      if (runtime.entryTimer) clearTimeout(runtime.entryTimer);
       for (const d of disposers) {
         try { d?.(); } catch { /* noop */ }
       }
