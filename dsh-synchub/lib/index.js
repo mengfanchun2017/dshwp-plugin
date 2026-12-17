@@ -34,7 +34,7 @@ const execFileAsync = promisify(execFile);
 
 const name = 'dsh-synchub';
 const inject = ['webServer'];
-const VERSION = '0.26.0';
+const VERSION = '0.27.0';
 /* 分支不能写死。远端仓库可能是 master（GitHub 旧默认）也可能是 main，
    写死一个就会在已有仓库上推出一个**平行的空历史分支**。
    优先级：config.channels[ch].branch → 远端 HEAD 指向的分支 → DEFAULT_BRANCH。 */
@@ -374,7 +374,7 @@ async function workspaceReport(cfg) {
   for (const t of baseTargets) {
     const key = path.resolve(t.path).toLowerCase();
     targetByPath.set(key, {
-      ...t, pathExists: fs.existsSync(t.path),
+      ...t, pathExists: fs.existsSync(t.path), isGit: fs.existsSync(path.join(t.path, '.git')),
       dshRegistered: false, dshTitles: [], dshSessionCount: 0, dshPathExists: null,
       discovered: false, issues: [],
     });
@@ -393,7 +393,7 @@ async function workspaceReport(cfg) {
     } else if (w.pathExists) {
       targetByPath.set(key, {
         name: w.title || path.basename(w.path), path: w.path,
-        workspace: false, repo: false, enabled: true, pathExists: true,
+        workspace: false, repo: false, enabled: true, pathExists: true, isGit: fs.existsSync(path.join(w.path, '.git')),
         dshRegistered: true, dshTitles: w.title ? [w.title] : [], dshSessionCount: w.sessionCount || 0,
         dshPathExists: true, discovered: true, issues: [],
       });
@@ -4769,4 +4769,4 @@ async function codeRepoAutoTick(ctx) {
 export { name, inject, apply };
 export const VERSION_INFO = VERSION;
 // 供离线 smoke 测试用（node --check 查不出逻辑错，必须真跑一遍）。
-export const __test = { memoryMap, archiveSessionById, tidyMemoryNow, editMemoryFile, resolveMemoryEditPath, llmOptions, codeRepoList, codeRepoState, codeReposPayload, codeRepoCandidates, syncCodeRepo, syncAllCodeRepos, divergeInfo, resolveKeepLocal, resolveKeepRemote, stampTrailer, purgePreview, purgeExecute, purgeVerify, sessionIdForms, walkSessionRefs, bareSessionId, sessionNoteTemplate, sessionNotePreview, sessionNoteWrite, resolveNotePath, sessionMigrateGroup, sessionMigratePreview, sessionMigrateExecute, sessionMigrateVerify, encodeWorkspaceGroup, decodeWorkspaceGroup, stateInfo, installInfo, idleStandard, mergeConfig, normalizeRemoteToHttps, repoFacts, normalizeWorkspaceMap, realWorkspaces, workspaceReport, selfCheck, channelState, readConfig, statusPayload, preflightReport: selfCheck, sessionDoctorScan, sessionDoctorApply, channelsOf, repoKeyOf, remoteOf, surfaceEnabled, diffLocalToPayload, stageChanges, commitChanges, pushChannels, pullChannels, applyPayload, ensureRepo, channelLabel, classifyPluginSpec, gitRetry, ensureAutoExcludes, AUTO_EXCLUDE_PATTERNS, findOversizePending, CODE_REPO_MAX_FILE_BYTES };
+export const __test = { memoryMap, archiveSessionById, tidyMemoryNow, editMemoryFile, resolveMemoryEditPath, llmOptions, codeRepoList, codeRepoState, codeReposPayload, codeRepoCandidates, syncCodeRepo, syncAllCodeRepos, divergeInfo, resolveKeepLocal, resolveKeepRemote, stampTrailer, purgePreview, purgeExecute, purgeVerify, sessionIdForms, walkSessionRefs, bareSessionId, sessionNoteTemplate, sessionNotePreview, sessionNoteWrite, resolveNotePath, sessionMigrateGroup, sessionMigratePreview, sessionMigrateExecute, sessionMigrateVerify, encodeWorkspaceGroup, decodeWorkspaceGroup, stateInfo, installInfo, idleStandard, mergeConfig, normalizeRemoteToHttps, repoFacts, normalizeWorkspaceMap, normalizeCodeRepos, normalizeTargets, buildTargets, realWorkspaces, workspaceReport, selfCheck, channelState, readConfig, statusPayload, preflightReport: selfCheck, sessionDoctorScan, sessionDoctorApply, channelsOf, repoKeyOf, remoteOf, surfaceEnabled, diffLocalToPayload, stageChanges, commitChanges, pushChannels, pullChannels, applyPayload, ensureRepo, channelLabel, classifyPluginSpec, gitRetry, ensureAutoExcludes, AUTO_EXCLUDE_PATTERNS, findOversizePending, CODE_REPO_MAX_FILE_BYTES };

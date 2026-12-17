@@ -232,7 +232,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
   // 表单区在 form===null 时不渲染（异步 load 未跑），同「状态目录」一样改源码断言。
   assert.ok(clientSrc.includes("'在侧边栏显示 Msynchub'"), '设置页应有侧栏显示开关');
   assert.ok(clientSrc.includes("showInSidebar"), '侧栏开关应绑定 showInSidebar 配置');
-  assert.ok(clientSrc.includes('工作区映射（同步哪些工作区'), '设置页应有工作区映射表');
+  assert.ok(clientSrc.includes('工作区与代码仓库（统一）'), '设置页应有统一的工作区与代码仓库表');
   assert.ok(clientSrc.includes('＋ 增加一行'), '工作区表应可增加行');
   assert.ok(clientSrc.includes('全部加入'), '应能把 DSH 已登记工作区一键加入');
   assert.ok(clientSrc.includes('工作区根目录'), '应有工作区根目录设置');

@@ -351,12 +351,12 @@ ok('main 两次渲染钩子序一致',
 const src0 = code;
 console.log('\nE0. 代码仓库编辑卡（可在设置里增删任意仓库）');
 ok('源码里有代码仓库编辑表（form.codeRepos 可增删）',
-  /Array\.isArray\(form\.codeRepos\)/.test(src0),
+  /Array\.isArray\(form\.targets\)/.test(src0),
   '找不到 codeRepos 的编辑入口');
 ok('代码仓库表有「增加一个仓库」按钮',
-  /增加一个仓库/.test(src0), '没有添加按钮，用户无法自己加第三个仓库');
+  /＋ 增加一行/.test(src0), '没有添加按钮，用户无法自己加第三个仓库');
 ok('代码仓库表有「移除」按钮（不删磁盘）',
-  /不会删磁盘上的仓库/.test(src0), '移除语义必须说清，否则用户以为会删仓库');
+  /不删磁盘/.test(src0), '移除语义必须说清，否则用户以为会删仓库');
 ok('代码仓库卡没被挂载会是死代码',
   /^\s+repoCard,$/m.test(src0), 'repoCard 定义了但没渲染（本会话已踩过一次）');
 ok('设置页有定时自动提交开关', /codeRepoAutoEnabled/.test(src0));

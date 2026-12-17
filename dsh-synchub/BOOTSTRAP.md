@@ -227,7 +227,8 @@ Get-ChildItem "$P\test" -Filter *.cjs | Sort-Object Name | ForEach-Object {
 | `single-smoke.cjs` | 唯一仓库（ADR-037）：单仓库抽象 / dsh-home 落点 / payload→dsh-home 迁移 + README / 单通道状态 / 失败态 |
 | `sessionlog-guard-smoke.cjs` | apply 守卫（ADR-043）：本机更新跳过 / payload 更新应用 / 坏 payload 跳过 / force 放行 / 初始态 / 非会话文件 |
 | `enter-autosync-smoke.cjs` | 进入即自动同步（ADR-053）：启动 5s / 面板进入触发、只看 autoPush 不要求空闲、仍保护 behind / 不可达 / 无改动、清账后重拉慢检查、refresh 代际防旧响应覆盖（21 条源码契约断言） |
-十八份 smoke 用临时夹具，**不碰真实 DSH 会话数据、不发网络请求**
+| `unified-targets-smoke.cjs` | 统一目标表（ADR-054）：同路径合并、名字以工作区为准、enabled 保留、targets 派生 workspaceMap+codeRepos、旧配置反向派生、局部 PATCH 不清空、重复与脏数据（16 条） |
+十九份 smoke 用临时夹具，**不碰真实 DSH 会话数据、不发网络请求**
 （`unsynced-smoke` / `repo-sync-smoke` 会读真实仓库目录，但**只读**：不 stage、不 commit、不 push）。
 
 > **为什么必须有 `render-smoke`（2026-11-18 踩过）**：`node --check` 只查语法。

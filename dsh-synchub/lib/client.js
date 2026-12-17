@@ -2067,47 +2067,82 @@ function checkedAtText(atMs) {
               e('button', { className: 'primary', disabled: Boolean(busy) || !dirty, onClick: doSave },
                 busy === 'save' ? '保存中…' : dirty ? '保存' : '已保存'))));
 
-      /* 代码仓库卡：登记任意 git 仓库，纳入定时提交 + 手动同步。
-         与「工作区映射」是两件事：映射管的是 DSH 的会话归属提示，
-         这里管的是「这些 git 仓库我要定期提交推送」。表格样式沿用映射表，
-         避免再引入一套 CSS。 */
+      /* 统一工作区与代码仓库（0.27.0，ADR-054）────────────────────────
+         以前分两张表：工作区映射写注册名、代码仓库写 id/path，各自发现、各自保存，
+         改名/新增后必然漂移（截图里的 dshwp-plugin vs dw-plugin、dw-meshwork vs meshwork）。
+         现在只剩这一张表：按路径合并；保存时由宿主派生 workspaceMap + codeRepos，旧字段仍兼容。 */
+      const targetInputStyle = { width: '100%', boxSizing: 'border-box', font: 'inherit', padding: 4, borderRadius: 5, border: '1px solid rgba(128,128,128,.4)', background: 'transparent', color: 'inherit' };
+      const wrStale = Array.isArray(wrLive.staleWorkspaces) ? wrLive.staleWorkspaces : [];
+      const liveDiscovered = liveTargets.filter(t => t.discovered);
       const repoCard = e('div', { className: 'card' },
-        e('h3', null, '代码仓库同步'),
+        e('h3', null, '工作区与代码仓库（统一）'),
         e('div', { className: 'hint', style: { marginBottom: 8 } },
-          '登记你自己的 git 仓库（插件源码、笔记库…），路径任意 —— 不必在 DSH 目录下。',
+          '一行 = 一个本地路径：DSH 会话工作区与 synchub 代码仓库同步在这里一次对齐。',
           e('br'),
-          '同步流程固定为「先提交 → 再 pull --rebase → 最后 push」，冲突时停下保留现场等你处理。',
+          '名称取自 DSH 工作区；DSH 未登记的外部仓库也可单独加入。勾选「仓库同步」= 纳入定时提交/推送，仍按「保存」才生效。',
           e('br'),
-          '名称可留空，留空时自动用目录名，所以通常只填路径就够。'),
+          '同步流程固定为「先提交 → 再 pull --rebase → 最后 push」，冲突时停下保留现场等你处理。'),
         e('table', { style: { marginTop: 6 } },
           e('thead', null, e('tr', null,
-            e('th', null, '名称（可留空）'), e('th', null, '仓库绝对路径'), e('th', null, '启用'), e('th', null, ''))),
+            e('th', null, '名称'), e('th', null, '本地路径'), e('th', null, 'DSH 工作区'), e('th', null, '仓库同步'), e('th', null, ''))),
           e('tbody', null,
-            repoRows.map((row, i) => e('tr', { key: i },
-              e('td', null, e('input', {
-                type: 'text', value: row.id || '', placeholder: 'dshwp-plugin',
-                style: { width: '100%', boxSizing: 'border-box', font: 'inherit', padding: 4, borderRadius: 5, border: '1px solid rgba(128,128,128,.4)', background: 'transparent', color: 'inherit' },
-                onChange: ev => setRepoRow(i, { id: ev.target.value }),
-              })),
-              e('td', null, e('input', {
-                type: 'checkbox', checked: row.enabled !== false,
-                title: '不勾 = 留在清单里，但手动同步与定时提交都不碰它',
-                onChange: ev => setRepoRow(i, { enabled: ev.target.checked }),
-              })),
-              e('td', null, e('input', {
-                type: 'text', value: row.path || '', placeholder: 'C:\\dsh\\dshplug',
-                style: { width: '100%', boxSizing: 'border-box', font: 'inherit', padding: 4, borderRadius: 5, border: '1px solid rgba(128,128,128,.4)', background: 'transparent', color: 'inherit' },
-                onChange: ev => setRepoRow(i, { path: ev.target.value }),
-              })),
-              e('td', null, e('button', {
-                type: 'button', style: { padding: '2px 8px' },
-                onClick: () => removeRepoRow(i),
-                title: '从列表里移除（不会删磁盘上的仓库）',
-              }, '移除')))))),
+            targetUiRows.map((row) => {
+              const live = row._live;
+              const dshOk = Boolean(live && live.dshRegistered);
+              const issues = (live && Array.isArray(live.issues)) ? live.issues : [];
+              const selectedRepo = row.repo === true && row.enabled !== false;
+              const wasRepo = row.repo === true;
+              return e('tr', { key: row._formIndex >= 0 ? ('f' + row._formIndex) : ('d' + row.path) },
+                e('td', null, e('input', {
+                  type: 'text', value: row.name || '', placeholder: '工作区 / 仓库名',
+                  style: targetInputStyle,
+                  onChange: ev => patchTargetRow(row, { name: ev.target.value }),
+                })),
+                e('td', null, e('input', {
+                  type: 'text', value: row.path || '', placeholder: 'C:\\dsh\\...',
+                  style: targetInputStyle,
+                  onChange: ev => patchTargetRow(row, { path: ev.target.value }),
+                })),
+                e('td', null,
+                  dshOk ? e('span', { className: 'good' }, '已登记 · ' + (live.dshSessionCount || 0) + ' 会话')
+                    : (row.workspace ? e('span', { className: 'warn' }, 'DSH 未登记') : e('span', { className: 'muted' }, '—')),
+                  issues.length ? e('div', { className: 'warn', style: { fontSize: 11 } }, issues.join('；')) : null,
+                  row.discovered ? e('div', { className: 'muted', style: { fontSize: 11 } }, '发现于 DSH，尚未保存') : null),
+                e('td', null,
+                  e('input', {
+                    type: 'checkbox', checked: selectedRepo,
+                    title: row.repo === true && row.enabled === false ? '已登记但停用（勾上 = 启用）' : '勾选 = 纳入代码仓库定时提交/推送',
+                    onChange: ev => {
+                      const on = ev.target.checked;
+                      if (row._formIndex < 0 && !on) return;
+                      patchTargetRow(row, on ? { repo: true, enabled: true, workspace: true } : { repo: wasRepo, enabled: false });
+                    },
+                  }),
+                  wasRepo && row.enabled === false ? e('span', { className: 'muted', style: { fontSize: 11, marginLeft: 4 } }, '已停用') : null),
+                e('td', null, row._formIndex >= 0
+                  ? e('button', { type: 'button', style: { padding: '2px 8px' }, onClick: () => removeTargetRow(row._formIndex), title: '从同步清单移除（不删磁盘、不改 DSH 登记）' }, '移除')
+                  : e('span', { className: 'muted', style: { fontSize: 11 } }, '未保存')));
+            }))),
         e('div', { className: 'btns' },
-          e('button', { type: 'button', onClick: addRepoRow }, '+ 增加一个仓库'),
-          e('span', { className: 'muted', style: { alignSelf: 'center', fontSize: '0.85em' } },
-            '路径必须是绝对路径，且在磁盘上真的存在')),
+          e('button', { type: 'button', onClick: addTargetRow }, '＋ 增加一行'),
+          e('button', {
+            type: 'button',
+            disabled: !liveDiscovered.length,
+            onClick: () => {
+              const n = alignTargets();
+              setMsg(n
+                ? { text: `已把 ${n} 个 DSH 工作区加入草稿（同时对齐工作区映射与代码仓库，git 仓库默认启用），确认后点「保存」。`, kind: 'ok' }
+                : { text: '没有新的可对齐项；已存在的行保持你的修改。', kind: 'ok' });
+            },
+            title: '从 DSH workspace.json 与磁盘读取真实工作区，一次对齐两张底层配置；不涉及 AI',
+          }, '检查并自动填写 / 全部加入')),
+        liveDiscovered.length ? e('div', { className: 'note' },
+          '发现 DSH 已登记但还没纳入的路径：',
+          liveDiscovered.map(t => e('span', { key: t.path }, ' ', e('code', null, t.name), t.isGit ? '（git 仓库）' : '（非 git）')),
+          '。点「检查并自动填写 / 全部加入」加入草稿，仍按「保存」才落盘。') : null,
+        wrStale.length ? e('div', { className: 'note' },
+          e('span', { className: 'warn' }, 'DSH 登记表里还有失效路径：'),
+          wrStale.map(w => e('span', { key: w.path }, ' ', e('code', null, w.name), ' → ', e('code', null, w.path), `（目录不存在，${w.sessionCount || 0} 个会话；请在 DSH 里按实际目录重新登记；synchub 不擅自改 DSH 登记）`))) : null,
         /* 候选发现：只读，不自动加入、不自动同步。 */
         e('div', { style: { marginTop: 12 } },
           e('div', { className: 'muted', style: { marginBottom: 4 } }, '自动发现候选（只读）'),
@@ -2168,8 +2203,8 @@ function checkedAtText(atMs) {
             + '到点时把所有「有改动的已启用仓库」一起提交。')),
         F('codeRepoAutoMinutes', '自动提交间隔（分钟）', '默认 60。设为 0 等同关闭。', 'number'),
         e('div', { className: 'note' },
-          '只同步你在这里明确登记的仓库；每行的「启用」不勾就留在清单里但不动它。未跟踪文件也会一起提交 —— '
-          + '想排除就在那个仓库自己的 .gitignore 里写规则。'));
+          '只同步你在这里明确勾选并保存的仓库；取消勾选 = 保留登记但停用。未跟踪文件也会一起提交 —— '
+          + '想排除就在那个仓库自己的 .gitignore 里写规则（运行产物另有本机 .git/info/exclude 护栏）。'));
       const surfCard = e('div', { className: 'card' },
         e('h3', null, '同步面开关'),
         form === null ? e('div', { className: 'k' }, '读取中…')
