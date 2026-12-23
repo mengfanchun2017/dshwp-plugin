@@ -84,6 +84,15 @@ C:\dsh\dshplug\
 │  ├─ BOOTSTRAP.md    # 怎么做（安装/验证/排错/换机/升级）
 │  ├─ ADR.md          # 为什么（九条决策 + 反面代价）
 │  └─ lark-cli-win\   # 官方二进制（不入 git，脚本补）
+├─ dsh-schedulesend\  ← 插件 6：定时发送（v0.1.0 active；界面显示 Mschedulesend）
+│  ├─ package.json    # dsh.bundle.patch + dsh.client；会话输入框工具栏与 dock
+│  ├─ cordis.patch.yml
+│  ├─ lib\index.js    # 持久队列 + 到点 sessionController.prompt + 同源接口
+│  ├─ lib\client.js   # 定时控件、提交拦截、一行排期摘要与面板
+│  ├─ README.md       # 怎么用（状态、排期/取消、行为约定）
+│  ├─ BOOTSTRAP.md    # 怎么做（安装/验证/排错/数据位置）
+│  ├─ ADR.md          # 为什么（五项决策 + 代价 + 被否决方案）
+│  └─ test\           # host 8 + client 7 离线烟测
 └─ <单位电脑插件 N>\   ← clone 过来直接放根目录
 ```
 
@@ -284,4 +293,3 @@ git -C C:\dsh\dshplug config http.sslBackend openssl
 - 0.x 的 caret 不跨 minor：插件若锁 `engines.dsh`，升级 DSH 后要同步更新。
 - `list.json` 只是本机注册表，不是 npm registry；`dsh plugin add <包名>` 仍会去 npm 找，
   所以自研插件一律用 `install.ps1`（`link:` 路径）。
-

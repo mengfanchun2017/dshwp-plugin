@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mschedulesend",
+    "description": "Choose a time in the message composer; pressing Send only schedules the original message, which is delivered to the conversation at that time."
+  }
+}

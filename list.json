@@ -1,8 +1,19 @@
 {
   "schema": 1,
-  "updated": "2026-12-17",
+  "updated": "2026-12-23",
   "note": "本机自研插件清单。install.ps1 按此表决定装哪些；plugpush.ps1 按此表决定推哪些。新增插件时加一条即可。",
   "plugins": [
+    {
+      "name": "dsh-schedulesend",
+      "dir": "dsh-schedulesend",
+      "version": "0.1.0",
+      "description": "定时发送：在消息输入框选择时间，点发送只做排期，到点才把原消息作为普通用户消息送入当前对话；工具栏显示启用状态与时间，输入框下方有紧凑的排期摘要，可取消或查看全部。",
+      "installedOn": [
+        "REDMIPRO"
+      ],
+      "status": "active",
+      "note": "0.1.0（2026-12-23）：首个版本。浏览器半在 conversation.input.right 加「定时」控件，在 conversation.composer.dock 仅在启用/有排期/出错时显示一行摘要；选中时包装当前 SessionInputShell.submit，普通发送/Enter 只排期，不进入原提交链路；宿主确认后才清草稿并自动关闭定时，失败保留草稿与已选时间。宿主半把待发消息存入 C:\\dsh\\data-schedulesend\\queue.json（重启保留，过期任务启动后投递），到点经 ctx.sessionController.prompt 以普通用户消息（requestId=schedulesend-<jobId>）排队，支持取消、3 次重试与失败状态。仅普通文本；附件、引用、引文、命令在启用定时时被阻止并提示，避免静默降级。smoke 15 条（host 8 + client 7）。"
+    },
     {
       "name": "dsh-synchub",
       "dir": "dsh-synchub",
