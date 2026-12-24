@@ -864,10 +864,17 @@ function checkedAtText(atMs) {
       const reposAuto = (repos && repos.auto) || { enabled: false, minutes: 0 };
       /* 上次定时提交/推送为什么失败必须留在卡片上：以前只在后端 diag 里记 ok:false，
          界面永远只说「N 个文件没提交，点立即同步」，用户点了也不知道卡在哪。 */
-      const replAutoFail = (reposAuto.lastResult && reposAuto.lastResult.ok === false)
-        ? e('div', { className: 'act red', style: { marginBottom: 6 } },
-          `上次自动提交/推送失败（${fmt(reposAuto.lastResult.at)}）：${reposAuto.lastResult.error || '未知原因'}`)
-        : null;
+      const replAutoFail = (() => {
+        const last = reposAuto.lastResult;
+        if (!last || last.ok !== false) return null;
+        const stillDebt = ((repos && repos.repos) || []).some(r => r.enabled
+          && (r.error || r.remoteMissing || (r.unsynced || 0) > 0 || (r.ahead || 0) > 0 || (r.behind || 0) > 0));
+        /* 手动同步已成功（或仓库已经干净）后，旧失败是历史，不该再当红字故障；
+           还挂着欠账时才保留红色，并说明是最近一次代码仓库同步的失败原因。 */
+        return e('div', { className: stillDebt ? 'act red' : 'act muted', style: { marginBottom: 6 } },
+          `${stillDebt ? '上次代码仓库同步失败' : '上次代码仓库同步失败（现在已无欠账，无需处理）'}`
+          + `（${fmt(last.at)}）：${last.error || '未知原因'}`);
+      })();
       const actRepoSync = useCallback((id) => act('仓库:' + id, async () => {
         const r = await post(`${API}/repos/sync`, { id });
         setRepos(await getJSON(`${API}/repos`));
@@ -1367,10 +1374,15 @@ function checkedAtText(atMs) {
                              （0/0/0 在这里毫无意义，不能画绿）
                有远端且三数全零 = 真的已同步                    → 绿 ✓ */
           const noRemote = !r.error && r.remoteMissing === true;
-          const tone = r.error ? 'fail' : (r.unsynced > 0 || r.ahead > 0 || r.behind > 0 || noRemote) ? 'need' : 'ok';
+          /* 定时提交开着且没失败时，活跃开发中的未提交文件是正常在途状态：
+             用中性圆点与「等待自动提交」，不要每秒/每次轮询都把它画成故障。 */
+          const autoWillCommit = !r.error && !noRemote && (r.unsynced || 0) > 0 && (r.ahead || 0) === 0 && (r.behind || 0) === 0
+            && reposAuto.enabled === true && (Number(reposAuto.minutes) || 0) > 0 && !repoAutoFailureCurrent;
+          const rowNeedsAction = !r.error && ((r.unsynced || 0) > 0 && !autoWillCommit || (r.ahead || 0) > 0 || (r.behind || 0) > 0 || noRemote);
+          const tone = r.error ? 'fail' : (rowNeedsAction ? 'need' : (autoWillCommit ? '' : 'ok'));
           return e('div', { key: r.id || i, className: 'step ' + tone },
-            e('span', { className: r.error ? 'red' : (r.unsynced > 0 || r.ahead > 0) ? 'warn' : noRemote ? 'warn' : 'good' },
-              r.error ? '✗' : (r.unsynced > 0 || r.ahead > 0 || r.behind > 0 || noRemote) ? '!' : '✓'),
+            e('span', { className: r.error ? 'red' : (rowNeedsAction ? 'warn' : (autoWillCommit ? 'muted' : 'good')) },
+              r.error ? '✗' : rowNeedsAction ? '!' : (autoWillCommit ? '·' : '✓')),
             e('div', { style: { flex: 1 } },
               e('strong', null, r.id),
               e('span', { className: 'muted', style: { fontSize: '0.85em', marginLeft: 6 } }, r.branch || ''),
@@ -1378,8 +1390,8 @@ function checkedAtText(atMs) {
                 ? e('div', { className: 'act red' }, r.error)
                 : noRemote
                   ? e('div', { className: 'act warn' }, '未连远端：本地有提交也无处可推，先在设置里填仓库地址')
-                  : e('div', { className: 'act' },
-                    (r.unsynced || 0) + ' 未提交',
+                  : e('div', { className: autoWillCommit ? 'act muted' : 'act' },
+                    autoWillCommit ? `${r.unsynced || 0} 个文件改动中，等待自动提交` : `${r.unsynced || 0} 未提交`,
                     r.behind ? ' · ' + r.behind + ' 落后' : '',
                     r.ahead ? ' · ' + r.ahead + ' 领先' : '',
                     r.diverged ? ' · 分叉' : '',

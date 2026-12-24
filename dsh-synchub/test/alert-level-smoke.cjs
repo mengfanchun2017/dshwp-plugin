@@ -122,6 +122,40 @@ const dotOf = alerts => (alerts.some(a => a.level === 'red') ? 'red' : alerts.so
   ok('不带 repos 时不产生 repo* 条目', !derive(base).some(x => /^repo/.test(x.kind)));
 }
 
+/* 9. 0.27.1：活跃开发中的未提交/待推送只是自动同步在途，不应点亮黄/红点（用户看到的「满屏没同步」）。
+      只有自动同步关闭或上一次确实失败、当前还欠着，才是要人处理。 */
+{
+  const healthy = JSON.parse(JSON.stringify(base));
+  healthy.auto.lastResult = { at: '2026-12-24T10:30:00Z', ok: true, trigger: 'auto' };
+  healthy.channels.all.unsynced = 3;
+  healthy.channels.all.ahead = 1;
+  const a = derive(healthy, { ok: true, auto: { enabled: true, minutes: 60, lastResult: { at: '2026-12-24T10:30:00Z', ok: true } }, repos: [{ id: 'r', enabled: true, unsynced: 2, ahead: 1, behind: 0 }] });
+  ok('自动同步健康 + 活跃改动/待推送 → 不点亮黄/红点', dotOf(a) === 'none', JSON.stringify(a));
+  ok('通道在途变动降为 info', (a.find(x => x.kind === 'dirty') || {}).level === 'info');
+  ok('代码仓库在途改动降为 info', (a.find(x => x.kind === 'repoDirty') || {}).level === 'info');
+  ok('待推送降为 info', (a.find(x => x.kind === 'ahead') || {}).level === 'info' && (a.find(x => x.kind === 'repoAhead') || {}).level === 'info');
+  ok('提醒说明会自动处理', /自动.*处理|自动提交/.test((a.find(x => x.kind === 'repoDirty') || {}).text || ''));
+}
+
+/* 10. 自动同步关闭/失败时，欠账仍然必须是可操作警告，不能因降噪而静默。 */
+{
+  const off = JSON.parse(JSON.stringify(base));
+  off.auto.enabled = false;
+  off.channels.all.unsynced = 2;
+  const a = derive(off, { ok: true, auto: { enabled: false, minutes: 0, lastResult: null }, repos: [{ id: 'r', enabled: true, unsynced: 2, ahead: 0, behind: 0 }] });
+  ok('自动同步关闭 + 欠账 → 仍是 amber', dotOf(a) === 'amber', JSON.stringify(a));
+  ok('关闭时的通道欠账是 warn', (a.find(x => x.kind === 'dirty') || {}).level === 'warn');
+  ok('关闭时的仓库欠账是 warn', (a.find(x => x.kind === 'repoDirty') || {}).level === 'warn');
+
+  const bad = JSON.parse(JSON.stringify(base));
+  bad.auto.lastResult = { at: '2026-12-24T10:30:00Z', ok: false, trigger: 'manual', reason: 'network' };
+  bad.channels.all.unsynced = 2;
+  const b = derive(bad, { ok: true, auto: { enabled: true, minutes: 60, lastResult: { at: '2026-12-24T10:30:00Z', ok: false, error: 'network' } }, repos: [{ id: 'r', enabled: true, unsynced: 2, ahead: 0, behind: 0 }] });
+  ok('自动同步真失败 + 仍欠账 → 仍是 amber', dotOf(b) === 'amber', JSON.stringify(b));
+  ok('失败时通道欠账是 warn', (b.find(x => x.kind === 'dirty') || {}).level === 'warn');
+  ok('失败时仓库欠账是 warn', (b.find(x => x.kind === 'repoDirty') || {}).level === 'warn');
+}
+
 
 console.log('\n' + (fail ? 'ALERT_LEVEL_FAILED (' + fail + ')' : 'ALERT_LEVEL_OK (' + pass + ' assertions)'));
 if (fail) { console.log('\n失败项：'); fails.forEach(f => console.log('  - ' + f)); process.exit(1); }
