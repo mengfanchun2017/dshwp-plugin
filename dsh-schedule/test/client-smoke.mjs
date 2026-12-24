@@ -334,6 +334,25 @@ test('a draft typed during the host round-trip survives while the scheduled part
   rt.dispose();
 });
 
+test('an expired selection is rejected locally with a visible reason and keeps the draft', async () => {
+  const harness = createHarness();
+  const descriptor = await loadClient(harness.fetchImpl);
+  const mod = descriptor.factory(() => ({ createElement() {}, useState() {}, useEffect() {}, useRef() {} }));
+  mod.apply(harness.ctx);
+  const rt = mod.__runtime();
+  const dueAt = Date.now() - 1000;
+  harness.shell.setDraft('过期了也要保留这条草稿');
+  assert.equal(rt.arm('s1', dueAt), true);
+  harness.shell.submit('queue', 'click');
+  assert.equal(harness.requests.filter(item => item.url.endsWith('/create')).length, 0, 'expired time must not reach the host');
+  assert.equal(rt.get('s1').pending, false);
+  assert.match(rt.get('s1').notice.text, /时间已过/);
+  assert.equal(rt.get('s1').armed.dueAt, dueAt, 'selection stays so the panel can be reopened to pick a new time');
+  assert.equal(harness.shell.snapshot.draft, '过期了也要保留这条草稿');
+  assert.equal(harness.originalCalls.length, 0);
+  rt.dispose();
+});
+
 test('dispose restores the original submit method on the shell', async () => {
   const harness = createHarness();
   const descriptor = await loadClient(harness.fetchImpl);

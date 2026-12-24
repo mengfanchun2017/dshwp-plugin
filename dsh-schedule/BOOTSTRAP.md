@@ -1,6 +1,6 @@
 # dsh-schedule · 安装、验证与排错
 
-> 本文回答**怎么做**。日常用法看 [README.md](README.md)，为什么这么设计看 [ADR.md](ADR.md)。当前验证基线：**0.2.2 / 2026-12-24 / DSH 0.3.0-rc.5 / desktop**。
+> 本文回答**怎么做**。日常用法看 [README.md](README.md)，为什么这么设计看 [ADR.md](ADR.md)。当前验证基线：**0.2.3 / 2026-12-24 / DSH 0.3.0-rc.5 / desktop**。
 
 | 文档 | 回答什么 | 什么时候看 |
 |---|---|---|
@@ -41,7 +41,7 @@
 | `locale/zh.json` / `locale/en.json` | 插件管理页显示名 `Mschedule` 与描述 |
 | `icon.svg` | 自绘时钟+纸飞机图标（64×64，原创） |
 | `README.md` / `BOOTSTRAP.md` / `ADR.md` | 怎么用 / 怎么做 / 为什么 |
-| `test/host-smoke.mjs` / `test/client-smoke.mjs` / `test/quick-smoke.mjs` | 随包烟测（18 条，零第三方依赖） |
+| `test/host-smoke.mjs` / `test/client-smoke.mjs` / `test/quick-smoke.mjs` | 随包烟测（19 条，零第三方依赖） |
 
 **显示名与包名不同**：界面显示 `Mschedule`，目录/包/清单 name 都是 `dsh-schedule`。删除时三处一起删（插件目录、list.json 条目、profile 的 hmr root 那一行）。
 
@@ -69,9 +69,11 @@ $node = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\nod
 & $node --test "C:\dsh\dw-plugin\dsh-schedule\test\host-smoke.mjs" "C:\dsh\dw-plugin\dsh-schedule\test\client-smoke.mjs" "C:\dsh\dw-plugin\dsh-schedule\test\quick-smoke.mjs"
 ```
 
-期望 **18 tests / 18 pass / 0 fail**（0.2.2 实测：Node v24.22.3；host 8 + client 7 + quick 3）。其中 0.2.1 新增的 `quick-smoke.mjs` 3 条覆盖：四个快捷项字面（含英文；严格等于标签、不含「测试」）；固定时刻按本地日历日计算、12:01/18:01 已过则 NaN（按钮禁用，不顺延到明天）；字典键集一致且每个快捷键在源码中各出现一次（zh/en 各一）。
+期望 **19 tests / 19 pass / 0 fail**（0.2.3 实测：Node v24.22.3；host 8 + client 8 + quick 3）。其中 0.2.1 新增的 `quick-smoke.mjs` 3 条覆盖：四个快捷项字面（含英文；严格等于标签、不含「测试」）；固定时刻按本地日历日计算、12:01/18:01 已过则 NaN（按钮禁用，不顺延到明天）；字典键集一致且每个快捷键在源码中各出现一次（zh/en 各一）。
 - host 8：默认目录在仓库外、输入校验、创建后 800ms 前未调用 prompt、到点只发一次原文、重启后补发、取消/重复取消、瞬时失败同 requestId 重试、永久失败保留可取消、路由方法/来源/Content-Type/参数错误、apply 注册与清理；
-- client 7：模块加载与字典键集一致、两个插槽注册、已选中提交不调用原 submit、成功才清草稿并自动关闭、失败保留草稿和选中、附件/引用/引号/命令拦截、取消与刷新、派发期间追加文本保留、dispose 恢复原 submit。
+- client 8：模块加载与字典键集一致、两个插槽注册、已选中提交不调用原 submit、成功才清草稿并自动关闭、失败保留草稿和选中、**过期选择本地拦截并保留草稿**、附件/引用/引号/命令拦截、取消与刷新、派发期间追加文本保留、dispose 恢复原 submit。
+
+0.2.3 另做了 **隔离 DSH Web + Playwright（Edge headless）** 的真实浏览器验证（临时 DSH_HOME、临时 `dataDir`，不碰真实队列）：正常 `10 分钟后` 发送成功、草稿清空、面板取消后队列为 0；选 `1 分钟后` 等过期，工具栏自动变「时间已过」，点发送不再发 POST，自动打开面板并显示红字「时间已过，请重新选择。」，草稿保留、队列为 0。
 
 0.1.0 时另有 **React 19 + JSDOM** 的 DOM 交互烟测（3 条）用临时目录中的依赖跑通，不随包发布、不加进插件 `node_modules`（HMR root 内不能有点目录/node_modules），验证了面板打开、快捷选中、启用摘要、已排期摘要、多条列表、逐条取消、Esc 关闭、自定义过去时间报错、未来时间替换、× 关闭后摘要消失。0.2.0 的改动（更名 + 工具栏排期态）用同一路径补了一条 DOM 检查，覆盖「已定时 · 时间」「N 条已定时」「N 条未发送」三种工具栏状态。
 
@@ -124,6 +126,7 @@ conversation.composer.dock occupants:
 | 输入框没有「定时」 | live Slots 里有没有 `dsh-schedule-toolbar`；`package.json` 是否导出 `./client`；`dsh.client.inject` 是否含 conversation 并已在 profile bundles | 首次装 bundle 完全退出再开；看模块是否加载（字典/样式由 apply 注册） |
 | 有按钮但报「定时服务暂不可用」/接口 404 | Host `Config.listConfigs(name:"dsh-schedule")` 是否有条目；profile 是否包含包且 link 目录可读（`node_modules\dsh-schedule`） | 说明宿主半未加载，重装/完全退出再开；浏览器半独立热加载时可能短暂先于宿主半就绪 |
 | 点发送仍立即发送了 | 控件是否显示已选中时间药丸；`lib/client.js` 是否 `inject` 了 `conversation`；是否被另一个运行时实例 tar 推送覆盖 | 重新看 live slots；看控制台是否 slot entry crashed；用客户端烟测回归 `shell.submit` 包装 |
+| 选了时间、输入久了后点发送像没反应 | 工具栏时间药丸是否已变「时间已过」；是否仍在新建会话首屏（hero 不渲染 dock，0.2.2 及以前错误看不到） | 升到 0.2.3+：到点自动标「时间已过」，点发送会打开面板并红字提示，草稿保留，重选未来时间即可；客户端改动走 HMR，无需重启 |
 | 报「只支持普通文本」 | 草稿是否有附件、引用/引文胶囊、以 `/` 开头 | 移除附件/引用、改成普通文本，或点 × 关闭定时后原生发送 |
 | 到达时间后消息没出现 | 宿主当时是否在运行；`queue.json` 里条目状态；是否 `failed` 及 `lastError`；是否到点后还没超过 2s 摘要刷新 | 宿主重启会补发；失败条目可移除后重排；`session/not-found` 表示目标会话已不存在，不能补发 |
 | 服务一直转/失败 | `queue.json` 是否被手工改坏；`dataDir` 是否可写 | 坏 JSON 会被移到 `queue.json.corrupt-<ts>` 并空队列启动，日志有 `[dsh-schedule]` error；修目录权限 |

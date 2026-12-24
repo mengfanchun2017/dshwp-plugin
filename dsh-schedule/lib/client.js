@@ -466,6 +466,10 @@
           patchState(sessionId, { notice: { kind: 'error', text: rt.t('errOnlyPlain') } });
           return undefined;
         }
+        if (current.armed.dueAt <= Date.now() + 500) {
+          patchState(sessionId, { notice: { kind: 'error', text: rt.t('errNotFuture') } });
+          return undefined;
+        }
         void scheduleMessage(sessionId, shell, draftText, snapshot.draftRev);
         return undefined;
       };
@@ -680,6 +684,7 @@
     const [draftValue, setDraftValue] = React.useState(() => toLocalInputValue(defaultDue()));
     const [localError, setLocalError] = React.useState(null);
     const [position, setPosition] = React.useState(null);
+    const [, setClockTick] = React.useState(0);
     const rootRef = React.useRef(null);
     const triggerRef = React.useRef(null);
     const panelRef = React.useRef(null);
@@ -692,6 +697,13 @@
       return () => runtime.detach(sessionId);
     }, [runtime, sessionId]);
 
+    const armedDueAt = state && state.armed ? state.armed.dueAt : null;
+    React.useEffect(() => {
+      if (armedDueAt == null) return undefined;
+      const timer = setInterval(() => setClockTick(tick => (tick + 1) % 1000000), 1000);
+      return () => clearInterval(timer);
+    }, [armedDueAt]);
+
     React.useEffect(() => {
       if (!state) return;
       if (state.panelNonce !== lastNonce.current) {
@@ -703,6 +715,15 @@
         }
       }
     }, [state && state.panelNonce, state && state.pending, state && state.armed]);
+
+    const errorNotice = state && state.notice && state.notice.kind === 'error' ? state.notice : null;
+    React.useEffect(() => {
+      if (!errorNotice || (state && state.pending)) return;
+      const armedTarget = state && state.armed && state.armed.dueAt > Date.now() + 500 ? state.armed.dueAt : defaultDue();
+      setLocalError(null);
+      setDraftValue(toLocalInputValue(armedTarget));
+      setOpen(true);
+    }, [errorNotice]);
 
     React.useEffect(() => {
       if (state && state.pending && open) setOpen(false);
@@ -934,10 +955,11 @@
         ),
         React.createElement('div', { key: 'tz', className: 'sds-meta' }, runtime.t('timezone', { zone: localTimeZone() })),
       ];
-      if (localError) {
+      const shownError = localError || (state.notice && state.notice.kind === 'error' ? state.notice.text : null);
+      if (shownError) {
         panelChildren.push(React.createElement('div', {
           key: 'error', className: 'sds-error', role: 'alert',
-        }, localError));
+        }, shownError));
       }
       panelChildren.push(React.createElement('div', { key: 'actions', className: 'sds-actions' },
         armed ? React.createElement('button', {

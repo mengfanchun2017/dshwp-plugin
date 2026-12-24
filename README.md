@@ -13,7 +13,7 @@
 | `dsh-getbrain`（Mgetbrain） | 2.24.1 | 得到大脑（原 Get 笔记）批量整理：只读下载、分类、FTS5 检索、计划/干跑/确认写 | 数据目录 `data-getbrain` |
 | `dsh-gitok`（Mgitok） | 0.4.5 | Git 认证一站式：检查/登录/验证/撤销；WSL 借用 Windows GCM，不落明文 | 设置面板 |
 | `dsh-larkcli`（Mlarkcli） | 0.2.6 | 飞书/Lark 原生驱动：lark-cli 安装升级、多账户、权限、读文档、15 个工具 | Windows only |
-| `dsh-schedule`（Mschedule） | 0.2.2 | 输入框选时间，点发送只排期；到点把原文作为普通用户消息送入当前对话 | 快捷项：1 分钟/10 分钟/今天 12:01/今天 18:01 |
+| `dsh-schedule`（Mschedule） | 0.2.3 | 输入框选时间，点发送只排期；到点把原文作为普通用户消息送入当前对话 | 快捷项：1 分钟/10 分钟/今天 12:01/今天 18:01；过期会主动提示并保留草稿 |
 | `dsh-mailhub`（Mmailhub） | 0.1.0 | 多邮箱本地收发：任意 IMAP/SMTP 预设+自定义、多账号、Windows 凭据管理器、设置统计面板 | Windows + Python 3；前身 dsh-mail163 |
 
 ## 别人怎么安装（公开仓库 / 插件市场）
@@ -147,7 +147,7 @@ C:\dsh\dshplug\
 │  ├─ providers.json  # 10 个服务商预设+授权说明（163/126/Yeah/QQ/Gmail/Outlook/iCloud/Yahoo/阿里企业邮箱/自定义）
 │  ├─ README.md / BOOTSTRAP.md / ADR.md
 │  └─ test\           # host 4 + client 5 + Python 11 离线测试
-├─ dsh-schedule\      ← 插件 6：定时发送（v0.2.2 active；界面显示 Mschedule；原名 dsh-schedulesend）
+├─ dsh-schedule\      ← 插件 6：定时发送（v0.2.3 active；界面显示 Mschedule；原名 dsh-schedulesend）
 │  ├─ package.json    # dsh.bundle.patch + dsh.client；会话输入框工具栏与 dock
 │  ├─ cordis.patch.yml
 │  ├─ lib\index.js    # 持久队列 + 到点 sessionController.prompt + 同源接口
