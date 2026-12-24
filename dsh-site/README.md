@@ -37,6 +37,7 @@ Start-Process "C:\dsh\dw-plugin\dsh-site\public\index.html"   # 直接浏览器�
 - 路线与 dentalsys / dshplugin 相同：push `master` → **Cloudflare Workers Builds 原生 Git 集成** → `node --test tools/dsh-site-check.mjs` → `npx --yes wrangler@4.176.0 deploy --config wrangler.dsh-site.toml`（root `/`，previews 关）。
 - `wrangler.dsh-site.toml`：`name = "dsh-site"`、`compatibility_date = "2026-12-24"`、`workers_dev = false`、`preview_urls = false`、route `dsh.aiagt.dev`（`custom_domain = true`）、assets `./dsh-site/public`。
 - 不使用仓库 Secrets；Workers Builds 使用 Cloudflare 账号 build token（由 Cloudflare 侧保存）。
+- **GitHub App 注意**：`dshwp-plugin` 需在 `Cloudflare Workers and Pages` App 的 Repository access 中，GitHub 才会把 push 事件发给 Cloudflare；2026-12-24 已加入。
 - GitHub Actions 的 `deploy-dsh-site.yml` / `deploy-site.yml` 已于 2026-12-24 删除；不要再启用 Actions 部署，避免与 Workers Builds 双路部署。
 - push 后验证：Cloudflare Workers Builds 最新 build 是否 `push` 触发并 success；Cloudflare `workers/scripts` 是否出现 `dsh-site`，`workers/domains` 是否出现 `dsh.aiagt.dev`；线上 HTTP 200 / CSP / 资源 200 / `/README.md` 404（README 不在 public 里，不需要 `.assetsignore`）。
 - 部署记录（2026-12-24，首版上线后填写在根 README 的「第二个介绍页」段）。
