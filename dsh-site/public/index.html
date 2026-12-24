@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepSeek Harness 新手起步 · DSH + dshmarket + WorkBuddy 免费试用</title>
+<meta name="description" content="给小白的 DeepSeek Harness 起步文档：从官网安装 DSH 桌面端、在应用里安装 dshmarket 插件市场、安装 dsh-connect-workbuddy 并接入 WorkBuddy 模型，以及如何先用 WorkBuddy 免费额度和自己的多账号账号池试用（含风险与规则边界）。">
+<meta name="theme-color" content="#173a9b">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://dsh.aiagt.dev/">
+<meta property="og:title" content="DeepSeek Harness 新手起步 · dsh.aiagt.dev">
+<meta property="og:description" content="装 DSH → 装 dshmarket → 装 dsh-connect-workbuddy → 用 WorkBuddy 免费额度先试。给小白的初始文档，附多账号账号池说明与风险边界。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dsh.aiagt.dev/">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 25"><rect x="9" y="9" width="11" height="12" rx="2"/><path d="M5 16V5a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M7 8h10v4a5 5 0 0 1-10 0zM12 17v4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8 3 3-2 2-2-2M15 8l2 2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M10.5 18.5h3M10 5h4"/></symbol>
+  <symbol id="i-coins" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.4-2L20 9M4 15l2.5 2a7 7 0 0 0 11.4-2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4h6a2 2 0 0 1 2 2v15a2 2 0 0 0-2-2H5zM19 4h-6a2 2 0 0 0-2 2v15a2 2 0 0 1 2-2h6z"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="10" rx="2"/><path d="M2 19h20M9 15v4M15 15v4"/></symbol>
+</svg>
+
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="dsh.aiagt.dev 新手起步 回到顶部">
+      <span class="brand-mark"><svg class="ico"><use href="#i-spark"/></svg></span>
+      <span class="brand-text">dsh.aiagt.dev<em>DeepSeek Harness 新手起步</em></span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="本页导航">
+      <a href="#what" data-nav="what">先搞懂</a>
+      <a href="#install-dsh" data-nav="install-dsh">装 DSH</a>
+      <a href="#install-market" data-nav="install-market">插件市场</a>
+      <a href="#install-workbuddy" data-nav="install-workbuddy">WorkBuddy</a>
+      <a href="#free-trial" data-nav="free-trial">免费试用</a>
+      <a href="#troubleshoot" data-nav="troubleshoot">排错</a>
+    </nav>
+    <button class="nav-toggle" id="navToggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="navLinks">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> 新手起步文档 · 2026-12-24 核对版</p>
+        <h1>先把 DSH 装起来，<br><span class="hl">再用<strong>免费额度</strong><br>试第一次。</span></h1>
+        <p class="lede">这是一份写给第一次接触 DeepSeek Harness 的人的起步文档：不用命令行，从官网装桌面端 → 装 <code>dshmarket</code> 插件市场 → 装 <code>dsh-connect-workbuddy</code> 接入模型 → 用 WorkBuddy 的免费额度先聊一句。每一步都说清楚「点哪里、看到什么、为什么」。</p>
+        <div class="cta">
+          <a class="btn" href="#install-dsh">从第 1 步开始 <svg class="ico"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-ghost" href="#free-trial">先看免费试用路线</a>
+        </div>
+        <ul class="hero-meta">
+          <li><svg class="ico"><use href="#i-clock"/></svg> 全程约 15 分钟</li>
+          <li><svg class="ico"><use href="#i-laptop"/></svg> Windows / macOS</li>
+          <li><svg class="ico"><use href="#i-check"/></svg> 无需命令行 · 无需先买 API</li>
+        </ul>
+      </div>
+
+      <aside class="path-card" aria-label="今天要走的三步">
+        <div class="path-head">
+          <span><span class="ping"></span> 今天要走的三步</span>
+          <span class="path-tag">小白路线</span>
+        </div>
+        <div class="path-progress">
+          <div class="progress-top">
+            <strong data-progress-label>我的进度：0 / 3</strong>
+            <span data-progress-note>做完一步就打个勾</span>
+          </div>
+          <div class="progress-track" data-progress="0" role="progressbar" aria-label="新手路线完成进度" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0"><span class="progress-fill"></span></div>
+        </div>
+        <ol class="path-list">
+          <li data-path-step="1">
+            <span class="path-num">1</span>
+            <div><strong>装好 DSH 桌面端</strong><small>官网下载安装 · 约 5 分钟</small></div>
+            <a href="#install-dsh">去装 <svg class="ico"><use href="#i-arrow"/></svg></a>
+          </li>
+          <li data-path-step="2">
+            <span class="path-num">2</span>
+            <div><strong>装 dshmarket 插件市场</strong><small>在 DSH 里输入 <code>dshmarket</code> · 约 2 分钟</small></div>
+            <a href="#install-market">去装 <svg class="ico"><use href="#i-arrow"/></svg></a>
+          </li>
+          <li data-path-step="3">
+            <span class="path-num">3</span>
+            <div><strong>装 WorkBuddy 并登录</strong><small><code>dsh-connect-workbuddy</code> · 约 5 分钟</small></div>
+            <a href="#install-workbuddy">去装 <svg class="ico"><use href="#i-arrow"/></svg></a>
+          </li>
+        </ol>
+        <div class="path-foot">
+          <svg class="ico"><use href="#i-info"/></svg>
+          <span>用桌面端就不需要 Node.js。每一步右边的勾选只保存在<b>当前浏览器</b>，换设备会清零。</span>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <div class="ticker" role="note">
+    <div class="wrap ticker-in">
+      <span class="ticker-badge"><svg class="ico"><use href="#i-coins"/></svg> 先看这里</span>
+      <span>不想一开始就买 DeepSeek API？可以走一条<b>免费试用</b>路线：用你自己的 WorkBuddy 账号先试；如果你有多个本人真实手机号，还可以把各自的账号放进账号池。</span>
+      <a href="#free-trial">看怎么免费试 <svg class="ico"><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+
+  <section class="section" id="what">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">01 · ORIENTATION</p>
+        <h2>先用三分钟，搞清楚这三个东西</h2>
+        <p>不急着装。先知道每个东西是什么、谁做的、要不要钱，后面就不会被菜单绕晕。</p>
+      </div>
+      <div class="concept-grid">
+        <article class="concept-card">
+          <div class="concept-top">
+            <span class="concept-icon tone-blue"><svg class="ico"><use href="#i-compass"/></svg></span>
+            <span class="concept-tag">宿主 · 免费开源</span>
+          </div>
+          <h3>DeepSeek Harness <span>DSH</span></h3>
+          <p>DeepSeek 开源的 <b>Agent 工作台</b>：它不只是聊天窗口，还能在你给的「工作区」里读文件、改文件、运行命令、装插件。</p>
+          <ul class="mini-list">
+            <li>官网提供桌面端，自带运行环境，新手最省事</li>
+            <li>当前是开发者预览版，更新快、可能有破坏性变化</li>
+            <li>桌面端里选哪个模型，调用费用就算到哪个模型上</li>
+          </ul>
+          <div class="concept-links"><a href="https://www.deepseek.com/harness/" target="_blank" rel="noopener noreferrer">官网 <svg class="ico"><use href="#i-external"/></svg></a><a href="https://github.com/deepseek-ai/deepseek-harness" target="_blank" rel="noopener noreferrer">GitHub 源码 <svg class="ico"><use href="#i-external"/></svg></a></div>
+        </article>
+
+        <article class="concept-card">
+          <div class="concept-top">
+            <span class="concept-icon tone-indigo"><svg class="ico"><use href="#i-plug"/></svg></span>
+            <span class="concept-tag">社区插件 · 免费</span>
+          </div>
+          <h3>dshmarket <span>插件市场</span></h3>
+          <p>装进 DSH 里的「插件应用商店」：逛、搜、看作者和说明、点一下安装、更新、开关插件。</p>
+          <ul class="mini-list">
+            <li>包名只有一个词：<code>dshmarket</code>（没有短横线）</li>
+            <li>市场目录来自社区，<b>不是 DeepSeek 官方商店</b></li>
+            <li>也有独立的 dshmarket.com / awesome-dsh-plugin 社区目录</li>
+          </ul>
+          <div class="concept-links"><a href="https://github.com/dsh-market/dsh-market" target="_blank" rel="noopener noreferrer">dshmarket GitHub <svg class="ico"><use href="#i-external"/></svg></a><a href="https://dshmarket.com/zh/" target="_blank" rel="noopener noreferrer">dshmarket.com <svg class="ico"><use href="#i-external"/></svg></a></div>
+        </article>
+
+        <article class="concept-card">
+          <div class="concept-top">
+            <span class="concept-icon tone-amber"><svg class="ico"><use href="#i-chat"/></svg></span>
+            <span class="concept-tag">社区插件 · 免费 · 第三方接口</span>
+          </div>
+          <h3>dsh-connect-workbuddy <span>WorkBuddy 接入</span></h3>
+          <p>把你在 <b>WorkBuddy</b> 里的登录态接到 DSH 的模型选择器上，让 DSH 可以直接用 WorkBuddy 的模型；作者是 <code>dingminhua</code>，不是腾讯或 DeepSeek 官方。</p>
+          <ul class="mini-list">
+            <li>支持本机登录 / 扫码登录 / 网页登录，多账号切换</li>
+            <li>显示每个模型的积分倍率，支持账号池自动换号</li>
+            <li>用的是非官方接口；可能失效、限流或影响账号</li>
+          </ul>
+          <div class="concept-links"><a href="https://github.com/dingminhua/dsh-connect-workbuddy" target="_blank" rel="noopener noreferrer">WorkBuddy 插件 GitHub <svg class="ico"><use href="#i-external"/></svg></a></div>
+        </article>
+      </div>
+
+      <div class="prep-panel">
+        <div class="prep-head"><h3><svg class="ico"><use href="#i-check"/></svg> 开始前的 60 秒准备</h3><span>不需要全懂，准备好这些就能动手</span></div>
+        <div class="prep-grid">
+          <div>
+            <h4>你需要</h4>
+            <ul class="check-list">
+              <li>一台 <b>Windows x64</b> 或 <b>Apple 芯片 Mac（macOS 13+）</b></li>
+              <li>一个自己能管理的 <b>练习文件夹</b>（例如 <code>C:\dsh-demo</code>）</li>
+              <li>一个 <b>WorkBuddy 账号</b>（免费路线）或一个 <b>DeepSeek API Key</b>（付费路线）</li>
+              <li>稳定的网络和约 300 MB 以上的磁盘空间</li>
+            </ul>
+          </div>
+          <div>
+            <h4>推荐这样做</h4>
+            <ul class="check-list">
+              <li>先按本页走<b>桌面端 + WorkBuddy</b>，暂时不用装 Node.js 或敲命令</li>
+              <li>练习文件夹里先别放身份证、合同、密码、账单、密钥等敏感文件</li>
+              <li>要加的账号，优先用<b>你本人真实、合法持有的手机号</b>，不要用接码/买来的号</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="install-dsh">
+    <div class="wrap">
+      <div class="step-head">
+        <div>
+          <p class="kicker">02 · STEP 1</p>
+          <h2>装好 DeepSeek Harness 桌面端</h2>
+        </div>
+        <label class="done-toggle"><input type="checkbox" data-step="1"><span>我装好了 DSH</span></label>
+      </div>
+      <p class="step-lede">只从官方地址下载。按 2026-12-24 的核对，官网「下载桌面端」当前给的是 <b>0.3.0-rc.5</b>，正好也是本页和多数插件验证的版本。</p>
+
+      <div class="guide-grid">
+        <div>
+          <ol class="flow">
+            <li>
+              <span class="flow-num">1</span>
+              <div>
+                <h3>打开官网，点「下载桌面端」</h3>
+                <p>访问 <a href="https://www.deepseek.com/harness/" target="_blank" rel="noopener noreferrer">deepseek.com/harness</a> → 点「下载桌面端」，会到下载页；也可以直接打开 <a href="https://www.deepseek.com/download/" target="_blank" rel="noopener noreferrer">deepseek.com/download</a>。</p>
+                <div class="inline-links">
+                  <a class="chip-link" href="https://www.deepseek.com/download/" target="_blank" rel="noopener noreferrer"><svg class="ico"><use href="#i-download"/></svg> 官网 Windows 下载按钮</a>
+                  <a class="chip-link" href="https://www.deepseek.com/download/" target="_blank" rel="noopener noreferrer"><svg class="ico"><use href="#i-download"/></svg> 官网 macOS 下载按钮</a>
+                </div>
+              </div>
+            </li>
+            <li>
+              <span class="flow-num">2</span>
+              <div>
+                <h3>运行安装包，装好启动</h3>
+                <p>Windows 下载 <code>.exe</code> 后双击安装；macOS 下载 Apple 芯片版 <code>.dmg</code>，把应用拖进「应用程序」。桌面端<b>自带 Node.js / pnpm 运行时</b>，不需要你再装别的东西。</p>
+              </div>
+            </li>
+            <li>
+              <span class="flow-num">3</span>
+              <div>
+                <h3>欢迎页要 API Key？先点「稍后配置」</h3>
+                <p>第一次打开如果出现模型 API Key 页面，走本页免费路线的话点底部的 <b>「稍后配置」</b>，就能先进入工作区。它<b>不会保存密钥</b>，所以下次启动还会再问一次——这正常。</p>
+                <div class="callout tip">
+                  <svg class="ico"><use href="#i-info"/></svg>
+                  <div><b>已经有 DeepSeek API Key？</b> 也可以在这一步填进去并「保存并继续」。DeepSeek 官方模型 API 按用量计费；<a href="https://platform.deepseek.com/" target="_blank" rel="noopener noreferrer">platform.deepseek.com <svg class="ico"><use href="#i-external"/></svg></a> 可以创建密钥。用了付费 API 后，本页后面的 WorkBuddy 免费路线仍然可以用来做对比。</div>
+                </div>
+              </div>
+            </li>
+            <li>
+              <span class="flow-num">4</span>
+              <div>
+                <h3>选择工作区，建一个「练习文件夹」</h3>
+                <p>在主界面点 <b>选择工作区</b>，新建或选择一个空文件夹，例如 <code>C:\dsh-demo</code>，再选中它。只有选中工作区后，会话输入框才可用。</p>
+                <p class="note">Agent 会读写这个文件夹里的文件、可能运行命令。练习阶段请用小而空的文件夹，看到写文件/执行命令的审批提示时先看清再允许。</p>
+              </div>
+            </li>
+          </ol>
+
+          <details class="more">
+            <summary>我会用命令行：也可以在浏览器里启动 DSH</summary>
+            <p>桌面端不需要这一步；如果你在 Linux、服务器或想用 <code>dsh web</code>，可先装 Node.js，然后运行：</p>
+            <div class="codebox">
+              <button class="copy" type="button" data-copy="#copy-npx"><svg class="ico"><use href="#i-copy"/></svg><span>复制命令</span></button>
+              <code id="copy-npx">npx @deepseek-ai/dsh web</code>
+            </div>
+            <p>它会默认在 <code>http://127.0.0.1:3080</code> 启动 Web UI 并尝试打开浏览器。注意：<code>dsh web</code> 用的是 <code>web</code> profile，插件要另外装（命令会把 <code>--profile web</code>），和桌面端的 <code>desktop</code> profile 不共享插件。新手仍建议先用桌面端。</p>
+          </details>
+        </div>
+
+        <aside class="aside-card">
+          <h3><svg class="ico"><use href="#i-download"/></svg> 官方下载（2026-12-24 核对）</h3>
+          <a class="dl-btn" href="https://download.deepseek.com/desktop/dsh-latest-windows-x64.exe" target="_blank" rel="noopener noreferrer">
+            <span class="dl-icon"><svg class="ico"><use href="#i-download"/></svg></span>
+            <span><b>Windows x64</b><small>直接下载 .exe（约 313 MB）</small></span>
+          </a>
+          <a class="dl-btn" href="https://download.deepseek.com/desktop/dsh-latest-macos-arm64.dmg" target="_blank" rel="noopener noreferrer">
+            <span class="dl-icon"><svg class="ico"><use href="#i-download"/></svg></span>
+            <span><b>macOS Apple 芯片</b><small>直接下载 .dmg（约 288 MB）</small></span>
+          </a>
+          <p class="aside-note">下载按钮总是指向最新版；2026-12-24 实际返回的文件名是 <code>deepseek-harness-0.3.0-rc.5-win-x64.exe</code> / <code>…-mac-arm64.dmg</code>。</p>
+          <hr>
+          <ul class="aside-list">
+            <li><svg class="ico"><use href="#i-check"/></svg> 桌面端内置运行环境，不需要装 Node.js</li>
+            <li><svg class="ico"><use href="#i-check"/></svg> 本页按 <b>0.3.0-rc.5</b> 写；仓库源码已到 0.4 开发线，别混用</li>
+            <li><svg class="ico"><use href="#i-alert"/></svg> 关闭窗口常只是最小化到托盘；装插件后要从托盘图标<b>彻底退出</b>再打开</li>
+          </ul>
+          <p class="aside-more"><a href="https://github.com/deepseek-ai/deepseek-harness" target="_blank" rel="noopener noreferrer">官方 GitHub / 文档 <svg class="ico"><use href="#i-external"/></svg></a></p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="install-market">
+    <div class="wrap">
+      <div class="step-head">
+        <div>
+          <p class="kicker">03 · STEP 2</p>
+          <h2>在 DSH 里装 dshmarket 插件市场</h2>
+        </div>
+        <label class="done-toggle"><input type="checkbox" data-step="2"><span>我装好了 dshmarket</span></label>
+      </div>
+      <p class="step-lede">dshmarket 是把「找插件、看介绍、点一下装」搬进 DSH 的应用。装好它之后，后面的 WorkBuddy 插件也可以直接在市场里搜。</p>
+
+      <div class="guide-grid">
+        <div>
+          <ol class="flow">
+            <li>
+              <span class="flow-num">1</span>
+              <div>
+                <h3>打开 DSH 的「插件」页</h3>
+                <p>在左侧栏找 <b>插件</b>（图标通常像一块拼图）。如果页面是欢迎页，先完成第 1 步的「稍后配置」并进入工作区。</p>
+              </div>
+            </li>
+            <li>
+              <span class="flow-num">2</span>
+              <div>
+                <h3>点「添加插件」，输入 <code>dshmarket</code></h3>
+                <p>在输入框里填这一个词（<b>小写、没有短横线</b>），点安装，再点「立即启用」。</p>
+                <div class="codebox">
+                  <button class="copy" type="button" data-copy="#copy-market-name"><svg class="ico"><use href="#i-copy"/></svg><span>复制插件名</span></button>
+                  <code id="copy-market-name">dshmarket</code>
+                </div>
+              </div>
+            </li>
+            <li>
+              <span class="flow-num">3</span>
+              <div>
+                <h3>如果界面没有立刻变化，彻底退出 DSH 再打开</h3>
+                <p>装完后看界面有没有提示需要重启。没有「立即启用」按钮时，到插件列表里把它启用；必要时完全退出应用（不是只点窗口 ×）再开一次。</p>
+              </div>
+            </li>
+            <li>
+              <span class="flow-num">4</span>
+              <div>
+                <h3>打开市场：插件 → 已安装旁边的「插件市场」页签</h3>
+                <p>当前版本 dshmarket 的市场入口在 <b>插件页 → 已安装 旁边的「插件市场」页签</b>（旧版本可能在设置里，入口会逐步收敛）。进去就能搜索、看卡片、点安装；「已安装」里能看更新和开关。</p>
+                <p class="note">也可以以后在侧边栏放一个「插件市场」入口，在市场自己的卡片上打开。</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="callout warn">
+            <svg class="ico"><use href="#i-alert"/></svg>
+            <div><b>这是社区市场，不是 DeepSeek 官方商店。</b> 每个插件的作者、描述、来源由目录提供；市场做静态扫描也不等于安全审计。安装前看一眼作者和仓库，确认你要装的是哪个插件；不信任的插件不要装。</div>
+          </div>
+
+          <details class="more">
+            <summary>我用命令行：给 <code>dsh web</code> 装 dshmarket</summary>
+            <p>桌面端还是推荐用界面；<code>dsh web</code> 或自定义 profile 可以用官方插件命令，然后在宿主里重启：</p>
+            <div class="codebox">
+              <button class="copy" type="button" data-copy="#copy-market-cli"><svg class="ico"><use href="#i-copy"/></svg><span>复制命令</span></button>
+              <code id="copy-market-cli">dsh plugin --profile web add dshmarket</code>
+            </div>
+            <p>把 <code>web</code> 换成实际使用的 profile 名即可。桌面端如果要用命令，请用桌面端自带的 dsh（应用菜单里的「管理 dsh 命令…」），并把 profile 写成 <code>desktop</code>。</p>
+          </details>
+        </div>
+
+        <aside class="aside-card">
+          <h3><svg class="ico"><use href="#i-book"/></svg> 这一步的速查</h3>
+          <dl class="quick-def">
+            <div><dt>插件名</dt><dd><code>dshmarket</code>（一个词）</dd></div>
+            <div><dt>装在哪里</dt><dd>DSH → 插件 → 添加插件</dd></div>
+            <div><dt>装好后</dt><dd>插件 → 插件市场页签</dd></div>
+            <div><dt>它做什么</dt><dd>搜索、安装、更新、开关社区插件</dd></div>
+            <div><dt>谁维护</dt><dd><code>dsh-market/dsh-market</code></dd></div>
+          </dl>
+          <hr>
+          <p class="aside-note">本机核对：dshmarket 已安装版本 1.88.8（2026-12-24），界面与入口路径以你装的版本为准。</p>
+          <p class="aside-more"><a href="https://github.com/dsh-market/dsh-market" target="_blank" rel="noopener noreferrer">dshmarket GitHub / README <svg class="ico"><use href="#i-external"/></svg></a></p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="install-workbuddy">
+    <div class="wrap">
+      <div class="step-head">
+        <div>
+          <p class="kicker">04 · STEP 3</p>
+          <h2>装 WorkBuddy 插件，把模型接进来</h2>
+        </div>
+        <label class="done-toggle"><input type="checkbox" data-step="3"><span>我装好并登录了</span></label>
+      </div>
+      <p class="step-lede">这个插件让 DSH 的模型选择器里出现 WorkBuddy 的模型。装它只需要一步搜索；真正要花一点时间的是登录和刷新模型目录。</p>
+
+      <div class="guide-grid">
+        <div>
+          <ol class="flow">
+            <li>
+              <span class="flow-num">1</span>
+              <div>
+                <h3>在 dshmarket 里搜 WorkBuddy</h3>
+                <p>回到 <b>插件 → 插件市场</b>，搜索 <code>WorkBuddy</code> 或 <code>dsh-connect-workbuddy</code>；认准作者 <code>dingminhua</code>、仓库 <code>github.com/dingminhua/dsh-connect-workbuddy</code>。本页核对版本 <b>5.43.1</b>（2026-12-24）。</p>
+                <div class="codebox">
+                  <button class="copy" type="button" data-copy="#copy-workbuddy-name"><svg class="ico"><use href="#i-copy"/></svg><span>复制插件名</span></button>
+                  <code id="copy-workbuddy-name">dsh-connect-workbuddy</code>
+                </div>
+                <p class="note">如果市场里暂时搜不到（索引延迟，或暂未收录）：去 <b>插件 → 添加插件</b>，直接输入 <code>dsh-connect-workbuddy</code> 安装，功能一样。</p>
+              </div>
+            </li>
+            <li>
+              <span class="flow-num">2</span>
+              <div>
+                <h3>安装后，彻底退出 DSH 再打开</h3>
+                <p>安装、更新或卸载这个插件后都要重启宿主。Windows 上从托盘图标右键 → 退出（只点窗口 × 可能只是隐藏窗口），再重新打开 DSH。</p>
+              </div>
+            </li>
+            <li>
+              <span class="flow-num">3</span>
+              <div>
+                <h3>打开 设置 → WorkBuddy，先登录账号</h3>
+                <p>设置面板左侧导航会出现 <b>WorkBuddy</b>，顶部有 <b>国内版</b> / <b>国际版</b> 两个页签，两边账号和模型互相独立。最简单的办法是先打开官方 WorkBuddy 桌面客户端登录，再回来点「重新检测账号」复用本机登录。</p>
+                <p>也可以在插件里点 <b>扫码登录</b>（国内版）或 <b>网页登录</b>（国际版），让插件自己保存一份会话。<b>如果你有多个账号，推荐每个账号都在插件里各自登录一次</b>——在桌面客户端反复切换账号，可能把之前复制给插件的会话吊销掉。</p>
+              </div>
+            </li>
+            <li>
+              <span class="flow-num">4</span>
+              <div>
+                <h3>到「模型」页签刷新目录、勾选、保存</h3>
+                <p>点 <b>从 WorkBuddy 刷新</b>（拉取可用模型与当前积分倍率），在列表里勾选你想用的模型，然后点 <b>保存</b>。回到对话，在模型选择器里选 WorkBuddy 的模型，就可以发消息了。</p>
+                <div class="callout tip">
+                  <svg class="ico"><use href="#i-info"/></svg>
+                  <div>模型名旁边会带倍率，如 <code>x0.79</code>；<code>x0</code> 表示这个模型当前是免费档，其他数字表示每次调用会按倍率扣账号积分。倍率和活动徽标会变，以插件刷新出来的为准。</div>
+                </div>
+              </div>
+            </li>
+          </ol>
+
+          <div class="callout warn">
+            <svg class="ico"><use href="#i-alert"/></svg>
+            <div><b>版本边界：</b>WorkBuddy 插件 5.43.1 声明支持 DSH <code>&gt;=0.1.7-rc.1 &lt;0.4.0-0</code>；本页按官网当前 <b>0.3.0-rc.5</b> 写。2026-12-24 时源码仓库已有 0.4 开发线；如果你手动装了 0.4 预览版，这个插件可能因兼容范围被跳过，设置里也就看不到 WorkBuddy。</div>
+          </div>
+
+          <details class="more">
+            <summary>我用命令行：安装 / 更新 WorkBuddy 插件</summary>
+            <p>桌面端用应用内界面最省事。确实要用命令行，先彻底退出桌面端，再用它自带的 dsh：</p>
+            <div class="codebox">
+              <button class="copy" type="button" data-copy="#copy-workbuddy-cli-desktop"><svg class="ico"><use href="#i-copy"/></svg><span>复制命令</span></button>
+              <code id="copy-workbuddy-cli-desktop">dsh plugin --profile desktop add dsh-connect-workbuddy</code>
+            </div>
+            <p>或者给 <code>dsh web</code> 装：</p>
+            <div class="codebox">
+              <button class="copy" type="button" data-copy="#copy-workbuddy-cli-web"><svg class="ico"><use href="#i-copy"/></svg><span>复制命令</span></button>
+              <code id="copy-workbuddy-cli-web">dsh plugin --profile web add dsh-connect-workbuddy</code>
+            </div>
+            <p>装完、重启对应的 DSH 进程。更详细的安装/排障见 <a href="https://github.com/dingminhua/dsh-connect-workbuddy/blob/main/docs/README/07-安装.md" target="_blank" rel="noopener noreferrer">插件安装文档 <svg class="ico"><use href="#i-external"/></svg></a>。</p>
+          </details>
+        </div>
+
+        <aside class="aside-card">
+          <h3><svg class="ico"><use href="#i-key"/></svg> 这条接入线的关键点</h3>
+          <ul class="aside-list">
+            <li><svg class="ico"><use href="#i-check"/></svg> 配置入口只有 <b>设置 → WorkBuddy</b></li>
+            <li><svg class="ico"><use href="#i-check"/></svg> 国内版 provider 是 <code>workbuddy</code>，国际版是 <code>workbuddy-global</code></li>
+            <li><svg class="ico"><use href="#i-check"/></svg> 模型目录改动是草稿，点 <b>保存</b> 才生效</li>
+            <li><svg class="ico"><use href="#i-check"/></svg> 登录过期可重新扫码，或在官方客户端重新登录后「重新检测账号」</li>
+          </ul>
+          <hr>
+          <p class="aside-note">这个插件也提供生图/生视频/联网搜索/CLI 路线等能力，默认关闭，部分会真实扣积分。新手先把聊天跑通，其他先别开。</p>
+          <p class="aside-more"><a href="https://github.com/dingminhua/dsh-connect-workbuddy#readme" target="_blank" rel="noopener noreferrer">插件 README / 文档索引 <svg class="ico"><use href="#i-external"/></svg></a></p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="free-band" id="free-trial">
+    <div class="wrap">
+      <div class="free-head">
+        <div>
+          <span class="free-badge"><svg class="ico"><use href="#i-coins"/></svg> 先免费试用路线</span>
+          <h2>先别买 API：用 WorkBuddy 的免费额度试起来</h2>
+          <p class="free-lede">DSH 应用本身开源、免费；但「调用模型」通常要付钱。先不想买 DeepSeek API 的话，可以让 WorkBuddy 个人版的<b>免费积分</b>先顶上——再用你自己的多个真实手机号，各自开一个账号，把它们的独立额度放进账号池轮换。</p>
+        </div>
+        <div class="free-stamp" aria-hidden="true">
+          <span>先试</span>
+          <small>再决定要不要付费</small>
+        </div>
+      </div>
+
+      <div class="fact-grid">
+        <article class="fact-card">
+          <div class="fact-big">250<span>积分</span></div>
+          <h3>新用户欢迎奖励</h3>
+          <p>官方《积分说明》：新用户首次登录自动发放，<b>14 天内有效</b>。</p>
+        </article>
+        <article class="fact-card">
+          <div class="fact-big">100<span>积分 / 月</span></div>
+          <h3>WorkBuddy Free 套餐</h3>
+          <p>官方《积分说明》提到 Free 版每月 100 积分；开通付费套餐后不再另行发放。Free 套餐<b>只支持部分模型</b>（GPT / Gemini / Grok 系列不可用），以官方定价页为准。</p>
+        </article>
+        <article class="fact-card">
+          <div class="fact-big">+25<span>积分 / 天</span></div>
+          <h3>国际站个人版签到（Free）</h3>
+          <p>每日签到 25 积分；当月累计满 3 / 7 / 14 天还有额外奖励，积分仅当月有效。</p>
+        </article>
+      </div>
+      <p class="fact-source">以上为 2026-12-24 查看的 WorkBuddy 官方文档：<a href="https://www.workbuddy.ai/docs/zh/workbuddy/credits" target="_blank" rel="noopener noreferrer">《积分说明》 <svg class="ico"><use href="#i-external"/></svg></a>、<a href="https://www.workbuddy.ai/docs/zh/workbuddy/pricing" target="_blank" rel="noopener noreferrer">《定价详情》 <svg class="ico"><use href="#i-external"/></svg></a>、<a href="https://www.workbuddy.ai/docs/zh/workbuddy/check-in-credits" target="_blank" rel="noopener noreferrer">《签到领积分》 <svg class="ico"><use href="#i-external"/></svg></a>。地区、资格、金额与活动会调整，<b>以你客户端和官方页面当下显示为准</b>。</p>
+
+      <div class="free-grid">
+        <article class="free-card">
+          <span class="free-card-icon"><svg class="ico"><use href="#i-check"/></svg></span>
+          <h3>DSH 免费 ≠ 模型全部免费</h3>
+          <p>DSH 桌面端开源、免费，dshmarket 和 WorkBuddy 插件本身也免费。但你在对话里每发一条消息，都要用某个模型：用 DeepSeek 官方模型要按量付费；用 WorkBuddy 模型会扣你 <b>WorkBuddy 账号里的积分</b>。</p>
+          <p>有些模型是 <code>x0</code> 倍率、限时免费或有免费试用活动，有些则按倍率扣积分。插件模型名旁边会显示当前倍率/徽标；<b>先挑 x0 或你能接受的倍率</b>，别一上来就选最贵的。</p>
+        </article>
+        <article class="free-card">
+          <span class="free-card-icon"><svg class="ico"><use href="#i-phone"/></svg></span>
+          <h3>一个手机号 = 一个 WorkBuddy 账号</h3>
+          <p>想要「多账号免费试用」，思路是：用<b>你本人真实、合法的多个手机号</b>，各自注册一个 WorkBuddy 账号。每个账号有自己的新用户积分、Free 额度和限流线。</p>
+          <p>插件可以同时保存多个账号，在「账号池」里轮换：一个账号用到限流或积分耗尽时，下一个请求换到另一个可用账号。积分不能合并，也不是无限免费——它只是把多个账号各自拥有的额度分开用。</p>
+        </article>
+      </div>
+
+      <div class="phone-panel">
+        <div class="phone-head">
+          <p class="kicker">HOW TO</p>
+          <h3><svg class="ico"><use href="#i-phone"/></svg> 多手机号账号怎么加进插件（3 步）</h3>
+        </div>
+        <ol class="phone-steps">
+          <li>
+            <span class="flow-num">1</span>
+            <div>
+              <h4>用你自己的手机号，分别注册 / 登录 WorkBuddy 账号</h4>
+              <p>在 WorkBuddy 官方客户端或官网完成每个账号的注册和验证（国内站 <a href="https://www.workbuddy.cn/" target="_blank" rel="noopener noreferrer">workbuddy.cn <svg class="ico"><use href="#i-external"/></svg></a>，国际站 <a href="https://www.workbuddy.ai/" target="_blank" rel="noopener noreferrer">workbuddy.ai <svg class="ico"><use href="#i-external"/></svg></a>）。一个手机号对应一个账号；用你自己真实持有的号，不要接码、买号、借号或批量注册。</p>
+            </div>
+          </li>
+          <li>
+            <span class="flow-num">2</span>
+            <div>
+              <h4>在 DSH「设置 → WorkBuddy」里，给每个账号单独登录一次</h4>
+              <p>选好国内版 / 国际版页签，点 <b>扫码登录</b>（国内版）或 <b>网页登录</b>（国际版），用对应账号确认授权。成功后「账号」栏会多一个账号卡片；有几个号就重复几次。推荐用插件自己的登录保持多账号，而不是来回切换 WorkBuddy 桌面客户端（切换会让旧账号复制给插件的登录失效）。</p>
+            </div>
+          </li>
+          <li>
+            <span class="flow-num">3</span>
+            <div>
+              <h4>勾选进账号池 → 保存 → 打开「启用账号池」</h4>
+              <p>在「账号」栏的账号池里，勾选你想让它参与轮换的账号（默认一个都不勾，必须自己勾），点 <b>保存</b>，再打开 <b>启用账号池</b>。之后每次请求会选当前可用的账号；遇到限流（429）、积分不足（402）、登录过期（401）或网关问题（502）时，自动尝试下一个可用账号。关闭账号池时，就由你手动选「使用哪个账号」。</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="pool-diagram" aria-label="账号池自动换号示意">
+          <div class="pool-node good"><span class="pool-dot"></span><div><b>账号 A</b><small>x0 模型可用</small></div></div>
+          <span class="pool-arrow">请求 →</span>
+          <div class="pool-node warn"><span class="pool-dot"></span><div><b>429 / 402 / 401 / 502</b><small>限流 / 没分 / 过期 / 网关</small></div></div>
+          <span class="pool-arrow">自动换 →</span>
+          <div class="pool-node good"><span class="pool-dot"></span><div><b>账号 B</b><small>继续回答</small></div></div>
+        </div>
+        <p class="pool-note">示意而已：HTTP 400（请求本身不合法）不会换号；流到一半断开也不会重放重试。没有可用账号时，你会看到上游原始报错，需要等积分恢复、重新登录或加购。</p>
+      </div>
+
+      <div class="red-card">
+        <div class="red-head">
+          <span class="red-icon"><svg class="ico"><use href="#i-alert"/></svg></span>
+          <div>
+            <p class="red-kicker">MUST READ</p>
+            <h3>免费试用的四条边界，请先读完</h3>
+          </div>
+        </div>
+        <div class="red-grid">
+          <div>
+            <h4>1 · 不是「无限免费」</h4>
+            <p>250 积分只有 14 天，Free 的每月 100 积分按月给；签到积分当月月底清零。x0 模型、限时免费与折扣活动随时会变。生图、生视频会<b>真实扣积分</b>（默认关闭），模型页的「测试」按钮也会发约 25k token 的真实探测、花少量积分。</p>
+          </div>
+          <div>
+            <h4>2 · 多账号有账号风险，平台也有红线</h4>
+            <p>WorkBuddy 官方签到规则把<b>利用脚本、外挂、插件、模拟器、接口调用、批量注册等方式刷取签到/奖励</b>，以及<b>虚假、无效、非本人账号信息、恶意创建或控制多个账号参与活动</b>列为违规；可取消/追回奖励、暂停或封号。请只用本人真实合法的号码；<b>不要用插件批量签到或自动签到</b>，签到/福利只在 WorkBuddy 官方客户端手动点。</p>
+          </div>
+          <div>
+            <h4>3 · 这个插件用的是非官方接口</h4>
+            <p>dsh-connect-workbuddy 由个人作者 <code>dingminhua</code> 开发，与腾讯、WorkBuddy、DeepSeek 均无关联，未获授权认可。WorkBuddy 已开始限制非官方客户端请求，接口可能失效，账号可能被限流、限制功能或封禁。不能接受风险就用官方 WorkBuddy 客户端。</p>
+          </div>
+          <div>
+            <h4>4 · 「多手机号」只是技术上的各自独立</h4>
+            <p>一个手机号注册一个账号、各账号额度分开、账号池自动换号，这些都是插件/账号规则带来的<b>自然结果</b>，不代表 WorkBuddy 鼓励你多注册。不要用接码平台、虚拟号、买卖账号或他人身份；平台有权按规则处置异常多账号。觉得麻烦或担心，就先用一个账号 + 官方手动签到。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="single-tip">
+        <span class="single-tip-icon"><svg class="ico"><use href="#i-shield"/></svg></span>
+        <p><b>只有一个账号也完全够试。</b> 不用开账号池：登录一个 WorkBuddy 账号 → 选一个当前 x0/免费或低倍率模型 → 发一句话试试。每日签到、福利活动只在 WorkBuddy 官方桌面客户端手动完成。多账号是「你本来就有多个本人合法账号」时的便利选项，不是免费试用的前提。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="first-tasks">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">05 · FIRST RUN</p>
+        <h2>好，现在发第一条消息</h2>
+        <p>发之前确认三件事：已经选中了练习工作区；模型选择器里选的是 WorkBuddy 模型（能看到 <code>workbuddy</code> / <code>workbuddy-global</code> 分类或倍率）；积分不是 0。</p>
+      </div>
+
+      <div class="ready-grid">
+        <div class="ready-card">
+          <h3>发之前看一眼</h3>
+          <ul class="check-list">
+            <li>工作区是空的练习文件夹，不放重要文件</li>
+            <li>模型带 <code>x0</code> 或你愿意付费的倍率</li>
+            <li>插件卡片里能看到积分/余额读数（可能显示在输入框附近的胶囊）</li>
+            <li>没有开启生图、生视频、联网搜索等默认关闭的付费能力</li>
+          </ul>
+        </div>
+        <div class="prompt-grid">
+          <article class="prompt-card">
+            <div class="prompt-top"><span>练习 1 · 建个文件</span><button class="copy" type="button" data-copy="#prompt-1"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span></button></div>
+            <code id="prompt-1">请在这个工作区新建一个 hello-dsh.md，用三句话介绍 DeepSeek Harness，然后告诉我文件在哪里。</code>
+          </article>
+          <article class="prompt-card">
+            <div class="prompt-top"><span>练习 2 · 只要计划，先别改文件</span><button class="copy" type="button" data-copy="#prompt-2"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span></button></div>
+            <code id="prompt-2">我想用 DSH 写一份周报。请先只列出一个提纲，再问我 3 个必要的问题；现在不要修改任何文件。</code>
+          </article>
+          <article class="prompt-card">
+            <div class="prompt-top"><span>练习 3 · 读文件再总结</span><button class="copy" type="button" data-copy="#prompt-3"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span></button></div>
+            <code id="prompt-3">请读取工作区里的 meeting-notes.md，整理出 5 条结论和 3 个待办，写入 summary.md；完成后告诉我你改了哪些文件。</code>
+          </article>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <svg class="ico"><use href="#i-shield"/></svg>
+        <div><b>给新手的安全底线：</b>先不要拿存有证件、合同、密码、密钥、财务资料或客户隐私的文件夹做工作区。Agent 能读、能改、能运行命令；有审批提示就问自己「这个目录/命令我是否愿意让它执行」。重要文件先备份或放进 Git 仓库；不确定就拒绝或停下来问。发给模型的内容可能会到第三方提供商，别把密钥、密码贴进对话。</div>
+      </div>
+
+      <div class="next-links">
+        <div>
+          <p class="kicker">NEXT</p>
+          <h3>跑通之后，下一步是这些插件</h3>
+          <p>同步中心、定时发送、多邮箱、Git 认证、飞书、得到大脑整理——在 <a href="https://dshplugin.aiagt.dev/" target="_blank" rel="noopener noreferrer">dshplugin.aiagt.dev</a> 看完整介绍与安装地址。</p>
+        </div>
+        <a class="btn" href="https://dshplugin.aiagt.dev/" target="_blank" rel="noopener noreferrer">打开 dshplugin.aiagt.dev <svg class="ico"><use href="#i-external"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="troubleshoot">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">06 · TROUBLESHOOTING</p>
+        <h2>卡住了？先看这几条</h2>
+        <p>90% 的新手问题都在「没彻底重启」「没登录」「没刷新/保存」这三个地方。逐条对一下。</p>
+      </div>
+
+      <div class="faq-list">
+        <details open>
+          <summary>装完插件，找不到入口 / 设置里没有 WorkBuddy</summary>
+          <p>先确认插件已安装并启用，再<b>彻底退出</b> DSH（Windows 从托盘图标右键 → 退出，不是只点窗口 ×）后重新打开。WorkBuddy 配置入口是<b>设置 → WorkBuddy</b>。仍然没有：看 DSH 版本是否是 0.3.x 系列（本页按 0.3.0-rc.5）；插件声明 <code>&gt;=0.1.7-rc.1 &lt;0.4.0-0</code>，0.4 预览版可能被兼容门禁跳过。dshmarket 的入口是<b>插件 → 已安装旁边的「插件市场」页签</b>（旧版可能在设置 → 插件市场）。</p>
+        </details>
+        <details>
+          <summary>dshmarket 里搜不到 WorkBuddy 插件</summary>
+          <p>换关键词 <code>WorkBuddy</code> 或 <code>dsh-connect-workbuddy</code>，认准作者 <code>dingminhua</code>。市场的目录/索引可能慢一步；没搜到可以直接走 <b>插件 → 添加插件</b>，输入 <code>dsh-connect-workbuddy</code>。也可以把 dshmarket 更新到当前版本再试。</p>
+        </details>
+        <details>
+          <summary>WorkBuddy 设置页里没有模型，或者模型选择器里空空的</summary>
+          <p>按顺序检查：① 账号已经登录成功（账号栏有卡片）；② 点「重新检测账号」；③ 到「模型」页签点「从 WorkBuddy 刷新」；④ 勾选你要的模型并点<b>保存</b>；⑤ 回到对话，在模型选择器里确认选择了 WorkBuddy 的模型。改完勾选不保存是不会生效的。国际版和国内版互相独立，别在另一个页签里找。</p>
+        </details>
+        <details>
+          <summary>报错 400、code 11128，或一直提示渠道校验失败</summary>
+          <p>这是 WorkBuddy 上游对请求的校验，不是你电脑坏了。先<b>开一个全新对话</b>（旧对话的历史会继续触发），并把 WorkBuddy 插件更新到当前版本（本页核对的 5.43.1；插件文档要求至少 ≥ 5.14.0 才有已知指纹修复）。还可以检查插件 README 的「安装 → 升级后仍被 11128 拒」三步；如果仍不行，带上插件版本和错误原文去作者仓库反馈。</p>
+        </details>
+        <details>
+          <summary>429 / 402 / 401 / 502 分别是什么意思？账号池会换号吗？</summary>
+          <p>通常分别是限流、积分不足、登录失效、网关/网络问题。开着「启用账号池」并且池里有其他可用账号时会自动换号；否则手动切换账号、重新登录，或等积分/限流恢复。HTTP 400（请求不合法）不会换号；流到一半断开也不会重试。账号池需要先在账号栏勾选成员、保存，并打开开关；空池不会对全部账号执行。</p>
+        </details>
+        <details>
+          <summary>我在 WorkBuddy 桌面端切了账号，插件里的旧账号就失效了</summary>
+          <p>这是上游机制：从桌面 App 复制的登录态和那个桌面会话绑定，桌面端切换账号会吊销上一个账号的服务端会话，插件里的副本随即失效。要同时用多个账号，用插件自己的<b>扫码登录 / 网页登录</b>给每个账号单独建立会话；只用一个账号时，让它在桌面端保持登录，不要在桌面端来回切。</p>
+        </details>
+        <details>
+          <summary>每次启动都弹 API Key 页面，但我只想用 WorkBuddy</summary>
+          <p>桌面端欢迎页的「稍后配置」不会保存任何密钥，所以下次启动还会再问。继续点「稍后配置」，进入后选 WorkBuddy 模型就行。如果你希望不再弹，可以填一个 DeepSeek API Key（按量计费），或在设置里接受这个行为；它不是故障。</p>
+        </details>
+        <details>
+          <summary>安装插件时报 <code>ERR_PNPM_IGNORED_BUILDS</code></summary>
+          <p>这通常不是 WorkBuddy 插件自己的问题（它没有生产依赖/构建脚本），而是当前 profile 里别的包有未批准的安装脚本。看报错 <code>Ignored build scripts:</code> 后面的包名，按插件文档给出的顺序处理：卸载那个包、把 <code>strictDepBuilds</code> 降为警告、或明确放行确实需要的脚本。新手不要不看名字就点「允许全部构建脚本」。参考 <a href="https://github.com/dingminhua/dsh-connect-workbuddy/blob/main/docs/README/07-安装.md" target="_blank" rel="noopener noreferrer">插件安装文档 <svg class="ico"><use href="#i-external"/></svg></a>。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="sources">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">07 · SOURCES</p>
+        <h2>原文与官方链接</h2>
+        <p>本页是第三方整理的新手说明，不是 DeepSeek、腾讯或 WorkBuddy 的官方文档。遇到与官方不一致的地方，以官方和实际界面为准。</p>
+      </div>
+      <div class="sources-grid">
+        <div class="source-col">
+          <h3><svg class="ico"><use href="#i-compass"/></svg> DeepSeek Harness（官方）</h3>
+          <ul class="source-list">
+            <li><a href="https://www.deepseek.com/harness/" target="_blank" rel="noopener noreferrer">DSH 官网首页</a><span>下载桌面端入口</span></li>
+            <li><a href="https://www.deepseek.com/download/" target="_blank" rel="noopener noreferrer">DSH 下载页</a><span>Windows x64 / macOS Apple 芯片</span></li>
+            <li><a href="https://github.com/deepseek-ai/deepseek-harness" target="_blank" rel="noopener noreferrer">deepseek-ai/deepseek-harness</a><span>开源仓库（MIT）</span></li>
+            <li><a href="https://deepseek-harness.github.io/deepseek-harness/guide/quickstart" target="_blank" rel="noopener noreferrer">使用 Web UI 指南</a><span>模型配置、工作区</span></li>
+            <li><a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/SAFETY.zh.md" target="_blank" rel="noopener noreferrer">安全说明（SAFETY.zh.md）</a><span>运行前请读</span></li>
+            <li><a href="https://platform.deepseek.com/" target="_blank" rel="noopener noreferrer">DeepSeek 开放平台</a><span>官方 API Key / 计费</span></li>
+          </ul>
+        </div>
+        <div class="source-col">
+          <h3><svg class="ico"><use href="#i-chat"/></svg> dshmarket 与 WorkBuddy（社区 / 官方）</h3>
+          <ul class="source-list">
+            <li><a href="https://github.com/dsh-market/dsh-market" target="_blank" rel="noopener noreferrer">dsh-market/dsh-market</a><span>dshmarket 插件源码与说明</span></li>
+            <li><a href="https://github.com/dingminhua/dsh-connect-workbuddy" target="_blank" rel="noopener noreferrer">dingminhua/dsh-connect-workbuddy</a><span>WorkBuddy 插件 README</span></li>
+            <li><a href="https://github.com/dingminhua/dsh-connect-workbuddy/blob/main/docs/README/07-安装.md" target="_blank" rel="noopener noreferrer">插件安装文档</a><span>版本要求、排错</span></li>
+            <li><a href="https://github.com/dingminhua/dsh-connect-workbuddy/blob/main/docs/README/17-免责声明.md" target="_blank" rel="noopener noreferrer">插件免责声明</a><span>非官方接口与账号风险</span></li>
+            <li><a href="https://www.workbuddy.ai/docs/zh/workbuddy/credits" target="_blank" rel="noopener noreferrer">WorkBuddy 积分说明</a><span>250 / 14 天、Free 100 / 月等</span></li>
+            <li><a href="https://www.workbuddy.ai/docs/zh/workbuddy/pricing" target="_blank" rel="noopener noreferrer">WorkBuddy 定价详情</a><span>Free 100 / 月、部分模型可用</span></li>
+            <li><a href="https://www.workbuddy.ai/docs/zh/workbuddy/check-in-credits" target="_blank" rel="noopener noreferrer">WorkBuddy 签到领积分</a><span>国际站个人版签到与活动限制</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="source-note">
+        <svg class="ico"><use href="#i-info"/></svg>
+        <span>本页查证日期：<b>2026-12-24（Asia/Shanghai）</b>。DSH 与插件版本、WorkBuddy 积分规则/活动会随时变化；下载前请以官网当前文件为准。本页的链接与按钮只是指引，不代收任何费用。</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="site-band">
+    <div class="wrap band-in">
+      <div>
+        <p class="kicker light">SIBLING SITE</p>
+        <h2>还想给 DSH 加更多能力？</h2>
+        <p>六个本地优先插件：同步中心、定时发送、Git 认证、多邮箱、飞书、得到大脑整理。</p>
+      </div>
+      <a class="btn btn-light" href="https://dshplugin.aiagt.dev/" target="_blank" rel="noopener noreferrer">dshplugin.aiagt.dev <svg class="ico"><use href="#i-external"/></svg></a>
+    </div>
+  </div>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <span class="brand-mark"><svg class="ico"><use href="#i-spark"/></svg></span>
+      <div>
+        <strong>dsh.aiagt.dev</strong>
+        <p>写给第一次用 DeepSeek Harness 的人。<br>先装起来，再用免费额度和自己的账号试。</p>
+        <p class="footer-domain">2026-12-24 · 核对版</p>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>本页</h4>
+      <a href="#what">先搞懂三个东西</a>
+      <a href="#install-dsh">装 DSH</a>
+      <a href="#install-market">装 dshmarket</a>
+      <a href="#install-workbuddy">装 WorkBuddy</a>
+      <a href="#free-trial">免费试用</a>
+      <a href="#troubleshoot">排错</a>
+    </div>
+    <div class="footer-col">
+      <h4>相关</h4>
+      <a href="https://dshplugin.aiagt.dev/" target="_blank" rel="noopener noreferrer">dshplugin.aiagt.dev <svg class="ico"><use href="#i-external"/></svg></a>
+      <a href="https://github.com/mengfanchun2017/dshwp-plugin/tree/master/dsh-site" target="_blank" rel="noopener noreferrer">本页源码 <svg class="ico"><use href="#i-external"/></svg></a>
+      <a href="https://github.com/dingminhua/dsh-connect-workbuddy" target="_blank" rel="noopener noreferrer">WorkBuddy 插件 GitHub <svg class="ico"><use href="#i-external"/></svg></a>
+      <a href="https://github.com/dsh-market/dsh-market" target="_blank" rel="noopener noreferrer">dshmarket GitHub <svg class="ico"><use href="#i-external"/></svg></a>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© 2026 dsh.aiagt.dev · 第三方新手文档，不是 DeepSeek / 腾讯 / WorkBuddy 官方页面</span>
+    <span>插件与模型可能涉及费用和账号风险，请先读《免费试用的边界》</span>
+  </div>
+</footer>
+
+<script src="assets/main.js" defer></script>
+</body>
+</html>

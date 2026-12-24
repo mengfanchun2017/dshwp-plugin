@@ -12,8 +12,8 @@
 | `dsh-synchub`（Msynchub） | 0.27.0 | 会话/工作区/附件/技能/全局 AGENTS.md → 私有 Git；统一工作区与代码仓库目标 | 同步中心 |
 | `dsh-getbrain`（Mgetbrain） | 2.24.1 | 得到大脑（原 Get 笔记）批量整理：只读下载、分类、FTS5 检索、计划/干跑/确认写 | 数据目录 `data-getbrain` |
 | `dsh-gitok`（Mgitok） | 0.4.5 | Git 认证一站式：检查/登录/验证/撤销；WSL 借用 Windows GCM，不落明文 | 设置面板 |
-| `dsh-larkcli`（Mlarkcli） | 0.2.6 | 飞书/Lark 原生驱动：lark-cli 安装升级、多账户、权限、读文档、13 个工具 | Windows only |
-| `dsh-schedule`（Mschedule） | 0.2.1 | 输入框选时间，点发送只排期；到点把原文作为普通用户消息送入当前对话 | 快捷项：1 分钟(测试)/10 分钟/今天 12:01/今天 18:01 |
+| `dsh-larkcli`（Mlarkcli） | 0.2.6 | 飞书/Lark 原生驱动：lark-cli 安装升级、多账户、权限、读文档、15 个工具 | Windows only |
+| `dsh-schedule`（Mschedule） | 0.2.2 | 输入框选时间，点发送只排期；到点把原文作为普通用户消息送入当前对话 | 快捷项：1 分钟/10 分钟/今天 12:01/今天 18:01 |
 | `dsh-mailhub`（Mmailhub） | 0.1.0 | 多邮箱本地收发：任意 IMAP/SMTP 预设+自定义、多账号、Windows 凭据管理器、设置统计面板 | Windows + Python 3；前身 dsh-mail163 |
 
 ## 别人怎么安装（公开仓库 / 插件市场）
@@ -45,6 +45,17 @@
 - `site/` 内容：6 个插件的介绍 + 三种安装方式（应用内「添加插件」/ 官方插件命令 `dsh plugin --profile web add` + 插件市场搜索步骤）+ 已知边界。页面版本号与各插件 `package.json` 由 `tools/site-check.mjs` 对齐检查；改插件版本/安装地址/关键词要同批改页面。
 - 本地预览与检查：`Start-Process site\index.html`（直接浏览器打开）或 `npx wrangler@4.176.0 dev`；检查命令 `node --test tools/site-check.mjs`。站点页面是 2026-12-24 的静态内容，收录状态写的是「逐批提交中，合并后通常一天内可搜」。
 - 上线验证（2026-12-24）：push `f1f06d9` 触发 [run 51513210485](https://github.com/mengfanchun2017/dshwp-plugin/actions/runs/51513210485) 成功；Worker `dshplugin-site` Version `bcf841e3-949d-4625-b260-5884ee585c3f`，Deployment `e1d1782e-7130-47b9-b6af-277be08dd5ff`；Worker Domain `dshplugin.aiagt.dev`（id `dd39465b8f88752cac363a2f0d7644564bf25147`）已启用；线上 HTTP 200、CSP 响应头生效、`/README.md` 404、线上首页与本地 SHA-256 一致。
+
+## 第二个介绍页：dsh.aiagt.dev（新手起步文档）
+
+- 页面：**https://dsh.aiagt.dev/**，给第一次用 DSH 的人看的初始文档；和上面的插件合集站独立，单独部署为 Worker `dsh-site`。仍是纯静态、无外部资源、CSP self-only。
+- 内容主线：**装 DSH 桌面端（官网当前 0.3.0-rc.5）→ 装 dshmarket（`插件 → 添加插件` 输入 `dshmarket`）→ 装 dsh-connect-workbuddy（dshmarket 搜 `WorkBuddy`/`dsh-connect-workbuddy`，或直接输入包名；当前 5.43.1）→ 设置 → WorkBuddy 登录/刷新模型 → 发第一条消息 → 排错**。每一步都带「点哪里」和真实下载/文档链接。
+- 免费试用章节：写清 WorkBuddy 免费积分（官方 2026-12-24 文档：新用户 250 积分/14 天；Free 100/月；国际站个人版签到 Free +25/天）、一个手机号=一个 WorkBuddy 账号、用**本人真实、合法的多个手机号**各自注册后，在插件的 `设置 → WorkBuddy` 里**逐个用扫码/网页登录**（不建议靠切换 WorkBuddy 桌面端账号，切换会吊销复制给插件的会话）、勾选进账号池 → 保存 → 开启「启用账号池」。
+- 风险边界（页面专门红框）：不是无限免费；WorkBuddy 官方规则禁止用插件/脚本/接口/批量注册/虚假或非本人账号刷签到或奖励，不要用插件的批量签到/自动签到，只在官方客户端手动签到；dsh-connect-workbuddy 是非官方接口，可能失效/限流/封号；多手机号只是账号独立的自然结果，不鼓励多注册。
+- 源文件：`dsh-site/public/{index.html,assets/style.css,assets/main.js,favicon.svg,_headers,robots.txt,sitemap.xml}`；说明与事实来源见 [dsh-site/README.md](<dsh-site/README.md>)。
+- 部署：`wrangler.dsh-site.toml`（`name = "dsh-site"`、`[assets] directory = "./dsh-site/public"`、`dsh.aiagt.dev` custom domain）+ `.github/workflows/deploy-dsh-site.yml`（push `master` 改 `dsh-site/**` / `wrangler.dsh-site.toml` / `tools/dsh-site-check.mjs` / workflow 时自动跑 `node --test tools/dsh-site-check.mjs` → `npx --yes wrangler@4.176.0 deploy --config wrangler.dsh-site.toml`；也可以 `workflow_dispatch`）。复用同样两项 Cloudflare Secrets。不启用 Cloudflare Workers Builds 原生 Git，避免双路部署。
+- 测试与日期：`tools/dsh-site-check.mjs` 9 条静态检查（站点结构、事实/链接、锚点/复制目标、SVG symbol、CSP、wrangler/workflow、无承诺性表述）；事实快照日期 2026-12-24（写在页脚/README）。改 WorkBuddy 规则、插件版本或官网下载文件时，同批改页面、测试断言、README 日期。**这个站不代替官方文档**；页面底部列了所有官方/插件/社区原始链接。
+- 在线验证记录（首版上线后回填这里）：待 push 后确认。
 
 ## 现在有几个仓库
 
@@ -107,7 +118,7 @@ C:\dsh\dshplug\
 │  ├─ cordis.patch.yml
 │  ├─ index.js + client.js + gn.py / gn.ps1
 │  └─ SKILL.md        # 整理纪律
-├─ dsh-gitok\        ← 插件 4：Git 认证一站式管理（v0.3.10 active）
+├─ dsh-gitok\        ← 插件 4：Git 认证一站式管理（v0.4.5 active）
 │  ├─ package.json    # dsh.bundle.patch + dsh.client（有浏览器半）
 │  ├─ cordis.patch.yml
 │  ├─ lib\index.js    # 9 个 gitok_* 工具 + 5 条 /plugins/gitok/* 路由
@@ -116,7 +127,7 @@ C:\dsh\dshplug\
 │  ├─ BOOTSTRAP.md    # 怎么做（安装/验证/排错/迁移）
 │  ├─ ADR.md          # 为什么（十一章决策 + 反面代价；ADR-011 取消侧栏）
 │  └─ docs\ {git-auth-audit-2026-11-12.md, WSL-GIT-AUTH.md, plugin-roadmap.md}
-├─ dsh-larkcli\       ← 插件 5：飞书/Lark 原生驱动（v0.1.0 active，Windows only）
+├─ dsh-larkcli\       ← 插件 5：飞书/Lark 原生驱动（v0.2.6 active，Windows only）
 │  ├─ package.json    # dsh.bundle.patch + dsh.client（有浏览器半）
 │  ├─ cordis.patch.yml
 │  ├─ lib\index.js    # 9 个 lark_* 工具 + /plugins/larkcli/* 路由
@@ -136,7 +147,7 @@ C:\dsh\dshplug\
 │  ├─ providers.json  # 10 个服务商预设+授权说明（163/126/Yeah/QQ/Gmail/Outlook/iCloud/Yahoo/阿里企业邮箱/自定义）
 │  ├─ README.md / BOOTSTRAP.md / ADR.md
 │  └─ test\           # host 4 + client 5 + Python 11 离线测试
-├─ dsh-schedule\      ← 插件 6：定时发送（v0.2.1 active；界面显示 Mschedule；原名 dsh-schedulesend）
+├─ dsh-schedule\      ← 插件 6：定时发送（v0.2.2 active；界面显示 Mschedule；原名 dsh-schedulesend）
 │  ├─ package.json    # dsh.bundle.patch + dsh.client；会话输入框工具栏与 dock
 │  ├─ cordis.patch.yml
 │  ├─ lib\index.js    # 持久队列 + 到点 sessionController.prompt + 同源接口
@@ -145,6 +156,12 @@ C:\dsh\dshplug\
 │  ├─ BOOTSTRAP.md    # 怎么做（安装/验证/排错/数据位置）
 │  ├─ ADR.md          # 为什么（五项决策 + 代价 + 被否决方案）
 │  └─ test\           # host 8 + client 7 + quick 3 离线烟测
+├─ site\             ← dshplugin.aiagt.dev 插件合集静态站
+├─ dsh-site\         ← dsh.aiagt.dev 新手起步静态站（public/ 是部署目录）
+├─ tools\            ← site-check.mjs / dsh-site-check.mjs 站点检查
+├─ wrangler.toml     ← Worker dshplugin-site
+├─ wrangler.dsh-site.toml ← Worker dsh-site
+├─ .github\workflows\ ← deploy-site.yml / deploy-dsh-site.yml（独立部署）
 └─ <单位电脑插件 N>\   ← clone 过来直接放根目录
 ```
 

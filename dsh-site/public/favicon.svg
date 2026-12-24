@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="dsh.aiagt.dev 新手起步">
+  <rect x="4" y="4" width="56" height="56" rx="16" fill="#173a9b"/>
+  <path d="M32 12l4.1 11.3L48 27.5l-11.9 4.2L32 43.5l-4.1-11.8L16 27.5l11.9-4.2z" fill="#fff6d8"/>
+  <path d="M46 39l1.8 4.4L52 45l-4.2 1.6L46 51l-1.8-4.4L40 45l4.2-1.6z" fill="#ffd36a"/>
+  <circle cx="17" cy="45" r="3.2" fill="#7be0b2"/>
+</svg>

@@ -1,6 +1,6 @@
 {
   "name": "dsh-schedule",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "private": true,
   "type": "module",
   "description": "定时发送：在消息输入框选择时间，点击发送后只排期，到点才把原消息送入当前对话。",

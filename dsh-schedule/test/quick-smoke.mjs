@@ -26,16 +26,18 @@ async function loadModule() {
   return mod;
 }
 
-test('quick choices are 1 min (test), 10 min, today 12:01 and today 18:01', async () => {
+test('quick choices are 1 min, 10 min, today 12:01 and today 18:01', async () => {
   const mod = await loadModule();
   const { QUICK_CHOICES, dicts } = mod.__test;
   assert.equal(JSON.stringify(Array.from(QUICK_CHOICES, c => c.id)), JSON.stringify(['quick1', 'quick10', 'quickNoon', 'quickEvening']));
   assert.match(dicts.zh.quick1, /1 分钟后/);
-  assert.match(dicts.zh.quick1, /测试用/);
+  assert.equal(dicts.zh.quick1, '1 分钟后');
+  assert.doesNotMatch(dicts.zh.quick1, /测试/);
   assert.equal(dicts.zh.quick10, '10 分钟后');
   assert.equal(dicts.zh.quickNoon, '今天 12:01');
   assert.equal(dicts.zh.quickEvening, '今天 18:01');
-  assert.match(dicts.en.quick1, /1 minute/);
+  assert.equal(dicts.en.quick1, 'In 1 minute');
+  assert.doesNotMatch(dicts.en.quick1, /test/i);
   assert.equal(dicts.en.quick10, 'In 10 minutes');
   assert.equal(dicts.en.quickNoon, 'Today 12:01');
   assert.equal(dicts.en.quickEvening, 'Today 18:01');
