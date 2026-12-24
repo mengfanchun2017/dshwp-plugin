@@ -10,7 +10,7 @@
 | 插件（界面显示名） | 版本 | 做什么 | 备注 |
 |---|---|---|---|
 | `dsh-synchub`（Msynchub） | 0.27.0 | 会话/工作区/附件/技能/全局 AGENTS.md → 私有 Git；统一工作区与代码仓库目标 | 同步中心 |
-| `dsh-getbrain`（Mgetbrain） | 2.24.0 | 得到大脑（原 Get 笔记）批量整理：只读下载、分类、FTS5 检索、计划/干跑/确认写 | 数据目录 `data-getbrain` |
+| `dsh-getbrain`（Mgetbrain） | 2.24.1 | 得到大脑（原 Get 笔记）批量整理：只读下载、分类、FTS5 检索、计划/干跑/确认写 | 数据目录 `data-getbrain` |
 | `dsh-gitok`（Mgitok） | 0.4.5 | Git 认证一站式：检查/登录/验证/撤销；WSL 借用 Windows GCM，不落明文 | 设置面板 |
 | `dsh-larkcli`（Mlarkcli） | 0.2.6 | 飞书/Lark 原生驱动：lark-cli 安装升级、多账户、权限、读文档、13 个工具 | Windows only |
 | `dsh-schedule`（Mschedule） | 0.2.1 | 输入框选时间，点发送只排期；到点把原文作为普通用户消息送入当前对话 | 快捷项：1 分钟(测试)/10 分钟/今天 12:01/今天 18:01 |
@@ -44,6 +44,7 @@
 - 仓库 Secrets 已配置（2026-12-24）：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`（值不入库/不进文档）。Cloudflare 账号 `5192160baada0e4c17bd481e83f09d52`，zone `aiagt.dev`（`d8959d77d460358a9851a8cc812496d3`）。
 - `site/` 内容：6 个插件的介绍 + 三种安装方式（应用内「添加插件」/ 官方插件命令 `dsh plugin --profile web add` + 插件市场搜索步骤）+ 已知边界。页面版本号与各插件 `package.json` 由 `tools/site-check.mjs` 对齐检查；改插件版本/安装地址/关键词要同批改页面。
 - 本地预览与检查：`Start-Process site\index.html`（直接浏览器打开）或 `npx wrangler@4.176.0 dev`；检查命令 `node --test tools/site-check.mjs`。站点页面是 2026-12-24 的静态内容，收录状态写的是「逐批提交中，合并后通常一天内可搜」。
+- 上线验证（2026-12-24）：push `f1f06d9` 触发 [run 51513210485](https://github.com/mengfanchun2017/dshwp-plugin/actions/runs/51513210485) 成功；Worker `dshplugin-site` Version `bcf841e3-949d-4625-b260-5884ee585c3f`，Deployment `e1d1782e-7130-47b9-b6af-277be08dd5ff`；Worker Domain `dshplugin.aiagt.dev`（id `dd39465b8f88752cac363a2f0d7644564bf25147`）已启用；线上 HTTP 200、CSP 响应头生效、`/README.md` 404、线上首页与本地 SHA-256 一致。
 
 ## 现在有几个仓库
 

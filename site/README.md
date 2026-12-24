@@ -30,7 +30,7 @@ $node = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\nod
 - 仓库根 `wrangler.toml`：Worker 名 `dshplugin-site`，`[assets] directory = "./site"`，自定义域 `dshplugin.aiagt.dev`（custom_domain route，`workers_dev = false`，`preview_urls = false`）。
 - `.github/workflows/deploy-site.yml`：push `master` 且改动 `site/**`、`wrangler.toml` 或该工作流时，GitHub Actions 自动运行；也支持 `workflow_dispatch`。先跑 `node --test tools/site-check.mjs`，再 `npx --yes wrangler@4.176.0 deploy`。
 - 仓库 Secrets（本仓库 `mengfanchun2017/dshwp-plugin`）：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` 已配置（2026-12-24）；不启用 Cloudflare Workers Builds 的原生 Git 集成，避免两路重复部署。
-- 首次部署后，如自定义域未自动绑定，用 Cloudflare API `PUT /accounts/{account}/workers/domains` 将 `dshplugin.aiagt.dev` 绑到 Worker `dshplugin-site`（zone `aiagt.dev`，account `5192160baada0e4c17bd481e83f09d52`）。
+- 首次部署（2026-12-24）：GitHub Actions run [`51513210485`](https://github.com/mengfanchun2017/dshwp-plugin/actions/runs/51513210485) 的 1 个 job 全部成功（Site content checks + `wrangler deploy`）；Worker `dshplugin-site` 已创建，Version `bcf841e3-949d-4625-b260-5884ee585c3f` / Deployment `e1d1782e-7130-47b9-b6af-277be08dd5ff`；`wrangler.toml` 的 custom_domain route 自动完成绑定：Worker Domain `dd39465b8f88752cac363a2f0d7644564bf25147`（hostname `dshplugin.aiagt.dev`，证书 `c135374d-0fb9-442f-b03f-efe729bbba0b`）。实测 `https://dshplugin.aiagt.dev/` 返回 HTTP 200，CSP 响应头生效；`/assets/style.css`、`/assets/main.js`、`/favicon.svg`、`/robots.txt`、`/sitemap.xml` 均 200；`/README.md` 404；线上 `index.html` 与本地文件 SHA-256 一致（`ADDC450E…`）。
 - 不需要新增 D1 / KV / R2；不收集访问数据；不引用第三方分析。
 
 ## 内容
