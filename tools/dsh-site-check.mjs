@@ -13,7 +13,6 @@ const headers = fs.readFileSync(path.join(SITE, '_headers'), 'utf8')
 const robots = fs.readFileSync(path.join(SITE, 'robots.txt'), 'utf8')
 const sitemap = fs.readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8')
 const config = fs.readFileSync(path.join(ROOT, 'wrangler.dsh-site.toml'), 'utf8')
-const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'deploy-dsh-site.yml'), 'utf8')
 
 test('beginner guide contains the full route: DSH desktop -> dshmarket -> WorkBuddy -> free trial -> first message -> troubleshooting -> sources', () => {
   const sections = ['what', 'install-dsh', 'install-market', 'install-workbuddy', 'free-trial', 'first-tasks', 'troubleshoot', 'sources']
@@ -167,7 +166,7 @@ test('HTML is CSP-friendly: no inline styles/handlers/scripts and no external as
   assert.ok(!/\.style\./.test(js), 'JS sets inline style (would require unsafe-inline under strict CSP)')
 })
 
-test('Cloudflare config and workflow deploy independently to dsh-site on dsh.aiagt.dev', () => {
+test('Cloudflare config targets dsh-site independently on dsh.aiagt.dev', () => {
   assert.match(headers, /Content-Security-Policy:.*default-src 'self'/)
   assert.match(headers, /style-src 'self'(?!.*unsafe-inline)/)
   assert.match(headers, /script-src 'self'(?!.*unsafe-inline)/)
@@ -181,20 +180,6 @@ test('Cloudflare config and workflow deploy independently to dsh-site on dsh.aia
   assert.match(config, /pattern\s*=\s*"dsh\.aiagt\.dev"/)
   assert.match(config, /custom_domain\s*=\s*true/)
   assert.match(config, /\[assets\][\s\S]*directory\s*=\s*"\.\/dsh-site\/public"/)
-
-  assert.match(workflow, /branches:\s*\[master\]/)
-  for (const p of ["'dsh-site/**'", "'wrangler.dsh-site.toml'", "'tools/dsh-site-check.mjs'", "'.github/workflows/deploy-dsh-site.yml'"]) {
-    assert.ok(workflow.includes(p), `workflow paths missing ${p}`)
-  }
-  assert.match(workflow, /workflow_dispatch:/)
-  assert.match(workflow, /actions\/checkout@v4/)
-  assert.match(workflow, /actions\/setup-node@v4/)
-  assert.match(workflow, /node-version:\s*"24"/)
-  assert.match(workflow, /node --test tools\/dsh-site-check\.mjs/)
-  assert.match(workflow, /wrangler@4\.176\.0 deploy --config wrangler\.dsh-site\.toml/)
-  assert.match(workflow, /secrets\.CLOUDFLARE_API_TOKEN/)
-  assert.match(workflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/)
-  assert.ok(!/branches:\s*\[main\]/.test(workflow), 'repo default branch is master')
 
   assert.match(robots, /Sitemap: https:\/\/dsh\.aiagt\.dev\/sitemap\.xml/)
   assert.match(sitemap, /<loc>https:\/\/dsh\.aiagt\.dev\/<\/loc>/)

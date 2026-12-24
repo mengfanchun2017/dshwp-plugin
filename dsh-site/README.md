@@ -15,10 +15,10 @@
 | `public/assets/main.js` | 复制按钮（失败时明确选中文本）、移动端导航、右侧导航高亮、三步进度（localStorage `dsh-getting-started-v1`） |
 | `public/favicon.svg` / `robots.txt` / `sitemap.xml` / `_headers` | 站点图标、爬虫、canonical sitemap、Cloudflare 静态响应头（CSP 只允许 self） |
 | `tools/dsh-site-check.mjs` | 9 条 Node 静态检查：内容/事实/链接/锚点/复制目标/CSP/wrangler 配置/workflow/安全表述 |
-| `.github/workflows/deploy-dsh-site.yml` | push `master` 修改 `dsh-site/**` 等路径 → 测试 → wrangler deploy；支持 `workflow_dispatch` |
+| Cloudflare Workers Builds | 2026-12-24 起由原生 Git 集成监听 `master` 的 `dsh-site/*` / `wrangler.dsh-site.toml` / `tools/dsh-site-check.mjs` → 测试 → `wrangler deploy`；配置在 Cloudflare 侧，无需仓库内 workflow |
 | `wrangler.dsh-site.toml`（仓库根） | 独立 Worker `dsh-site`，custom domain `dsh.aiagt.dev`，`[assets] directory = "./dsh-site/public"` |
 
-另一张站（插件合集）仍是 `site/` + `wrangler.toml` + `.github/workflows/deploy-site.yml`，两者互不覆盖、独立部署。
+另一张站（插件合集）是 `site/` + `wrangler.toml`，两者互不覆盖、独立部署（同样由 Cloudflare Workers Builds 原生 Git 集成负责）。
 
 ## 本地检查与预览
 
@@ -34,11 +34,11 @@ Start-Process "C:\dsh\dw-plugin\dsh-site\public\index.html"   # 直接浏览器�
 
 ## 部署（2026-12-24）
 
-- 路线与 dentalsys / dshplugin 相同：push `master` → GitHub Actions（`Deploy dsh.aiagt.dev beginner guide to Cloudflare Workers`）→ `node --test tools/dsh-site-check.mjs` → `npx --yes wrangler@4.176.0 deploy --config wrangler.dsh-site.toml`。
+- 路线与 dentalsys / dshplugin 相同：push `master` → **Cloudflare Workers Builds 原生 Git 集成** → `node --test tools/dsh-site-check.mjs` → `npx --yes wrangler@4.176.0 deploy --config wrangler.dsh-site.toml`（root `/`，previews 关）。
 - `wrangler.dsh-site.toml`：`name = "dsh-site"`、`compatibility_date = "2026-12-24"`、`workers_dev = false`、`preview_urls = false`、route `dsh.aiagt.dev`（`custom_domain = true`）、assets `./dsh-site/public`。
-- 使用的仓库 Secrets 与上一张站相同：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`（不进入仓库/文档）。
-- 不启用 Cloudflare Workers Builds 原生 Git 集成，避免双路部署。
-- 首次 push 后要验证：Actions run 是否 success；Cloudflare MCP `workers/scripts` 是否出现 `dsh-site`，`workers/domains` 是否出现 `dsh.aiagt.dev`；线上 HTTP 200 / CSP / 资源 200 / `/README.md` 404（README 不在 public 里，不需要 `.assetsignore`）。
+- 不使用仓库 Secrets；Workers Builds 使用 Cloudflare 账号 build token（由 Cloudflare 侧保存）。
+- GitHub Actions 的 `deploy-dsh-site.yml` / `deploy-site.yml` 已于 2026-12-24 删除；不要再启用 Actions 部署，避免与 Workers Builds 双路部署。
+- push 后验证：Cloudflare Workers Builds 最新 build 是否 `push` 触发并 success；Cloudflare `workers/scripts` 是否出现 `dsh-site`，`workers/domains` 是否出现 `dsh.aiagt.dev`；线上 HTTP 200 / CSP / 资源 200 / `/README.md` 404（README 不在 public 里，不需要 `.assetsignore`）。
 - 部署记录（2026-12-24，首版上线后填写在根 README 的「第二个介绍页」段）。
 
 ## 内容事实来源（2026-12-24 核对）

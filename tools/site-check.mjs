@@ -11,7 +11,6 @@ const css = fs.readFileSync(path.join(SITE, 'assets', 'style.css'), 'utf8')
 const js = fs.readFileSync(path.join(SITE, 'assets', 'main.js'), 'utf8')
 const headers = fs.readFileSync(path.join(SITE, '_headers'), 'utf8')
 const wrangler = fs.readFileSync(path.join(ROOT, 'wrangler.toml'), 'utf8')
-const workflow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'deploy-site.yml'), 'utf8')
 
 const plugins = [
   { dir: 'dsh-synchub', display: 'Msynchub', anchor: 'plugin-synchub', tag: 'workflow', keyword: '同步中心' },
@@ -96,7 +95,7 @@ test('HTML is CSP-friendly: no inline style attributes, no inline event handlers
   assert.ok(!/https?:\/\//.test(js), 'JS references an external URL')
 })
 
-test('CSP, headers, wrangler config and deploy workflow match the dentalsys-style push-to-deploy setup', () => {
+test('CSP, headers and wrangler config match the Cloudflare Workers static-site setup', () => {
   assert.match(headers, /Content-Security-Policy:.*default-src 'self'/)
   assert.match(headers, /style-src 'self'(?!.*unsafe-inline)/)
   assert.match(headers, /script-src 'self'(?!.*unsafe-inline)/)
@@ -109,20 +108,6 @@ test('CSP, headers, wrangler config and deploy workflow match the dentalsys-styl
   assert.match(wrangler, /pattern\s*=\s*"dshplugin\.aiagt\.dev"/)
   assert.match(wrangler, /custom_domain\s*=\s*true/)
   assert.match(wrangler, /\[assets\][\s\S]*directory\s*=\s*"\.\/site"/)
-  assert.match(workflow, /branches:\s*\[master\]/)
-  assert.match(workflow, /'site\/\*\*'/)
-  assert.match(workflow, /'wrangler\.toml'/)
-  assert.match(workflow, /'tools\/site-check\.mjs'/)
-  assert.match(workflow, /'\.github\/workflows\/deploy-site\.yml'/)
-  assert.match(workflow, /workflow_dispatch:/)
-  assert.match(workflow, /actions\/checkout@v4/)
-  assert.match(workflow, /actions\/setup-node@v4/)
-  assert.match(workflow, /node-version:\s*"24"/)
-  assert.match(workflow, /node --test tools\/site-check\.mjs/)
-  assert.match(workflow, /wrangler@4\.176\.0 deploy/)
-  assert.match(workflow, /secrets\.CLOUDFLARE_API_TOKEN/)
-  assert.match(workflow, /secrets\.CLOUDFLARE_ACCOUNT_ID/)
-  assert.ok(!/branches:\s*\[main\]/.test(workflow), 'repo default branch is master, not main')
 })
 
 test('page copy stays honest about third-party market, Windows/Python/OAuth boundaries and local-first design', () => {

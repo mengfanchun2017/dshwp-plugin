@@ -39,9 +39,9 @@
 
 - 页面：`https://dshplugin.aiagt.dev/`（Cloudflare Workers Static Assets；纯静态，无外部字体/脚本/图片请求，无后端）。
 - 源文件：`site/index.html`、`site/assets/style.css`、`site/assets/main.js`、`site/_headers`、`site/robots.txt`、`site/sitemap.xml`、`site/favicon.svg`；说明见 [site/README.md](<site/README.md>)。
-- 部署配置：根 `wrangler.toml`（Worker `dshplugin-site`，`[assets] directory = "./site"`，自定义域 `dshplugin.aiagt.dev`，`workers_dev = false`、`preview_urls = false`）+ `.github/workflows/deploy-site.yml`。
-- 自动部署路线与 dentalsys 相同：**push `master`**（改动 `site/**` / `wrangler.toml` / `tools/site-check.mjs` / `.github/workflows/deploy-site.yml` / `dsh-*/package.json`）→ GitHub Actions 跑 `node --test tools/site-check.mjs` → `npx --yes wrangler@4.176.0 deploy`。也可手动 `workflow_dispatch`。不启用 Cloudflare Workers Builds 原生 Git 集成（避免双路部署）。
-- 仓库 Secrets 已配置（2026-12-24）：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`（值不入库/不进文档）。Cloudflare 账号 `5192160baada0e4c17bd481e83f09d52`，zone `aiagt.dev`（`d8959d77d460358a9851a8cc812496d3`）。
+- 部署配置：根 `wrangler.toml`（Worker `dshplugin-site`，`[assets] directory = "./site"`，自定义域 `dshplugin.aiagt.dev`，`workers_dev = false`、`preview_urls = false`）。
+- 自动部署：**Cloudflare Workers Builds 原生 Git 集成**监听 `master`；改动 `site/*` / `wrangler.toml` / `tools/site-check.mjs` 时 Cloudflare 自己跑 `node --test tools/site-check.mjs` → `npx --yes wrangler@4.176.0 deploy`（root `/`，previews 关）。2026-12-24 从 GitHub Actions 切到原生 Git 集成；`.github/workflows/deploy-site.yml` 已删除，不再使用 GitHub Actions / GitHub Secrets。
+- Cloudflare 账号 `5192160baada0e4c17bd481e83f09d52`，zone `aiagt.dev`（`d8959d77d460358a9851a8cc812496d3`）；Workers Builds 使用账号 build token（`dentalsys-site build token`，与 dentalsys 共用），由 Cloudflare 侧保存。
 - `site/` 内容：6 个插件的介绍 + 三种安装方式（应用内「添加插件」/ 官方插件命令 `dsh plugin --profile web add` + 插件市场搜索步骤）+ 已知边界。页面版本号与各插件 `package.json` 由 `tools/site-check.mjs` 对齐检查；改插件版本/安装地址/关键词要同批改页面。
 - 本地预览与检查：`Start-Process site\index.html`（直接浏览器打开）或 `npx wrangler@4.176.0 dev`；检查命令 `node --test tools/site-check.mjs`。站点页面是 2026-12-24 的静态内容，收录状态写的是「逐批提交中，合并后通常一天内可搜」。
 - 上线验证（2026-12-24）：push `f1f06d9` 触发 [run 51513210485](https://github.com/mengfanchun2017/dshwp-plugin/actions/runs/51513210485) 成功；Worker `dshplugin-site` Version `bcf841e3-949d-4625-b260-5884ee585c3f`，Deployment `e1d1782e-7130-47b9-b6af-277be08dd5ff`；Worker Domain `dshplugin.aiagt.dev`（id `dd39465b8f88752cac363a2f0d7644564bf25147`）已启用；线上 HTTP 200、CSP 响应头生效、`/README.md` 404、线上首页与本地 SHA-256 一致。
@@ -53,7 +53,7 @@
 - 免费试用章节：写清 WorkBuddy 免费积分（官方 2026-12-24 文档：新用户 250 积分/14 天；Free 100/月；国际站个人版签到 Free +25/天）、一个手机号=一个 WorkBuddy 账号、用**本人真实、合法的多个手机号**各自注册后，在插件的 `设置 → WorkBuddy` 里**逐个用扫码/网页登录**（不建议靠切换 WorkBuddy 桌面端账号，切换会吊销复制给插件的会话）、勾选进账号池 → 保存 → 开启「启用账号池」。
 - 风险边界（页面专门红框）：不是无限免费；WorkBuddy 官方规则禁止用插件/脚本/接口/批量注册/虚假或非本人账号刷签到或奖励，不要用插件的批量签到/自动签到，只在官方客户端手动签到；dsh-connect-workbuddy 是非官方接口，可能失效/限流/封号；多手机号只是账号独立的自然结果，不鼓励多注册。
 - 源文件：`dsh-site/public/{index.html,assets/style.css,assets/main.js,favicon.svg,_headers,robots.txt,sitemap.xml}`；说明与事实来源见 [dsh-site/README.md](<dsh-site/README.md>)。
-- 部署：`wrangler.dsh-site.toml`（`name = "dsh-site"`、`[assets] directory = "./dsh-site/public"`、`dsh.aiagt.dev` custom domain）+ `.github/workflows/deploy-dsh-site.yml`（push `master` 改 `dsh-site/**` / `wrangler.dsh-site.toml` / `tools/dsh-site-check.mjs` / workflow 时自动跑 `node --test tools/dsh-site-check.mjs` → `npx --yes wrangler@4.176.0 deploy --config wrangler.dsh-site.toml`；也可以 `workflow_dispatch`）。复用同样两项 Cloudflare Secrets。不启用 Cloudflare Workers Builds 原生 Git，避免双路部署。
+- 部署：`wrangler.dsh-site.toml`（`name = "dsh-site"`、`[assets] directory = "./dsh-site/public"`、`dsh.aiagt.dev` custom domain）+ **Cloudflare Workers Builds 原生 Git 集成**（push `master` 改 `dsh-site/*` / `wrangler.dsh-site.toml` / `tools/dsh-site-check.mjs` 时 Cloudflare 自动跑 `node --test tools/dsh-site-check.mjs` → `npx --yes wrangler@4.176.0 deploy --config wrangler.dsh-site.toml`，root `/`，previews 关）。GitHub Actions 工作流已删除，不再使用 GitHub Secrets。
 - 测试与日期：`tools/dsh-site-check.mjs` 9 条静态检查（站点结构、事实/链接、锚点/复制目标、SVG symbol、CSP、wrangler/workflow、无承诺性表述）；事实快照日期 2026-12-24（写在页脚/README）。改 WorkBuddy 规则、插件版本或官网下载文件时，同批改页面、测试断言、README 日期。**这个站不代替官方文档**；页面底部列了所有官方/插件/社区原始链接。
 - 上线验证（2026-12-24）：push `5cb8e8e` 同时触发两条 workflow 且都 success —— [_run 51523342563_](https://github.com/mengfanchun2017/dshwp-plugin/actions/runs/51523342563)（Deploy dsh.aiagt.dev：Site content checks + `wrangler deploy --config wrangler.dsh-site.toml`）与 [_run 51523342403_](https://github.com/mengfanchun2017/dshwp-plugin/actions/runs/51523342403)（dshplugin-site 重新部署，带上 dsh-schedule 0.2.2）。Cloudflare：Worker `dsh-site` Version `f358f20b-25ea-49f5-9a08-9614c7a01a9a` / Deployment `eaf53996-e34c-4e4b-a8fb-40410e689dce`；Worker Domain `dsh.aiagt.dev`（id `ff37d9c8b335c2499853e0beb0df33f7b07585a8`）已启用。实测 `https://dsh.aiagt.dev/` HTTP 200、CSP 生效、首页/`assets/style.css`/`assets/main.js`/`favicon.svg`/`robots.txt`/`sitemap.xml` 均 200、`/README.md` 404；线上首页与本地 `dsh-site/public/index.html` 字节一致（43121 字符，SHA-256 `C:\Users\franc\AppData\Local\Temp\placeholder`）。`dshplugin.aiagt.dev` 同步已更新到 dsh-schedule v0.2.2，旧「（测试用）」文案不再出现；线上首页与本地一致（SHA-256 `1CFD4B882F57F8474DF3E24D34F1568B601C0E60205BB7F0EF46FE0D84882F62`）。
 
@@ -161,7 +161,7 @@ C:\dsh\dshplug\
 ├─ tools\            ← site-check.mjs / dsh-site-check.mjs 站点检查
 ├─ wrangler.toml     ← Worker dshplugin-site
 ├─ wrangler.dsh-site.toml ← Worker dsh-site
-├─ .github\workflows\ ← deploy-site.yml / deploy-dsh-site.yml（独立部署）
+├─ .github\workflows\ ← （原 Actions 站点部署工作流已删除；站点改由 Cloudflare Workers Builds 原生 Git 集成部署）
 └─ <单位电脑插件 N>\   ← clone 过来直接放根目录
 ```
 

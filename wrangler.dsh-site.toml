@@ -1,6 +1,6 @@
 # Cloudflare Workers Static Assets — dsh.aiagt.dev（新手起步文档）
-# 仅上传 dsh-site/public/；不连接 Cloudflare Workers Builds 原生 Git 集成。
-# 部署由 .github/workflows/deploy-dsh-site.yml 在 push master 时运行：
+# 仅上传 dsh-site/public/；由 Cloudflare Workers Builds 原生 Git 集成部署
+# （push master 且改 dsh-site/*、本文件或 tools/dsh-site-check.mjs）：
 #   npx --yes wrangler@4.176.0 deploy --config wrangler.dsh-site.toml
 # 本地预览可临时从仓库根运行：npx wrangler@4.176.0 dev --config wrangler.dsh-site.toml
 name = "dsh-site"
