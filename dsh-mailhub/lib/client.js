@@ -8,8 +8,7 @@ window.__ModuleLoader__.load({
   factory: (require) => {
     const module = { exports: {} }
     const exports = module.exports
-    let React = null
-
+    let React = require('react')
     const ID = 'dsh-mailhub'
     const NS = 'mailhub.settings'
     const API = '/api/dsh-mailhub'
@@ -189,7 +188,7 @@ window.__ModuleLoader__.load({
 .mh-account-label{font-size:12px;color:var(--dsw-alias-label-tertiary);overflow-wrap:anywhere}
 .mh-badges{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
 .mh-badge{display:inline-flex;align-items:center;font-size:11px;line-height:17px;padding:0 6px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);color:var(--dsw-alias-label-secondary);white-space:nowrap}
-.mh-badge-default{color:var(--dsw-alias-label-link);border-color:var(--dsw-alias-label-link)}
+.mh-badge-default{color:var(--dsw-alias-link);border-color:var(--dsw-alias-link)}
 .mh-badge-ok{color:var(--dsw-alias-state-success-primary);border-color:var(--dsw-alias-state-success-primary)}
 .mh-badge-err{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}
 .mh-badge-warn{color:var(--dsw-alias-state-warn-primary);border-color:var(--dsw-alias-state-warn-primary)}

@@ -156,7 +156,7 @@ git clone https://github.com/mengfanchun2017/dshwp-plugin.git C:\dsh\dw-plugin
 ## 测试与已知边界
 
 - `test/host-smoke.mjs`：4 条 Node 测试——工具注册/初始态、状态/验证/迁移/多邮箱、预览与确认闸门、删除确认、HTTP 路由与同源校验、无授权码泄漏。
-- `test/client-smoke.mjs`：5 条 Node 测试——模块加载/设置页注册、字典键集与重复键检查、CSS 只用已验证的 `--dsw-alias-*` 主题变量、面板覆盖统计/管理/迁移、manifest 导出。
+- `test/client-smoke.mjs`：6 条 Node 测试——模块加载/设置页注册、React 依赖与初始态渲染（回归：React 未 require 时设置页会被 SlotErrorBoundary 判错 abdicate 而整页空白）、字典键集与重复键检查、CSS 只用已验证的 `--dsw-alias-*` 主题变量、面板覆盖统计/管理/迁移、manifest 导出。
 - `test/test_mailhub.py`：11 条 Python 单测——校验/预设、IMAP UTF-7、HTML 转文字、正文与附件解析、草稿校验、fetch 解析、临时凭据读写往返、多账号切换/删除/默认、凭据缺失可见、旧凭据迁移（用唯一自测凭据目标，不碰真实账号）。
 
 **边界/限制**：Windows only（依赖 Windows 凭据管理器与 tkinter）；需要本机 Python；仅 IMAP/SMTP 密码/授权码认证，不支持 OAuth2（Outlook/Microsoft 365 多数账号不可用；Gmail/iCloud/Yahoo 用应用专用密码）；仅纯文本；不下载附件；不主动写已发送、不标已读；服务商可能因风控/地区限制拒绝客户端登录，以 `mailhub_status(verify=true)` 的 checks 原始信息为准。

@@ -83,7 +83,7 @@ dsh plugin --profile web add 'github:mengfanchun2017/dshwp-plugin#path:/dsh-mail
 ```powershell
 $node = "$env:USERPROFILE\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe"
 & $node --test "C:\dsh\dw-plugin\dsh-mailhub\test\host-smoke.mjs" "C:\dsh\dw-plugin\dsh-mailhub\test\client-smoke.mjs"
-# 期望：tests 9 / pass 9 / fail 0
+# 期望：tests 10 / pass 10 / fail 0
 
 $env:PYTHONIOENCODING='utf-8'
 python -X utf8 "C:\dsh\dw-plugin\dsh-mailhub\test\test_mailhub.py"
@@ -121,7 +121,8 @@ python -X utf8 -c "import sys; sys.path.insert(0, r'C:\dsh\dw-plugin\dsh-mailhub
 | 现象 | 先查什么 | 处理 |
 |---|---|---|
 | 设置里没有 Mmailhub | profile 是否包含 `dsh-mailhub`；live Slots 里 `id: mailhub` 是否 active；`package.json` 是否导出 `./client` | 首次新增 bundle 要完全退出再开；看 client bundle 是否加载错误 |
-| 面板显示「正在读取」后失败 | 调用 `GET /api/dsh-mailhub/status`；`python -X utf8 lib\mailhub.py status` | 若 `无法启动 Python`：在 config 写 `pythonPath`（绝对路径），确保 `import tkinter` 可用；若 `BAD_ACCOUNTS_FILE`：修复/备份删除 `accounts.json` 后重新添加 |
+| 设置里没有 Mmailhub | profile 是否包含 `dsh-mailhub`；live Slots 里 `id: mailhub` 是否 active；`package.json` 是否导出 `./client` | 首次新增 bundle 要完全退出再开；看 client bundle 是否加载错误 |
+| 设置里能看到 Mmailhub，点开后整页空白、什么都不显示 | Client Slots 里 `id: mailhub` 是否 `active: false`（渲染抛错被 SlotErrorBoundary 判错 abdicate）；`client.js` 的 factory 是否 `let React = require('react')`（只写 `let React = null` 会报 `Cannot read properties of null (reading 'useState')`） | 补上 `require('react')`；client.js 改动由 dsh-client-hmr 自动重执行，不用重启；回归测试 `test/client-smoke.mjs` 已覆盖 |
 | 点「添加邮箱」没弹窗 | Python 是否有 `pythonw`（旧安装器/精简 Python 可能只有 `python.exe`）；启动 stderr | 在插件目录手动 `python -X utf8 lib\mailhub.py setup` 看报错；或设环境变量 `DSH_MAILHUB_PYTHONW` 指向 pythonw；只影响录入窗口，不影响工具 |
 | 点保存报「无法识别服务商」 | 邮箱域名不在 `providers.json` 的 `domains` | 手动在窗口里选对应服务商，或选「自定义 IMAP/SMTP」并填服务器/端口/加密 |
 | 验证失败 / IMAP 登录被拒 | checks 里的 IMAP/SMTP 原始信息；是否填的是**授权码/应用专用密码**而不是登录密码；邮箱网页端是否开启 IMAP/SMTP；服务商是否强制 OAuth2 | 按邮箱服务商网页重新生成授权码；Outlook/Microsoft 365 多数账号需 OAuth2，本插件 0.1.0 不支持 |

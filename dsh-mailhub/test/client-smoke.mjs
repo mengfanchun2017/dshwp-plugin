@@ -9,7 +9,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ROOT = path.resolve(HERE, '..')
 const clientPath = path.join(ROOT, 'lib', 'client.js')
 
-function loadClient(lang = 'zh') {
+function loadClient(lang = 'zh', options = {}) {
   const source = fs.readFileSync(clientPath, 'utf8')
   const loaded = []
   const styles = []
@@ -31,7 +31,7 @@ function loadClient(lang = 'zh') {
   vm.runInContext(source, sandbox, { filename: 'client.js' })
   assert.equal(loaded.length, 1)
   assert.equal(loaded[0].id, 'dsh-mailhub')
-  const mod = loaded[0].factory(() => ({}))
+  const mod = loaded[0].factory(options.require || (() => ({})))
   assert.equal(mod.name, 'dsh-mailhub')
   assert.deepEqual(Array.from(mod.inject), ['slots', 'locale'])
   assert.equal(typeof mod.apply, 'function')
@@ -101,6 +101,37 @@ test('client loads, injects the right services, registers one settings.section, 
   assert.equal(styles[0].removed, true)
 })
 
+test('factory requires React and the section renders its initial loading state (regression: React was null)', () => {
+  const asked = []
+  const fakeReact = {
+    createElement(type, props, ...children) { return { type, props: props || {}, children } },
+    useState(initial) { return [typeof initial === 'function' ? initial() : initial, () => {}] },
+    useRef(initial) { return { current: initial } },
+    useCallback(fn) { return fn },
+    useEffect() { return undefined },
+  }
+  const { mod } = loadClient('zh', {
+    require(name) {
+      asked.push(name)
+      if (name === 'react') return fakeReact
+      throw new Error(`unexpected require: ${name}`)
+    },
+  })
+  assert.deepEqual(asked, ['react'])
+  const tree = mod.__section({ close() {} })
+  const text = []
+  const walk = (node) => {
+    if (node == null) return
+    if (Array.isArray(node)) { node.forEach(walk); return }
+    if (typeof node === 'string' || typeof node === 'number') { text.push(String(node)); return }
+    if (node.children) walk(node.children)
+  }
+  walk(tree)
+  const all = text.join(' ')
+  assert.match(all, /Mmailhub/)
+  assert.match(all, /正在读取邮箱配置/)
+})
+
 test('zh/en locale sets match, have no duplicated source keys, and cover the stats/management panel', () => {
   const { dicts, source } = loadClient('zh')
   const zh = dicts.get('zh')
@@ -136,7 +167,7 @@ test('CSS uses only verified --dsw-alias-* color tokens (no --dsh-* colors, no f
     '--dsw-alias-bg-base', '--dsw-alias-bg-layer-1', '--dsw-alias-bg-layer-2',
     '--dsw-alias-border-l1', '--dsw-alias-border-l2', '--dsw-alias-brand-primary',
     '--dsw-alias-interactive-bg-hover', '--dsw-alias-interactive-bg-hover-danger',
-    '--dsw-alias-label-link', '--dsw-alias-label-on-color', '--dsw-alias-label-primary',
+    '--dsw-alias-link', '--dsw-alias-label-on-color', '--dsw-alias-label-primary',
     '--dsw-alias-label-secondary', '--dsw-alias-label-tertiary',
     '--dsw-alias-settings-card-fill', '--dsw-alias-settings-card-stroke',
     '--dsw-alias-state-error-primary', '--dsw-alias-state-success-primary', '--dsw-alias-state-warn-primary',
