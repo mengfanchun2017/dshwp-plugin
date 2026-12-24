@@ -198,14 +198,14 @@ $P = 'C:\dsh\dw-plugin\dsh-synchub'
 & $node --check "$P\lib\client.js"
 & $node --check "$P\lib\sessiondoctor.js"
 
-# 全部 16 份；任何一份非 0 就停
+# 全部 20 份；任何一份非 0 就停
 Get-ChildItem "$P\test" -Filter *.cjs | Sort-Object Name | ForEach-Object {
   & $node $_.FullName
   if ($LASTEXITCODE -ne 0) { throw "FAIL $($_.Name)" }
 }
 ```
 各套件自己的通过标志（`ALL PASS` / `SYNCHUB_SMOKE_OK` / … / `会话体检 smoke：23 通过 / 0 失败`）。
-全绿 = 16/16 套件 exit 0。
+全绿 = 20/20 套件 exit 0（0.27.1 实测；其中新增 `code-repo-auto-smoke.cjs` 13 条，`alert-level-smoke.cjs` 28 条）。
 
 | 套件 | 盯什么 |
 |---|---|
@@ -219,7 +219,8 @@ Get-ChildItem "$P\test" -Filter *.cjs | Sort-Object Name | ForEach-Object {
 | `unsynced-smoke.cjs` | 假绿回归：unsynced/pending/payloadMissing |
 | `diverge-smoke.cjs` | 分叉二选一 |
 | `repo-sync-smoke.cjs` | 代码仓库四态 + G 候选发现 + H 登记规范化 + **D2 运行产物护栏（空内嵌仓库 / 浏览器 profile / 幂等 / 保留用户 exclude）** + **D3 超大文件 95MB 上限提前拦截** + 批量失败顶层 error / push 真实失败回归（80 条） |
-| `alert-level-smoke.cjs` | 提醒级别（ADR-048 / ADR-051）：把真实 `deriveAlerts` 取出来跑——历史跳过+当前干净不点亮黄点 / 仍欠账由 ahead 报 / 真失败仍 warn / 宿主半两处 `skipped` / 首帧不谎报 / **代码仓库领先→黄、落后→红、脏文件→黄** / 不传 repos 时行为不变 |
+| `alert-level-smoke.cjs` | 提醒级别（ADR-048 / ADR-051 / ADR-055）：把真实 `deriveAlerts` 取出来跑——历史跳过+当前干净不点亮黄点 / 真失败仍 warn / 宿主半两处 `skipped` / 首帧不谎报 / 自动同步关闭或失败时欠账仍黄或红 / **自动同步健康时通道与仓库的在途改动/待推送降为中性，不点亮黄红点** / 不传 repos 时行为不变（28 条） |
+| `code-repo-auto-smoke.cjs` | 0.27.1 同步口径回归（13 条）：快路径复用 `SCAN_CACHE` 的 pending、首屏带 scan、20s 轮询三次中扫一次、手动同步覆盖旧失败、自动 tick 识别 `ahead>0`；真实临时 git 仓库验证「commit 成功但 push 失败（工作区干净、ahead=1）」仍会被自动任务列为欠账 |
 | `sidebar-structure-smoke.cjs` | 侧边栏结构（ADR-049 / ADR-051）：真渲染多种状态——常态不出黄字段 / 欠账不静默 / pre 已回不重复 / 加载中不报警 / **通道干净但仓库领先时不能说「全部已同步」** / 仓库干净时不出拆账行 / 段标题无空提示 |
 | `memoryedit-smoke.cjs` | 编辑白名单：允许用户级/工作区 memory 下 .md，拒绝相对路径、越界、非 md、凭据、目录穿越；含登记表损坏态 |
 | `memoryarchive-smoke.cjs` | 归档引擎：读会话（zstd 多帧）/ 定位落点 / 备份后追加 + 初始态 / 损坏会话 / 未分组 |

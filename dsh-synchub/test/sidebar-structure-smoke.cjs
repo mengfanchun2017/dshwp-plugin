@@ -92,13 +92,14 @@ ok('有「日常同步」段', A.includes('日常同步'));
 ok('有「详情与维护」折叠段', A.includes('详情与维护'));
 ok('首屏四个数字齐全', ['待同步', '落后', '待推送', '自动同步'].every(k => A.includes(k)));
 
-console.log('\nB. 有待推送但 pre 未回（欠账不得静默）');
+console.log('\nB. 自动同步已开启且有在途推送（不应报成要人处理）');
 const b = baseOwn();
 b.channels.all.ahead = 3;
 b.summary.ahead = 3;
 const B = render(b, null);
-ok('必须出现「需要你处理」', B.includes('需要你处理'), '否则首屏一片绿而其实有东西没推');
+ok('不出现「需要你处理」', !B.includes('需要你处理'), '自动同步会接手，不应让用户手动处理');
 ok('说出「没推上去」', /没推上去|待推送/.test(B));
+ok('说明自动同步会处理', B.includes('自动同步已开启，会自动处理'));
 
 console.log('\nC. 有待推送 + pre 已回（交给检查明细，不重复）');
 const C = render(b, { todo: 1, steps: [{ state: 'need', title: '先推送', detail: 'x' }], next: null });

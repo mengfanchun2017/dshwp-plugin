@@ -2522,3 +2522,34 @@ DSH 升到 0.3.0-rc.3 后 `@deepseek-ai/dsh-web-app` 的 bundle patch 多挂了�
 | 真实 workspaceReport | 5 行全部 dshRegistered=true / pathExists / isGit；discoveredCount=0；staleWorkspaces=[] |
 | 真实 codeReposPayload | dw-base/meshwork/dw-plugin/dw-video/dentalsys 全部 enabled，未提交/领先/落后均同步（dw-plugin 仅本轮开发改动，提交后归零） |
 | 既有 smoke | render-smoke、synchub-smoke 等更新断言后通过 |
+
+## ADR-055：0.27.1 同步提醒降噪与快路径计数修复
+
+### 结论
+
+1. **快路径不能把「没重扫」伪装成 0**：`diffLocalToPayload` 每次真实扫描后把各通道 pending 写入内存 `SCAN_CACHE`；`/status?fast=1` 复用最近扫描值，并带 `pendingAt`/`scanAt`。首屏和手动刷新走 `status?fast=1&scan=1`；20 秒轮询仍轻量，每 3 次（60 秒）重扫一次。`stageChanges` 完整暂存后把 pending 缓存归零，避免自动提交后旧值反跳。
+2. **自动同步能接手的在途改动不是错误**：通道自动同步（`autoPush` 空闲/入口）与代码仓库定时提交处于开启且最近一次未失败时，未提交文件、尚未暂存的 DSH 变更、待推送提交都降为中性 info，文案明确「自动处理，无需手动」；顶栏圆点与「需要你处理」只保留给自动同步关闭/失败、落后、分叉、读不到仓库。自动同步关闭或真失败且仍欠账时仍保持黄/红警告，不因降噪而静默。
+3. **失败记录必须被后续成功覆盖**：新增 `recordCodeRepoResult(r, trigger, at)`；`/repos/sync`、`/sync`（含 channel 侧）与自动 tick 共用。手动「立即同步/只同步这些仓库」成功会更新最近结果、清掉旧红字；自动 tick 无欠账时也清除历史失败。卡片文案从「上次自动提交/推送失败」改为「上次代码仓库同步失败」，仅在仍有欠账时标红，否则降为中性历史说明。
+4. **自动 tick 必须重试「只有 ahead、工作区已干净」的仓库**：`codeRepoAutoPending` 用 `codeRepoState` 同时看 `unsynced>0 || ahead>0`，替代只看 `git status` 的旧逻辑。
+
+### 理由（为什么会出现用户看到的「很多没同步」）
+
+- 真实内存状态：DSH 同步通道 `dirty=0, pending=6~9, unsynced=6~9`（会话文件默认持续写入）；代码仓库 dw-base/dentalsys 的开发会话也在持续改文件，产生真实未提交数。用户看到的「19 个文件没提交」「8 处变动」**大部分是真实的在途工作文件，不是 19 个故障**。但旧界面把它们放进黄/红告警、选择「点立即同步」，把正常自动过程说成错误，这是提醒口径 bug。
+- 真矛盾：`statusPayload(fast)` 不 scan，`summary.unsynced` 只算 git dirty，不含 pending；`preflight` 用 `scan=true` 会算 pending。于是顶部「0 未同步 / 已同步」与检查明细「8 处变动」同时成立；而进入面板的自动补同步读 `S0.summary.pending`（fast 下恒为 null）所以即便有 pending 也不触发。0.26.0 只修了「刚清掉的旧检查缓存」，没有修快/全两种统计本身不同源。
+- 旧失败残留：`CODE_REPO_RUNTIME.lastResult` 只由自动 tick 写，手动同步成功不更新；自动 tick 看到工作区干净（因为 commit 成功、仅 push 失败）会直接 return，永不重试。17:44 dw-video push 被重置后，即使 18:30 手动同步成功，卡片仍红字显示 17:44 的自动失败。
+- **不是「没到 22 秒自动重复」**：前端只有 20 秒读取一次 fast 状态 / `/repos`、300 秒全量 refresh；宿主代码仓库自动 tick 每 60 秒检查一次是否到了 60 分钟周期，真正提交/推送按 60 分钟周期（另有进入面板的通道自动补同步）。没有 22 秒自动提交/重试计时器。20 秒读取只是把同一个在途状态重新画出来；旧逻辑每画一次就把 dirty 再报一次，看起来像「报错在重复」。日志里 `code-repo-auto` 是 60 分钟级，不是 20/22 秒级。
+
+### 反面代价
+
+- 中性降噪后，自动任务尚未到点的在途改动不会亮黄点；用户如果此时急着离开，需要看数字/下次自动时间，或手动点「立即同步」。但顶部数字仍真实显示待同步/待推送，不会假绿。
+- `SCAN_CACHE` 是进程内缓存，非 scan 的 20 秒 tick 可能显示最多约 60 秒前的 pending 数（响应带 `pendingAt/scanAt`），首次打开或 60 秒重扫会纠正；`stageChanges` 立即归零。不持久化到磁盘，重启后第一次扫描重建。
+- 每次全量 refresh 的 status 会多花约 1 秒做一次带 mtime/size 指纹缓存的扫描（本机 1136 文件实测 1.1s），20 秒轮询只有每三次做一次；换来顶部与检查明细同源。
+- 手动同步只同步单个仓库时最近结果记录的是本次尝试，不替代尚未执行的其他仓库的自动任务；未完成的仓库仍靠 `ahead/unsynced` 数字与下次自动 tick 处理。
+
+### 已否决的替代方案
+
+- 把每 20 秒轮询都做全量 scan：本机每次需重新哈希 payload 文件，约1s/20s 持续磁盘/CPU 开销，且用户正在跑多个开发任务时只会加重卡顿；用缓存 + 首屏/60秒重扫足够。
+- 把所有未提交/未推送都直接隐藏：会假绿；自动关闭或真失败时必须仍能警告，因此按「自动同步健康」条件降为中性 info，而数字保留。
+- 只在前端忽略旧失败：后端 `lastResult` 仍会污染后续状态；必须让手动成功、无欠账自动 tick 真正覆盖它，前端再按当前是否有欠账决定红/中性。
+- 让自动 tick 只看 git dirty 并在每次 push 失败后人工清 ahead：旧 bug 的根因；必须把 ahead 纳入待处理。
+- 调大轮询间隔到 22 秒以上来「止重复」：只是把刷新变慢，不能修正快/全两路口径错位或失败记录残留，反而延长欠账发现延迟。

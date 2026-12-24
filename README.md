@@ -9,7 +9,7 @@
 
 | 插件（界面显示名） | 版本 | 做什么 | 备注 |
 |---|---|---|---|
-| `dsh-synchub`（Msynchub） | 0.27.0 | 会话/工作区/附件/技能/全局 AGENTS.md → 私有 Git；统一工作区与代码仓库目标 | 同步中心 |
+| `dsh-synchub`（Msynchub） | 0.27.1 | 会话/工作区/附件/技能/全局 AGENTS.md → 私有 Git；统一工作区与代码仓库目标 | 同步中心；自动同步在途改动不再误报，快慢口径统一 |
 | `dsh-getbrain`（Mgetbrain） | 2.24.1 | 得到大脑（原 Get 笔记）批量整理：只读下载、分类、FTS5 检索、计划/干跑/确认写 | 数据目录 `data-getbrain` |
 | `dsh-gitok`（Mgitok） | 0.4.5 | Git 认证一站式：检查/登录/验证/撤销；WSL 借用 Windows GCM，不落明文 | 设置面板 |
 | `dsh-larkcli`（Mlarkcli） | 0.2.6 | 飞书/Lark 原生驱动：lark-cli 安装升级、多账户、权限、读文档、15 个工具 | Windows only |

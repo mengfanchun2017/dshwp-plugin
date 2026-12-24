@@ -1093,8 +1093,10 @@ function checkedAtText(atMs) {
         /* 到这里剩下的都是自动同步会接手的正常在途改动。
            不再刷黄/红警告，但也不谎称「全部已同步」。 */
         const bits = [];
-        if (pendingTotal > 0) bits.push(`${pendingTotal} 处本机变动待同步`);
-        if (aheadTotal > 0) bits.push(`${aheadTotal} 个提交待推送`);
+        if (pendingN > 0) bits.push(`同步通道有 ${pendingN} 处本机变动待同步`);
+        if (repoAgg.dirty > 0) bits.push(`代码仓库有 ${repoAgg.dirty} 个文件正在改动`);
+        if (aheadN > 0) bits.push(`同步通道有 ${aheadN} 个提交待推送`);
+        if (repoAgg.ahead > 0) bits.push(`代码仓库有 ${repoAgg.ahead} 个提交待推送`);
         headline = bits.join('，') + '；自动同步已开启，会自动处理';
         tone = 'idle';
       } else { headline = '全部已同步，不用管'; tone = 'good'; }
