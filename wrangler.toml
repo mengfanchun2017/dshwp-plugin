@@ -1,0 +1,16 @@
+# Cloudflare Workers Static Assets — dshplugin.aiagt.dev
+# 本地预览：npx wrangler@4.176.0 dev
+# 本地验证：npx wrangler@4.176.0 deploy --dry-run --outdir .wrangler-dry-run
+# 部署：由 GitHub Actions（.github/workflows/deploy-site.yml）在 push master 时调用 wrangler deploy。
+# 只上传 site/；不连接 Cloudflare Workers Builds 的原生 Git 集成，避免重复部署。
+name = "dshplugin-site"
+compatibility_date = "2026-12-24"
+workers_dev = false
+preview_urls = false
+
+routes = [
+  { pattern = "dshplugin.aiagt.dev", custom_domain = true }
+]
+
+[assets]
+directory = "./site"

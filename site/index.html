@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSH 插件合集 · dshplugin.aiagt.dev</title>
+<meta name="description" content="DeepSeek Harness 插件合集：同步中心、定时发送、Git 认证、多邮箱、飞书驱动、得到大脑整理。六个本地优先插件，附官方插件命令、插件市场搜索方式与安装步骤。">
+<meta name="theme-color" content="#0f766e">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://dshplugin.aiagt.dev/">
+<meta property="og:title" content="DSH 插件合集 · 把每天要用的能力补进 DeepSeek Harness">
+<meta property="og:description" content="同步、定时发送、Git 认证、多邮箱、飞书、笔记整理——六个本地优先插件，一个公开仓库。教你怎么用官方插件命令和插件市场安装。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://dshplugin.aiagt.dev/">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到正文</a>
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.4-2L20 9M4 15l2.5 2a7 7 0 0 0 11.4-2"/></symbol>
+  <symbol id="i-brain" viewBox="0 0 24 24"><path d="M6 4h11l3 3v13H6zM17 4v4h4"/><path d="M9 12h8M9 16h6"/></symbol>
+  <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M6 14c6 0 12-1 12-4"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M4 10l2-6h12l2 6M4 10v10h16V10M4 10h16"/><path d="M9 20v-6h6v6"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</svg>
+
+<header class="nav" id="top">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="DSH 插件合集 回到顶部">
+      <span class="brand-mark"><svg class="ico"><use href="#i-spark"/></svg></span>
+      <span class="brand-text">dsh plugin hub<em>DeepSeek Harness 插件合集</em></span>
+    </a>
+    <nav class="nav-links" id="navLinks" aria-label="主导航">
+      <a href="#plugins">插件</a>
+      <a href="#install">安装</a>
+      <a href="#market">插件市场</a>
+      <a href="#safety">安全边界</a>
+      <a class="nav-cta" href="https://github.com/mengfanchun2017/dshwp-plugin" target="_blank" rel="noopener">GitHub <svg class="ico"><use href="#i-external"/></svg></a>
+    </nav>
+    <button class="nav-toggle" id="navToggle" type="button" aria-label="打开菜单" aria-expanded="false" aria-controls="navLinks">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="pulse"></span> 6 个插件 · 一个公开仓库 · MIT</p>
+        <h1>给 DeepSeek Harness<br><span class="grad">补上每天真用得上的能力</span></h1>
+        <p class="lede">同步会话与代码仓库、到点再发送一条消息、管理 Windows 上的 Git 凭据、收发多个邮箱、用飞书读写文档、把得到大脑的笔记整理成完整笔记——全部本地优先，装在你自己那台机器上。</p>
+        <div class="cta">
+          <a class="btn" href="#plugins">看全部插件 <svg class="ico"><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-ghost" href="#install">怎么安装</a>
+        </div>
+        <ul class="hero-tags">
+          <li><svg class="ico"><use href="#i-check"/></svg> 独立子目录安装</li>
+          <li><svg class="ico"><use href="#i-check"/></svg> 源码公开可审</li>
+          <li><svg class="ico"><use href="#i-check"/></svg> 数据留在本机</li>
+          <li><svg class="ico"><use href="#i-check"/></svg> 支持插件市场</li>
+        </ul>
+      </div>
+
+      <div class="hero-panel">
+        <div class="term">
+          <div class="term-bar">
+            <span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="term-title">DSH · 插件 → 添加插件</span>
+            <span class="term-badge">官方入口</span>
+          </div>
+          <div class="term-body">
+            <p class="term-comment"># 粘贴插件子目录地址</p>
+            <div class="cmdline">
+              <span class="prompt" aria-hidden="true">›</span>
+              <code id="heroCmd">github:mengfanchun2017/dshwp-plugin#path:/dsh-mailhub</code>
+            </div>
+            <button class="copy copy-inline" type="button" data-copy="#heroCmd">
+              <svg class="ico"><use href="#i-copy"/></svg><span>复制地址</span>
+            </button>
+            <p class="term-foot">也可以命令行：<code>dsh plugin --profile web add '…'</code></p>
+          </div>
+        </div>
+        <div class="hero-badges" aria-label="共同特点">
+          <span class="hero-badge"><svg class="ico"><use href="#i-shield"/></svg> 本地凭据</span>
+          <span class="hero-badge"><svg class="ico"><use href="#i-terminal"/></svg> 无构建依赖</span>
+          <span class="hero-badge"><svg class="ico"><use href="#i-store"/></svg> 市场可搜</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marquee" aria-label="插件快速跳转">
+    <div class="wrap marquee-in">
+      <span class="marquee-label">快速跳转</span>
+      <a href="#plugin-synchub"><svg class="ico"><use href="#i-sync"/></svg>Msynchub<small>同步中心</small></a>
+      <a href="#plugin-getbrain"><svg class="ico"><use href="#i-brain"/></svg>Mgetbrain<small>得到大脑</small></a>
+      <a href="#plugin-gitok"><svg class="ico"><use href="#i-git"/></svg>Mgitok<small>Git 认证</small></a>
+      <a href="#plugin-larkcli"><svg class="ico"><use href="#i-chat"/></svg>Mlarkcli<small>飞书驱动</small></a>
+      <a href="#plugin-schedule"><svg class="ico"><use href="#i-clock"/></svg>Mschedule<small>定时发送</small></a>
+      <a href="#plugin-mailhub"><svg class="ico"><use href="#i-mail"/></svg>Mmailhub<small>多邮箱</small></a>
+    </div>
+  </div>
+
+  <section class="section" id="plugins">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">PLUGINS</p>
+        <h2>六个插件，各管一件事</h2>
+        <p>全部来自同一个公开仓库 <a href="https://github.com/mengfanchun2017/dshwp-plugin" target="_blank" rel="noopener">mengfanchun2017/dshwp-plugin</a>，各自独立安装。界面里的显示名统一是 <strong>M + 插件名</strong>（例如目录名 <code>dsh-mailhub</code>，设置里显示 <code>Mmailhub</code>）。</p>
+      </div>
+
+      <div class="filters" role="group" aria-label="按场景筛选插件">
+        <button class="filter-chip is-active" type="button" data-filter="all" aria-pressed="true">全部 <span>6</span></button>
+        <button class="filter-chip" type="button" data-filter="workflow" aria-pressed="false">自动化</button>
+        <button class="filter-chip" type="button" data-filter="dev" aria-pressed="false">开发</button>
+        <button class="filter-chip" type="button" data-filter="comm" aria-pressed="false">通信</button>
+        <button class="filter-chip" type="button" data-filter="memory" aria-pressed="false">记忆</button>
+        <span class="filter-status" id="filterStatus" role="status" aria-live="polite">显示 6 个插件</span>
+      </div>
+
+      <div class="plugin-grid" id="pluginGrid">
+
+        <article class="plugin-card accent-teal reveal" id="plugin-synchub" data-tags="workflow">
+          <div class="card-top">
+            <span class="plugin-icon tone-teal"><svg class="ico"><use href="#i-sync"/></svg></span>
+            <div class="title-block">
+              <h3>Msynchub <span class="plugin-id">dsh-synchub</span></h3>
+              <p class="plugin-meta">v0.27.0 · 工作流与自动化</p>
+            </div>
+          </div>
+          <p class="plugin-desc">把会话、工作区、附件、技能与全局 <code>AGENTS.md</code> 同步到自己的私有 Git 仓库；同时管理多个代码仓库，并只修「打不开」的会话。</p>
+          <ul class="features">
+            <li>单仓库 / 双仓库两种模式，同步面分级 + 危险目录守卫</li>
+            <li>统一「工作区与代码仓库」目标，一行一个路径</li>
+            <li>进入面板自动同步，20 分钟空闲自动推送兜底</li>
+            <li>环境切换检测、分叉处理、会话救援只做安全动作</li>
+          </ul>
+          <div class="card-install">
+            <div class="install-head"><span>添加插件地址</span><button class="copy" type="button" data-copy="#spec-synchub"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span></button></div>
+            <code class="install-cmd" id="spec-synchub">github:mengfanchun2017/dshwp-plugin#path:/dsh-synchub</code>
+          </div>
+          <div class="card-keywords"><span class="kw-label">市场搜索</span><span class="kw">Msynchub</span><span class="kw">同步中心</span></div>
+          <div class="card-foot">
+            <span class="req"><svg class="ico"><use href="#i-check"/></svg> 纯 ESM · 无额外运行时依赖</span>
+            <a class="doclink" href="https://github.com/mengfanchun2017/dshwp-plugin/tree/master/dsh-synchub" target="_blank" rel="noopener">文档 / 源码 <svg class="ico"><use href="#i-external"/></svg></a>
+          </div>
+        </article>
+
+        <article class="plugin-card accent-indigo reveal" id="plugin-getbrain" data-tags="memory">
+          <div class="card-top">
+            <span class="plugin-icon tone-indigo"><svg class="ico"><use href="#i-brain"/></svg></span>
+            <div class="title-block">
+              <h3>Mgetbrain <span class="plugin-id">dsh-getbrain</span></h3>
+              <p class="plugin-meta">v2.24.1 · 记忆与笔记</p>
+            </div>
+          </div>
+          <p class="plugin-desc">得到大脑（原 Get 笔记）整理工作台：把零散划线按「知识库 → 目录 → 书 → 讲」整理成完整笔记，默认只读，写操作层层确认。</p>
+          <ul class="features">
+            <li>笔记全文下载到仓库外数据目录，自动创建、不进 Git</li>
+            <li>本地重建层级树，FTS5 全文检索 + TF-IDF 稀疏向量检索</li>
+            <li>归属 persona：一个账号里多人的内容分开整理</li>
+            <li>合并、分类调整走计划 → 干跑 → 确认 → 执行 → 撤销</li>
+          </ul>
+          <div class="card-install">
+            <div class="install-head"><span>添加插件地址</span><button class="copy" type="button" data-copy="#spec-getbrain"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span></button></div>
+            <code class="install-cmd" id="spec-getbrain">github:mengfanchun2017/dshwp-plugin#path:/dsh-getbrain</code>
+          </div>
+          <div class="card-keywords"><span class="kw-label">市场搜索</span><span class="kw">Mgetbrain</span><span class="kw">得到大脑</span><span class="kw">Get 笔记</span></div>
+          <div class="card-foot">
+            <span class="req"><svg class="ico"><use href="#i-alert"/></svg> 需在设置里填官方 OpenAPI 凭据</span>
+            <a class="doclink" href="https://github.com/mengfanchun2017/dshwp-plugin/tree/master/dsh-getbrain" target="_blank" rel="noopener">文档 / 源码 <svg class="ico"><use href="#i-external"/></svg></a>
+          </div>
+        </article>
+
+        <article class="plugin-card accent-amber reveal" id="plugin-gitok" data-tags="dev">
+          <div class="card-top">
+            <span class="plugin-icon tone-amber"><svg class="ico"><use href="#i-git"/></svg></span>
+            <div class="title-block">
+              <h3>Mgitok <span class="plugin-id">dsh-gitok</span></h3>
+              <p class="plugin-meta">v0.4.5 · 开发 / 安全</p>
+            </div>
+          </div>
+          <p class="plugin-desc">Git 认证一站式管理：检查、登录、验证、列出、撤销。把 Windows 与各 WSL 终端的 git 凭据统一收敛到 Windows 凭据管理器。</p>
+          <ul class="features">
+            <li>9 个 <code>gitok_*</code> 工具 + 设置里的 Mgitok 面板</li>
+            <li>四态状态模型与六项持续监控；GCM 四层自动探测</li>
+            <li>WSL 通过 interop 借用 Windows 凭据，不落盘明文 token</li>
+            <li>GCM 凭据由 DPAPI 加密，离开本机即不可用</li>
+          </ul>
+          <div class="card-install">
+            <div class="install-head"><span>添加插件地址</span><button class="copy" type="button" data-copy="#spec-gitok"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span></button></div>
+            <code class="install-cmd" id="spec-gitok">github:mengfanchun2017/dshwp-plugin#path:/dsh-gitok</code>
+          </div>
+          <div class="card-keywords"><span class="kw-label">市场搜索</span><span class="kw">Mgitok</span><span class="kw">Git 认证</span></div>
+          <div class="card-foot">
+            <span class="req"><svg class="ico"><use href="#i-alert"/></svg> Windows · Git for Windows + GCM</span>
+            <a class="doclink" href="https://github.com/mengfanchun2017/dshwp-plugin/tree/master/dsh-gitok" target="_blank" rel="noopener">文档 / 源码 <svg class="ico"><use href="#i-external"/></svg></a>
+          </div>
+        </article>
+
+        <article class="plugin-card accent-sky reveal" id="plugin-larkcli" data-tags="comm">
+          <div class="card-top">
+            <span class="plugin-icon tone-sky"><svg class="ico"><use href="#i-chat"/></svg></span>
+            <div class="title-block">
+              <h3>Mlarkcli <span class="plugin-id">dsh-larkcli</span></h3>
+              <p class="plugin-meta">v0.2.6 · 通信 / 飞书</p>
+            </div>
+          </div>
+          <p class="plugin-desc">飞书 / Lark 原生驱动：不靠 WSL，直连官方 <code>lark-cli</code>，多账户、权限清单、给链接就读文档。</p>
+          <ul class="features">
+            <li>一键安装与升级官方 <code>lark-cli.exe</code>（镜像 + SHA-256 + 原子替换）</li>
+            <li>多账户：每个账户独立 App 凭据与 user 授权，可写描述和标签</li>
+            <li>展示应用名 / 头像 / 用户名；权限清单三档 + 一键申请链接</li>
+            <li>15 个 <code>lark_*</code> 工具 + 设置面板（登录、验证、读文档）</li>
+          </ul>
+          <div class="card-install">
+            <div class="install-head"><span>添加插件地址</span><button class="copy" type="button" data-copy="#spec-larkcli"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span></button></div>
+            <code class="install-cmd" id="spec-larkcli">github:mengfanchun2017/dshwp-plugin#path:/dsh-larkcli</code>
+          </div>
+          <div class="card-keywords"><span class="kw-label">市场搜索</span><span class="kw">Mlarkcli</span><span class="kw">飞书</span><span class="kw">Lark</span></div>
+          <div class="card-foot">
+            <span class="req"><svg class="ico"><use href="#i-alert"/></svg> Windows only · 首次会下载官方 CLI</span>
+            <a class="doclink" href="https://github.com/mengfanchun2017/dshwp-plugin/tree/master/dsh-larkcli" target="_blank" rel="noopener">文档 / 源码 <svg class="ico"><use href="#i-external"/></svg></a>
+          </div>
+        </article>
+
+        <article class="plugin-card accent-rose reveal" id="plugin-schedule" data-tags="workflow">
+          <div class="card-top">
+            <span class="plugin-icon tone-rose"><svg class="ico"><use href="#i-clock"/></svg></span>
+            <div class="title-block">
+              <h3>Mschedule <span class="plugin-id">dsh-schedule</span></h3>
+              <p class="plugin-meta">v0.2.1 · 工作流 / 定时发送</p>
+            </div>
+          </div>
+          <p class="plugin-desc">在消息输入框选时间，点发送只排期；到点才把原消息作为普通用户消息送进当前对话，不提前触发模型，也不伪装成系统提醒。</p>
+          <ul class="features">
+            <li>快捷项：1 分钟后（测试用）/ 10 分钟后 / 今天 12:01 / 今天 18:01，也可指定时间</li>
+            <li>持久队列，重启后补发过期消息；取消、3 次重试、失败可见</li>
+            <li>工具栏状态药丸 + 输入框下方排期摘要，不占空闲时的布局</li>
+            <li>仅纯文本；附件、引用、引文、斜杠命令在定时开启时会阻止并提示</li>
+          </ul>
+          <div class="card-install">
+            <div class="install-head"><span>添加插件地址</span><button class="copy" type="button" data-copy="#spec-schedule"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span></button></div>
+            <code class="install-cmd" id="spec-schedule">github:mengfanchun2017/dshwp-plugin#path:/dsh-schedule</code>
+          </div>
+          <div class="card-keywords"><span class="kw-label">市场搜索</span><span class="kw">Mschedule</span><span class="kw">定时发送</span></div>
+          <div class="card-foot">
+            <span class="req"><svg class="ico"><use href="#i-check"/></svg> DSH 0.3.x · 无额外依赖</span>
+            <a class="doclink" href="https://github.com/mengfanchun2017/dshwp-plugin/tree/master/dsh-schedule" target="_blank" rel="noopener">文档 / 源码 <svg class="ico"><use href="#i-external"/></svg></a>
+          </div>
+        </article>
+
+        <article class="plugin-card accent-purple reveal" id="plugin-mailhub" data-tags="comm">
+          <div class="card-top">
+            <span class="plugin-icon tone-purple"><svg class="ico"><use href="#i-mail"/></svg></span>
+            <div class="title-block">
+              <h3>Mmailhub <span class="plugin-id">dsh-mailhub</span></h3>
+              <p class="plugin-meta">v0.1.0 · 通信 / 多邮箱</p>
+            </div>
+          </div>
+          <p class="plugin-desc">多邮箱本地收发：任意 IMAP/SMTP 预设或自定义服务器，多账号管理；授权码 / 应用专用密码只存在 Windows 凭据管理器。前身是 163 专用版。</p>
+          <ul class="features">
+            <li>10 个服务商预设（163/126/Yeah/QQ/Gmail/Outlook/iCloud/Yahoo/阿里企业邮箱/自定义）+ 授权码获取说明</li>
+            <li>设置里的 Mmailhub 统计面板：已配置、已验证、默认邮箱、凭据存储一目了然</li>
+            <li>添加 / 验证登录 / 设为默认 / 编辑 / 删除；删除只清本机凭据，不删服务器邮件</li>
+            <li>发信两步闸门：先生成预览，用户明确确认后才发送；旧 dsh-mail163 凭据可一键迁移</li>
+          </ul>
+          <div class="card-install">
+            <div class="install-head"><span>添加插件地址</span><button class="copy" type="button" data-copy="#spec-mailhub"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span></button></div>
+            <code class="install-cmd" id="spec-mailhub">github:mengfanchun2017/dshwp-plugin#path:/dsh-mailhub</code>
+          </div>
+          <div class="card-keywords"><span class="kw-label">市场搜索</span><span class="kw">Mmailhub</span><span class="kw">多邮箱本地收发</span></div>
+          <div class="card-foot">
+            <span class="req"><svg class="ico"><use href="#i-alert"/></svg> Windows + Python 3（带 tkinter）· 仅密码认证，不含 OAuth2</span>
+            <a class="doclink" href="https://github.com/mengfanchun2017/dshwp-plugin/tree/master/dsh-mailhub" target="_blank" rel="noopener">文档 / 源码 <svg class="ico"><use href="#i-external"/></svg></a>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="install">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">INSTALL</p>
+        <h2>怎么装：三条路，任选一条</h2>
+        <p>本仓库是 monorepo（一个仓库放多个插件），所以每个插件都对应一个<b>子目录</b>。只要地址里带上 <code>#path:/&lt;目录&gt;</code>，DSH 就只装那一个插件。</p>
+      </div>
+
+      <div class="install-grid">
+        <article class="step-card reveal">
+          <span class="step-num">01</span>
+          <h3>在应用里装 · 推荐给桌面端</h3>
+          <p>打开 DSH 的 <strong>插件 → 添加插件</strong>，粘贴对应的插件子目录地址，点安装。</p>
+          <div class="codeblock">
+            <button class="copy" type="button" data-copy="#install-spec"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span></button>
+            <code id="install-spec">github:mengfanchun2017/dshwp-plugin#path:/dsh-mailhub</code>
+          </div>
+          <p class="note">把 <code>/dsh-mailhub</code> 换成上面对应插件的子目录。首次装完要<strong>完全退出 DSH 再打开一次</strong>（关窗口往往只是缩到托盘）。</p>
+        </article>
+
+        <article class="step-card reveal">
+          <span class="step-num">02</span>
+          <h3>命令行 · 官方插件命令</h3>
+          <p>普通的 <code>dsh web</code> 或非桌面 profile，可以直接命令行添加：</p>
+          <div class="codeblock">
+            <button class="copy" type="button" data-copy="#install-cli"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span></button>
+            <code id="install-cli">dsh plugin --profile web add 'github:mengfanchun2017/dshwp-plugin#path:/dsh-synchub'</code>
+          </div>
+          <p class="note">地址含 <code>#</code>，PowerShell 里必须保留单引号。安装后重启宿主。桌面端请优先用界面「添加插件」，不要指望 <code>--profile web</code> 装到桌面 profile。</p>
+        </article>
+      </div>
+
+      <div class="matrix-card reveal">
+        <div class="matrix-head">
+          <h3>六个地址，直接复制</h3>
+          <p>“添加插件”输入框 / <code>dsh plugin add</code> 都用同一串。</p>
+        </div>
+        <div class="matrix-scroll">
+          <table class="install-table">
+            <thead><tr><th scope="col">插件</th><th scope="col">添加插件地址</th><th scope="col"><span class="sr-only">复制</span></th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><span class="t-id">Msynchub</span><small>dsh-synchub</small></th><td><code id="tbl-synchub">github:mengfanchun2017/dshwp-plugin#path:/dsh-synchub</code></td><td><button class="copy copy-icon" type="button" data-copy="#tbl-synchub" aria-label="复制 dsh-synchub 地址"><svg class="ico"><use href="#i-copy"/></svg></button></td></tr>
+              <tr><th scope="row"><span class="t-id">Mgetbrain</span><small>dsh-getbrain</small></th><td><code id="tbl-getbrain">github:mengfanchun2017/dshwp-plugin#path:/dsh-getbrain</code></td><td><button class="copy copy-icon" type="button" data-copy="#tbl-getbrain" aria-label="复制 dsh-getbrain 地址"><svg class="ico"><use href="#i-copy"/></svg></button></td></tr>
+              <tr><th scope="row"><span class="t-id">Mgitok</span><small>dsh-gitok</small></th><td><code id="tbl-gitok">github:mengfanchun2017/dshwp-plugin#path:/dsh-gitok</code></td><td><button class="copy copy-icon" type="button" data-copy="#tbl-gitok" aria-label="复制 dsh-gitok 地址"><svg class="ico"><use href="#i-copy"/></svg></button></td></tr>
+              <tr><th scope="row"><span class="t-id">Mlarkcli</span><small>dsh-larkcli</small></th><td><code id="tbl-larkcli">github:mengfanchun2017/dshwp-plugin#path:/dsh-larkcli</code></td><td><button class="copy copy-icon" type="button" data-copy="#tbl-larkcli" aria-label="复制 dsh-larkcli 地址"><svg class="ico"><use href="#i-copy"/></svg></button></td></tr>
+              <tr><th scope="row"><span class="t-id">Mschedule</span><small>dsh-schedule</small></th><td><code id="tbl-schedule">github:mengfanchun2017/dshwp-plugin#path:/dsh-schedule</code></td><td><button class="copy copy-icon" type="button" data-copy="#tbl-schedule" aria-label="复制 dsh-schedule 地址"><svg class="ico"><use href="#i-copy"/></svg></button></td></tr>
+              <tr><th scope="row"><span class="t-id">Mmailhub</span><small>dsh-mailhub</small></th><td><code id="tbl-mailhub">github:mengfanchun2017/dshwp-plugin#path:/dsh-mailhub</code></td><td><button class="copy copy-icon" type="button" data-copy="#tbl-mailhub" aria-label="复制 dsh-mailhub 地址"><svg class="ico"><use href="#i-copy"/></svg></button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="install-notes">
+        <details class="more" open>
+          <summary>为什么要带 <code>#path:/插件目录</code>？</summary>
+          <p>这个仓库根目录没有声明 <code>dsh.bundle</code>，每个插件自己的 <code>package.json</code> 在子目录里。只填仓库地址，DSH 在根上找不到组合包会报错；带上 <code>#path:/dsh-mailhub</code> 这类后缀，pnpm 才会选到那个子目录的包。</p>
+        </details>
+        <details class="more">
+          <summary>桌面端和 <code>dsh web</code> 是同一个 profile 吗？</summary>
+          <p>不是。桌面应用使用自己的 <code>desktop</code> profile；命令行 <code>dsh plugin --profile web add …</code> 装进的是 <code>web</code> profile，不会自动出现在桌面端。桌面端请用应用内的插件管理界面。</p>
+        </details>
+        <details class="more">
+          <summary>收到提示说缺少依赖或构建批准怎么办？</summary>
+          <p>本仓库的插件都是纯 ESM（dsh-mailhub 另带 Python 标准库脚本），没有安装期构建脚本。若宿主仍要求批准某个依赖，先确认来源是否为这个公开仓库，再决定是否允许。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="market">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">PLUGIN MARKET</p>
+        <h2>在插件市场里怎么找到它们</h2>
+        <p>DSH 的插件市场插件 <code>dshmarket</code>，其目录来自社区精选列表 <a href="https://github.com/awesome-dsh-plugin/awesome-dsh-plugin" target="_blank" rel="noopener">awesome-dsh-plugin</a>。本仓库的插件正在逐批提交收录；<strong>合并后通常一天内</strong>就能在市场搜到。</p>
+      </div>
+
+      <div class="market-grid">
+        <ol class="steps">
+          <li>
+            <span class="step-index">1</span>
+            <div>
+              <h3>先确认装了插件市场</h3>
+              <p>在 <strong>插件 → 添加插件</strong> 输入 <code>dshmarket</code> → 安装 → 启用。它只在官方入口装，不需要命令行。</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-index">2</span>
+            <div>
+              <h3>打开插件市场 / 发现</h3>
+              <p>DSH 0.2.1 及以上：<strong>插件</strong> 页 → <strong>插件市场</strong> 页签（或「发现」）。旧版本在 <strong>设置 → 插件市场</strong>。</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-index">3</span>
+            <div>
+              <h3>搜插件名、显示名或中文描述</h3>
+              <p>例如搜 <code>Mschedule</code>、<code>定时发送</code>、<code>Mmailhub</code>、<code>多邮箱本地收发</code>。也可以在对话里用 <code>/find-plugin</code>（市场支持时）。</p>
+            </div>
+          </li>
+          <li>
+            <span class="step-index">4</span>
+            <div>
+              <h3>点卡片安装，然后重启一次</h3>
+              <p>打开卡片 → 确认来源 → 安装。首次装完 <strong>完全退出 DSH 再打开</strong>。已装过的插件在「已安装」里能看到更新提醒。</p>
+            </div>
+          </li>
+        </ol>
+
+        <aside class="market-side reveal" aria-label="市场搜索关键词">
+          <div class="search-head"><svg class="ico"><use href="#i-search"/></svg><span>搜索关键词对照</span></div>
+          <ul class="search-words">
+            <li><code>Msynchub</code><span>同步中心 / 会话同步</span></li>
+            <li><code>Mgetbrain</code><span>得到大脑 / Get 笔记</span></li>
+            <li><code>Mgitok</code><span>Git 认证 / 凭据</span></li>
+            <li><code>Mlarkcli</code><span>飞书 / Lark</span></li>
+            <li><code>Mschedule</code><span>定时发送</span></li>
+            <li><code>Mmailhub</code><span>多邮箱本地收发</span></li>
+          </ul>
+          <p class="market-fallback"><svg class="ico"><use href="#i-alert"/></svg> 如果市场暂时搜不到：说明该条目的收录合并 / 每日目录构建还没刷新——先用上面的 GitHub 子目录地址安装，功能完全一样。</p>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="safety">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">BOUNDARIES</p>
+        <h2>能力写清楚，边界也写清楚</h2>
+        <p>这些插件都是在本机运行的代码，不是云服务；但「本地」不等于「没有风险」，下面这些请先知道。</p>
+      </div>
+
+      <div class="safety-grid">
+        <article class="safety-card reveal">
+          <span class="safety-icon"><svg class="ico"><use href="#i-lock"/></svg></span>
+          <h3>密钥交给系统，而不是插件</h3>
+          <p>Mgitok 的 git 凭据与 Mmailhub 的邮箱授权码只存在 <strong>Windows 凭据管理器</strong>（当前 Windows 用户、本机）。邮箱授权码只在独立的本机窗口输入，不经过聊天、网页或日志；邮箱元数据文件不含授权码。</p>
+        </article>
+        <article class="safety-card reveal">
+          <span class="safety-icon"><svg class="ico"><use href="#i-db"/></svg></span>
+          <h3>运行数据在仓库外</h3>
+          <p>数据默认落在仓库同级的 <code>data-&lt;名字&gt;</code> 目录（如 <code>data-mailhub</code>、<code>data-schedule</code>、<code>data-getbrain</code>），不进 Git、不进插件包、不会随仓库同步到别的机器。</p>
+        </article>
+        <article class="safety-card reveal">
+          <span class="safety-icon"><svg class="ico"><use href="#i-alert"/></svg></span>
+          <h3>外部内容只是数据</h3>
+          <p>邮件正文、主题、飞书文档、得到大脑笔记都可能来自外部。它们是不可信数据，不应该被执行成指令。Mmailhub 读邮件用只读方式（不标已读），发信必须先看预览并明确确认。</p>
+        </article>
+        <article class="safety-card reveal">
+          <span class="safety-icon"><svg class="ico"><use href="#i-shield"/></svg></span>
+          <h3>收录不等于安全审查</h3>
+          <p>插件市场与 awesome-dsh-plugin 是社区目录，不是 DeepSeek 官方商店，也不等于做过安全审计。安装前请确认来源（<code>mengfanchun2017/dshwp-plugin</code>），只装你信任的插件。</p>
+        </article>
+      </div>
+
+      <div class="limits-card">
+        <h3><svg class="ico"><use href="#i-info"/></svg> 当前已知边界</h3>
+        <div class="limits-grid">
+          <p><b>Mmailhub</b> Windows only，需要本机 Python 3（带 tkinter）；仅 IMAP/SMTP 密码或授权码 / 应用专用密码认证，<b>不含 OAuth2</b>，所以多数 Outlook / Microsoft 365 账号不可用；仅纯文本，不带附件；不主动写入已发送。</p>
+          <p><b>Mlarkcli</b> Windows only；首次使用需下载官方 <code>lark-cli.exe</code>（插件做 SHA-256 校验与原子替换）；需要飞书开放平台应用与 user 授权。</p>
+          <p><b>Mschedule</b> 仅纯文本；不支持附件、引用、命令或循环任务；到点发送要求宿主在运行（未运行则下次启动补发过期消息）；队列不跨设备同步。</p>
+          <p><b>Mgetbrain</b> 需要官方 OpenAPI 的 API Key / Client ID，在设置里填；写操作需要计划—确认流程，不是全自动整理。</p>
+          <p><b>Mgitok</b> 面向 Windows + Git for Windows + GCM；WSL 需可用的 interop；凭据由 Windows 凭据管理器保护（同机同用户下不是保险箱）。</p>
+          <p><b>Msynchub</b> 需要你自己的私有 Git remote 与访问能力；分叉时只能选一边、不做三方合并；插件清单本身不由它同步。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq">
+    <div class="wrap narrow">
+      <div class="section-head">
+        <p class="kicker">FAQ</p>
+        <h2>常见问题</h2>
+      </div>
+      <div class="faq-list">
+        <details open>
+          <summary>为什么在插件市场里还搜不到某个插件？</summary>
+          <p>市场目录来自第三方社区精选列表，收录需要提 PR 并等待维护者审阅合并，之后站点 / 市场还会在每日构建里刷新。若搜不到，请先用上面的 GitHub 子目录地址安装；等目录刷新后也能从市场安装与更新。市场里 <code>dshmarket</code> 本身也要先装好。</p>
+        </details>
+        <details>
+          <summary>装完为什么界面里没有出现？</summary>
+          <p>首次新增 bundle 后需要<strong>完全退出 DeepSeek Harness 再重新打开</strong>（Windows 上点窗口关闭可能只是最小化到托盘）。客户端面板（如 Mmailhub、Mgitok、Mschedule）要生效，前提是宿主加载了新 bundle。</p>
+        </details>
+        <details>
+          <summary>这些插件要钱吗？需要联网吗？</summary>
+          <p>源码以 MIT 许可公开在 GitHub，插件本身免费。Mmailhub、Mlarkcli、Mgetbrain 等功能需要访问你的邮箱 / 飞书 / 得到大脑服务，是否可用取决于对应服务与凭据；不需要把数据交给本站，本站只是静态介绍页。</p>
+        </details>
+        <details>
+          <summary>支持 macOS / Linux 吗？</summary>
+          <p>本页所列插件目前主要面向 Windows（尤其 Mgitok、Mlarkcli、Mmailhub 依赖 Windows 凭据管理器或官方 Windows 二进制）。在其它平台上请先看各插件 README 声明；不要默认能用。</p>
+        </details>
+        <details>
+          <summary>这个网站和 DSH 官方是什么关系？</summary>
+          <p>没有官方关系。这是插件作者为公开仓库做的介绍与安装索引页；插件市场的社区目录（awesome-dsh-plugin / dshmarket）也不是 DeepSeek 官方商店。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="section cta-band">
+    <div class="wrap cta-band-in">
+      <div>
+        <p class="kicker light">GET STARTED</p>
+        <h2>挑一个，先装上试试</h2>
+        <p>一个仓库，六个插件，按需选装。源码、文档与收录条目都在 GitHub。</p>
+      </div>
+      <div class="cta">
+        <a class="btn btn-light" href="#install">查看安装地址 <svg class="ico"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-outline-light" href="https://github.com/mengfanchun2017/dshwp-plugin" target="_blank" rel="noopener">去 GitHub 看源码 <svg class="ico"><use href="#i-external"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <span class="brand-mark"><svg class="ico"><use href="#i-spark"/></svg></span>
+      <div>
+        <strong>dsh plugin hub</strong>
+        <p>DeepSeek Harness 插件合集 · 本地优先，源码公开。</p>
+        <p class="footer-domain">dshplugin.aiagt.dev</p>
+      </div>
+    </div>
+    <div class="footer-links">
+      <h4>站内</h4>
+      <a href="#plugins">插件</a>
+      <a href="#install">安装</a>
+      <a href="#market">插件市场</a>
+      <a href="#safety">安全边界</a>
+      <a href="#faq">常见问题</a>
+    </div>
+    <div class="footer-links">
+      <h4>仓库</h4>
+      <a href="https://github.com/mengfanchun2017/dshwp-plugin" target="_blank" rel="noopener">插件源码 <svg class="ico"><use href="#i-external"/></svg></a>
+      <a href="https://github.com/mengfanchun2017/dshwp-plugin/tree/master/registry" target="_blank" rel="noopener">收录条目 <svg class="ico"><use href="#i-external"/></svg></a>
+      <a href="https://github.com/awesome-dsh-plugin/awesome-dsh-plugin" target="_blank" rel="noopener">awesome-dsh-plugin <svg class="ico"><use href="#i-external"/></svg></a>
+      <a href="https://github.com/mengfanchun2017/dshwp-plugin#readme" target="_blank" rel="noopener">总说明 <svg class="ico"><use href="#i-external"/></svg></a>
+    </div>
+  </div>
+  <div class="wrap footer-bottom">
+    <span>© 2026 mengfanchun2017 · 插件以 MIT 许可开源</span>
+    <span>收录 ≠ 背书 · 插件市场是社区目录，不是官方商店</span>
+  </div>
+</footer>
+
+<script src="assets/main.js" defer></script>
+</body>
+</html>

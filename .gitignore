@@ -71,3 +71,6 @@ _diag_*.js
 # 它们是本机恢复手段，不是源码；入库只会让历史无意义膨胀。
 **/*.bak-*
 *.bak-*
+# Cloudflare Wrangler 本地产物
+.wrangler/
+.wrangler-dry-run/

@@ -6,9 +6,9 @@ dshmarket 的目录来自社区列表 [`awesome-dsh-plugin`](https://github.com/
 
 | 插件 | 分类 | 上游 PR |
 |---|---|---|
-| dsh-schedule | workflow | [#25973](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25973)（已开，检查通过，等待维护者合并） |
-| dsh-gitok / dsh-synchub / dsh-getbrain | security / workflow / memory | 见根 README / PR |
-| dsh-larkcli / dsh-mailhub | notify / identity | 见根 README / PR |
+| dsh-schedule | workflow | [#25973](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25973)（已开，PR check / Submission gate 通过，等待维护者合并） |
+| dsh-gitok / dsh-synchub / dsh-getbrain | security / workflow / memory | [#26046](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26046)（已开，检查通过） |
+| dsh-larkcli / dsh-mailhub | notify / identity | [#26047](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26047)（已开，检查通过） |
 
 ## 规则速查
 

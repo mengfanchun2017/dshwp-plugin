@@ -35,6 +35,16 @@
 - **收录前提**：仓库公开、有 `dsh-plugin` topic、子目录 package.json 声明 `dsh.bundle.patch`；本仓库均满足。提交的条目文件副本在 [registry/](<registry/README.md>)（见该目录 README）。
 - 装好后权限/依赖：dsh-larkcli 需要下载官方 lark-cli.exe（插件自带安装）；dsh-mailhub 需要 Windows + python（带 tkinter）；其余主要为纯 JS。DSH 版本要求见各插件 `engines.dsh`。
 
+## 官网 / 插件介绍页：dshplugin.aiagt.dev
+
+- 页面：`https://dshplugin.aiagt.dev/`（Cloudflare Workers Static Assets；纯静态，无外部字体/脚本/图片请求，无后端）。
+- 源文件：`site/index.html`、`site/assets/style.css`、`site/assets/main.js`、`site/_headers`、`site/robots.txt`、`site/sitemap.xml`、`site/favicon.svg`；说明见 [site/README.md](<site/README.md>)。
+- 部署配置：根 `wrangler.toml`（Worker `dshplugin-site`，`[assets] directory = "./site"`，自定义域 `dshplugin.aiagt.dev`，`workers_dev = false`、`preview_urls = false`）+ `.github/workflows/deploy-site.yml`。
+- 自动部署路线与 dentalsys 相同：**push `master`**（改动 `site/**` / `wrangler.toml` / `tools/site-check.mjs` / `.github/workflows/deploy-site.yml` / `dsh-*/package.json`）→ GitHub Actions 跑 `node --test tools/site-check.mjs` → `npx --yes wrangler@4.176.0 deploy`。也可手动 `workflow_dispatch`。不启用 Cloudflare Workers Builds 原生 Git 集成（避免双路部署）。
+- 仓库 Secrets 已配置（2026-12-24）：`CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID`（值不入库/不进文档）。Cloudflare 账号 `5192160baada0e4c17bd481e83f09d52`，zone `aiagt.dev`（`d8959d77d460358a9851a8cc812496d3`）。
+- `site/` 内容：6 个插件的介绍 + 三种安装方式（应用内「添加插件」/ 官方插件命令 `dsh plugin --profile web add` + 插件市场搜索步骤）+ 已知边界。页面版本号与各插件 `package.json` 由 `tools/site-check.mjs` 对齐检查；改插件版本/安装地址/关键词要同批改页面。
+- 本地预览与检查：`Start-Process site\index.html`（直接浏览器打开）或 `npx wrangler@4.176.0 dev`；检查命令 `node --test tools/site-check.mjs`。站点页面是 2026-12-24 的静态内容，收录状态写的是「逐批提交中，合并后通常一天内可搜」。
+
 ## 现在有几个仓库
 
 **两个**，不是三个。0.3 起会话与配置合并到同一个同步引擎下，但**仍分两个 Git 仓库**：
