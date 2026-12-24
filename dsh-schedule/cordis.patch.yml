@@ -1,6 +1,6 @@
-# dsh-schedulesend bundle patch
+# dsh-schedule bundle patch
 # Host half: delayed messages + local same-origin HTTP endpoints.
 # Browser half: composer toolbar control and a compact dock status line.
 - insert:
-    - id: dsh-schedulesend
-      name: 'dsh-schedulesend'
+    - id: dsh-schedule
+      name: 'dsh-schedule'

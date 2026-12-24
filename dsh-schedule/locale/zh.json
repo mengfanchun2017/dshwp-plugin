@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Mschedulesend",
+    "title": "Mschedule",
     "description": "在消息输入框选择时间；点发送只做排期，到点才把原消息送入当前对话。"
   }
 }

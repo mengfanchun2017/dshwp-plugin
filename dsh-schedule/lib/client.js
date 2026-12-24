@@ -1,10 +1,10 @@
 (function () {
   'use strict';
 
-  const ID = 'dsh-schedulesend';
-  const NS = 'schedulesend';
-  const API = '/api/dsh-schedulesend';
-  const PATCH_KEY = Symbol.for('dsh-schedulesend.submit-patch.v1');
+  const ID = 'dsh-schedule';
+  const NS = 'dsh-schedule';
+  const API = '/api/dsh-schedule';
+  const PATCH_KEY = Symbol.for('dsh-schedule.submit-patch.v1');
   const POLL_MS = 2000;
   const REQUEST_TIMEOUT_MS = 10000;
   let React = null;
@@ -12,6 +12,10 @@
   const zh = {
     trigger: '定时',
     triggerTitle: '定时发送：选择发送时间',
+    triggerPendingTitle: '有定时消息，点击查看或管理。下一条：{time}',
+    triggerPending: '已定时 · {time}',
+    triggerPendingMulti: '{n} 条已定时',
+    triggerPendingFailed: '{n} 条未发送',
     armedTitle: '定时发送已开启，到点才发送。点击修改时间：{time}',
     scheduling: '正在定时…',
     disarm: '关闭定时发送',
@@ -58,6 +62,10 @@
   const en = {
     trigger: 'Schedule',
     triggerTitle: 'Schedule send: choose a send time',
+    triggerPendingTitle: 'Scheduled messages; click to view or manage. Next: {time}',
+    triggerPending: 'Scheduled · {time}',
+    triggerPendingMulti: '{n} scheduled',
+    triggerPendingFailed: '{n} not sent',
     armedTitle: 'Schedule send is on; the message is delivered at the chosen time. Click to change: {time}',
     scheduling: 'Scheduling…',
     disarm: 'Turn off schedule send',
@@ -107,6 +115,9 @@
     '.sds-btn{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 7px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1;white-space:nowrap;cursor:pointer;transition:background .12s ease,color .12s ease,border-color .12s ease}',
     '.sds-btn:hover:not(:disabled){background:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent);color:var(--dsw-alias-label-primary)}',
     '.sds-btn[aria-expanded="true"]{background:color-mix(in srgb,var(--dsw-alias-label-primary) 6%,transparent);color:var(--dsw-alias-label-primary)}',
+    '.sds-btn-pending{color:var(--dsw-alias-brand-primary)}',
+    '.sds-btn-pending:hover:not(:disabled){color:var(--dsw-alias-brand-primary)}',
+    '.sds-btn-attention,.sds-btn-attention:hover:not(:disabled){color:var(--dsw-alias-state-error-primary)}',
     '.sds-btn:focus-visible,.sds-pill:focus-visible,.sds-clear:focus-visible,.sds-icon:focus-visible,.sds-chip:focus-visible,.sds-link:focus-visible,.sds-primary:focus-visible,.sds-input:focus-visible,.sds-dock-link:focus-visible,.sds-dock-x:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
     '.sds-armed{gap:1px}',
     '.sds-pill{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 5px 0 8px;border:1px solid color-mix(in srgb,var(--dsw-alias-brand-primary) 38%,var(--dsw-alias-border-l1));border-radius:8px;background:color-mix(in srgb,var(--dsw-alias-brand-primary) 9%,transparent);color:var(--dsw-alias-brand-primary);font-size:12px;font-weight:500;line-height:1;white-space:nowrap;cursor:pointer;font-variant-numeric:tabular-nums}',
@@ -746,6 +757,8 @@
       ? (armed.dueAt <= Date.now() ? runtime.t('expiredShort') : dueLabel)
       : '';
     const draftText = input && typeof input.draft === 'string' ? input.draft : '';
+    const jobs = Array.isArray(state.jobs) ? state.jobs : [];
+    const pendingJobs = jobs.filter(job => job.status !== 'failed');
 
     const seedDraft = () => {
       const current = runtime.get(sessionId);
@@ -798,30 +811,49 @@
       }
     };
 
-    const trigger = armed
-      ? React.createElement('button', {
-          ref: triggerRef, type: 'button', className: 'sds-pill',
-          title: runtime.t('armedTitle', { time: dueLabel }),
-          'aria-label': runtime.t('armedTitle', { time: dueLabel }),
-          'aria-haspopup': 'dialog', 'aria-expanded': open,
-          disabled: state.pending, onClick: openPanel,
-        },
-          clockIcon(13),
-          React.createElement('span', null, state.pending ? runtime.t('scheduling') : selectedLabel),
-        )
-      : React.createElement('button', {
-          ref: triggerRef, type: 'button', className: 'sds-btn',
-          title: runtime.t('triggerTitle'), 'aria-label': runtime.t('triggerTitle'),
-          'aria-haspopup': 'dialog', 'aria-expanded': open,
-          onClick: openPanel,
-        },
-          clockIcon(14),
-          React.createElement('span', { className: 'sds-btn-label' }, runtime.t('trigger')),
-        );
+    let trigger;
+    if (armed) {
+      trigger = React.createElement('button', {
+        ref: triggerRef, type: 'button', className: 'sds-pill',
+        title: runtime.t('armedTitle', { time: dueLabel }),
+        'aria-label': runtime.t('armedTitle', { time: dueLabel }),
+        'aria-haspopup': 'dialog', 'aria-expanded': open,
+        disabled: state.pending, onClick: openPanel,
+      },
+        clockIcon(13),
+        React.createElement('span', null, state.pending ? runtime.t('scheduling') : selectedLabel),
+      );
+    } else {
+      const nextPending = pendingJobs[0];
+      const failedOnly = pendingJobs.length === 0 && jobs.length > 0;
+      const nextTime = nextPending ? formatDue(nextPending.dueAt, lang) : '';
+      let label = runtime.t('trigger');
+      let title = runtime.t('triggerTitle');
+      let triggerClass = 'sds-btn';
+      if (failedOnly) {
+        label = runtime.t('triggerPendingFailed', { n: jobs.length });
+        title = runtime.t('triggerPendingTitle', { time: formatDue(jobs[0].dueAt, lang) });
+        triggerClass = 'sds-btn sds-btn-attention';
+      } else if (jobs.length > 0) {
+        label = jobs.length === 1
+          ? runtime.t('triggerPending', { time: nextTime })
+          : runtime.t('triggerPendingMulti', { n: pendingJobs.length });
+        title = runtime.t('triggerPendingTitle', { time: nextTime });
+        triggerClass = 'sds-btn sds-btn-pending';
+      }
+      trigger = React.createElement('button', {
+        ref: triggerRef, type: 'button', className: triggerClass,
+        title, 'aria-label': title,
+        'aria-haspopup': 'dialog', 'aria-expanded': open,
+        onClick: openPanel,
+      },
+        clockIcon(14),
+        React.createElement('span', { className: 'sds-btn-label' }, label),
+      );
+    }
 
     let panel = null;
     if (open && position) {
-      const jobs = state.jobs || [];
       const quickButtons = [1, 5, 30].map(minutes => React.createElement('button', {
         key: `quick-${minutes}`, type: 'button', className: 'sds-chip',
         disabled: state.pending, onClick: () => chooseQuick(minutes),
@@ -1017,32 +1049,32 @@
             disposeZh();
             disposeEn();
           };
-        }, 'dsh-schedulesend: locale dictionaries');
+        }, 'dsh-schedule: locale dictionaries');
 
         ctx.effect(() => {
           if (typeof document === 'undefined' || !document.head) return undefined;
           const style = document.createElement('style');
-          style.setAttribute('data-dsh-schedulesend', '');
+          style.setAttribute('data-dsh-schedule', '');
           style.textContent = CSS;
           document.head.appendChild(style);
           return () => style.remove();
-        }, 'dsh-schedulesend: styles');
+        }, 'dsh-schedule: styles');
 
         activeRuntime = createRuntime(ctx);
         ctx.effect(() => () => {
           if (activeRuntime) activeRuntime.dispose();
           activeRuntime = null;
-        }, 'dsh-schedulesend: runtime');
+        }, 'dsh-schedule: runtime');
 
         ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
           name: 'conversation.input.right',
-          id: 'dsh-schedulesend-toolbar',
+          id: 'dsh-schedule-toolbar',
           order: 6,
         }, Toolbar));
 
         ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
           name: 'conversation.composer.dock',
-          id: 'dsh-schedulesend-dock',
+          id: 'dsh-schedule-dock',
           order: 5,
         }, Dock));
       }

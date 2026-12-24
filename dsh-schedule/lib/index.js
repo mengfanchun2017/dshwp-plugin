@@ -1,20 +1,20 @@
 /**
- * dsh-schedulesend · Host half
+ * dsh-schedule · Host half
  *
  * Stores delayed text messages and admits each one through the ordinary Session
  * prompt path when its due time arrives. Nothing is sent to the Session (or the
  * model) before that moment. The queue lives outside the repository in
- * `data-schedulesend/queue.json` (or Config.dataDir when set).
+ * `data-schedule/queue.json` (or Config.dataDir when set).
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
-export const name = 'dsh-schedulesend';
+export const name = 'dsh-schedule';
 export const inject = ['webServer'];
 
-const API = '/api/dsh-schedulesend';
+const API = '/api/dsh-schedule';
 const QUEUE_VERSION = 1;
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
 const MAX_ATTEMPTS = 3;
@@ -22,21 +22,21 @@ const RETRY_BACKOFF_MS = 5_000;
 const PROMPT_TIMEOUT_MS = 20_000;
 const MAX_TIMER_DELAY_MS = 2_147_000_000;
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_DATA_DIR = path.resolve(HERE, '..', '..', '..', 'data-schedulesend');
+const DEFAULT_DATA_DIR = path.resolve(HERE, '..', '..', '..', 'data-schedule');
 
 function log(ctx, level, message) {
   try {
     const logger = ctx && ctx.logger;
     if (logger && typeof logger[level] === 'function') {
-      logger[level](`[dsh-schedulesend] ${message}`);
+      logger[level](`[dsh-schedule] ${message}`);
       return;
     }
     if (typeof logger === 'function') {
-      logger(`[dsh-schedulesend] ${message}`);
+      logger(`[dsh-schedule] ${message}`);
       return;
     }
   } catch { /* logging must never break delivery */ }
-  if (level === 'error') console.error(`[dsh-schedulesend] ${message}`);
+  if (level === 'error') console.error(`[dsh-schedule] ${message}`);
 }
 
 function resolveDataFile(config) {
@@ -279,7 +279,7 @@ export class MessageDeliveryQueue {
     if (typeof timeout.unref === 'function') timeout.unref();
     try {
       await controller.prompt({
-        requestId: `schedulesend-${job.id}`,
+        requestId: `schedule-${job.id}`,
         sessionId: job.sessionId,
         mode: 'queue',
         content: [{ type: 'text', text: job.text }],
@@ -495,7 +495,7 @@ export function apply(ctx, config = {}) {
   ctx.effect(() => {
     void queue.start().catch((error) => log(ctx, 'error', `queue start failed: ${safeError(error)}`));
     return () => queue.dispose();
-  }, 'dsh-schedulesend: delivery queue');
+  }, 'dsh-schedule: delivery queue');
 
   ctx.effect(() => {
     const disposers = routesFor(queue).map(route => ctx.webServer.register(route));
@@ -504,7 +504,7 @@ export function apply(ctx, config = {}) {
         try { dispose(); } catch { /* already disposed with the server */ }
       }
     };
-  }, 'dsh-schedulesend: routes');
+  }, 'dsh-schedule: routes');
 }
 
 export const __test = {

@@ -64,7 +64,7 @@ function makeCtx(controller) {
 
 test('default data directory is outside the plugin checkout', () => {
   const { dir, file } = __test.resolveDataFile({});
-  assert.equal(path.basename(dir), 'data-schedulesend');
+  assert.equal(path.basename(dir), 'data-schedule');
   assert.equal(path.basename(file), 'queue.json');
   assert.ok(!dir.startsWith(path.resolve(__test.DEFAULT_DATA_DIR, '..', 'dw-plugin')));
 });
@@ -82,7 +82,7 @@ test('validateCreate rejects bad input and accepts a future trimmed message', ()
 });
 
 test('create does not prompt early; due time sends the exact text once through the normal session prompt path', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-schedulesend-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-schedule-'));
   const calls = [];
   const controller = { prompt: async (request, signal) => { calls.push({ request, signal }); return { accepted: true }; } };
   const queue = new MessageDeliveryQueue(makeCtx(controller), path.join(dir, 'queue.json'), () => {});
@@ -107,7 +107,7 @@ test('create does not prompt early; due time sends the exact text once through t
     assert.equal(onDisk.jobs.length, 1);
 
     assert.equal(await waitFor(() => calls.length === 1), true, 'delivery arrives after due time');
-    assert.equal(calls[0].request.requestId, `schedulesend-${job.id}`);
+    assert.equal(calls[0].request.requestId, `schedule-${job.id}`);
     assert.equal(calls[0].request.sessionId, 's1');
     assert.equal(calls[0].request.mode, 'queue');
     assert.deepEqual(calls[0].request.content, [{ type: 'text', text: 'remember the milk' }]);
@@ -126,7 +126,7 @@ test('create does not prompt early; due time sends the exact text once through t
 });
 
 test('pending jobs survive a host restart and overdue messages are delivered by the next runtime', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-schedulesend-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-schedule-'));
   const file = path.join(dir, 'queue.json');
   const calls = [];
   const controller = { prompt: async (request) => { calls.push(request); return { accepted: true }; } };
@@ -150,7 +150,7 @@ test('pending jobs survive a host restart and overdue messages are delivered by 
         return calls.length === 1;
       }), true, 'overdue job is delivered on startup');
       assert.equal(calls[0].content[0].text, 'after restart');
-      assert.equal(calls[0].requestId, 'schedulesend-job-restart');
+      assert.equal(calls[0].requestId, 'schedule-job-restart');
       assert.equal(await waitFor(async () => JSON.parse(await fs.readFile(file, 'utf8')).jobs.length === 0), true);
     } finally {
       await second.dispose();
@@ -162,7 +162,7 @@ test('pending jobs survive a host restart and overdue messages are delivered by 
 });
 
 test('cancel removes the stored job and prevents delivery; repeated cancel reports missing', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-schedulesend-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-schedule-'));
   const calls = [];
   const controller = { prompt: async (request) => { calls.push(request); return { accepted: true }; } };
   const queue = new MessageDeliveryQueue(makeCtx(controller), path.join(dir, 'queue.json'), () => {});
@@ -191,7 +191,7 @@ test('cancel removes the stored job and prevents delivery; repeated cancel repor
 });
 
 test('a transient failure is retried with the same requestId; a permanent failure stays visible and can be cancelled', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-schedulesend-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-schedule-'));
   const calls = [];
   let failFirst = true;
   const controller = {
@@ -233,7 +233,7 @@ test('a transient failure is retried with the same requestId; a permanent failur
 });
 
 test('routes enforce method, origin, content type, and id errors', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-schedulesend-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-schedule-'));
   const queue = new MessageDeliveryQueue(makeCtx(undefined), path.join(dir, 'queue.json'), () => {});
   const routes = routesFor(queue);
   try {
@@ -261,7 +261,7 @@ test('routes enforce method, origin, content type, and id errors', async () => {
 });
 
 test('apply registers a queue lifecycle and three routes, and tears them down', async () => {
-  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-schedulesend-'));
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-schedule-'));
   const effects = [];
   const routes = [];
   const ctx = {

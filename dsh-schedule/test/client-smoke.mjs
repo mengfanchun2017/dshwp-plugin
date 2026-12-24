@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const clientPath = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'lib', 'client.js');
-const API = '/api/dsh-schedulesend';
+const API = '/api/dsh-schedule';
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -46,7 +46,7 @@ async function loadClient(fetchImpl) {
   vm.createContext(sandbox);
   vm.runInContext(source, sandbox, { filename: 'client.js' });
   assert.equal(loaded.length, 1);
-  assert.equal(loaded[0].id, 'dsh-schedulesend');
+  assert.equal(loaded[0].id, 'dsh-schedule');
   return loaded[0];
 }
 
@@ -109,7 +109,7 @@ function createHarness() {
     },
     locale: {
       register(ns, locale, dict) {
-        assert.equal(ns, 'schedulesend');
+        assert.equal(ns, 'dsh-schedule');
         dicts.set(locale, dict);
         return () => {};
       },
@@ -175,7 +175,7 @@ test('client module loads, publishes locale/display metadata shapes, and registe
     assert.equal(name, 'react');
     return ReactStub;
   });
-  assert.equal(mod.name, 'dsh-schedulesend');
+  assert.equal(mod.name, 'dsh-schedule');
   assert.deepEqual([...mod.inject].sort(), ['conversation', 'locale', 'sessions', 'slots']);
   mod.apply(harness.ctx);
 
@@ -186,8 +186,8 @@ test('client module loads, publishes locale/display metadata shapes, and registe
   assert.equal(new Set(Object.keys(zh)).size, Object.keys(zh).length);
   assert.equal(harness.registrations.length, 2);
   assert.deepEqual(harness.registrations.map(item => item.options.name).sort(), ['conversation.composer.dock', 'conversation.input.right']);
-  assert.equal(harness.registrations.find(item => item.options.id === 'dsh-schedulesend-toolbar').options.order, 6);
-  assert.equal(harness.registrations.find(item => item.options.id === 'dsh-schedulesend-dock').options.order, 5);
+  assert.equal(harness.registrations.find(item => item.options.id === 'dsh-schedule-toolbar').options.order, 6);
+  assert.equal(harness.registrations.find(item => item.options.id === 'dsh-schedule-dock').options.order, 5);
   assert.ok(harness.runtime, 'runtime exists');
   mod.__runtime().dispose();
 });

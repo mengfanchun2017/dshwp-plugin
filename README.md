@@ -84,7 +84,7 @@ C:\dsh\dshplug\
 │  ├─ BOOTSTRAP.md    # 怎么做（安装/验证/排错/换机/升级）
 │  ├─ ADR.md          # 为什么（九条决策 + 反面代价）
 │  └─ lark-cli-win\   # 官方二进制（不入 git，脚本补）
-├─ dsh-schedulesend\  ← 插件 6：定时发送（v0.1.0 active；界面显示 Mschedulesend）
+├─ dsh-schedule\      ← 插件 6：定时发送（v0.2.0 active；界面显示 Mschedule；原名 dsh-schedulesend）
 │  ├─ package.json    # dsh.bundle.patch + dsh.client；会话输入框工具栏与 dock
 │  ├─ cordis.patch.yml
 │  ├─ lib\index.js    # 持久队列 + 到点 sessionController.prompt + 同源接口

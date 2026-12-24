@@ -227,7 +227,7 @@ git log -3 --oneline
       - "dw-plugin/dsh-gitok"
       - "dw-plugin/dsh-larkcli"
       - "dw-base/demo-rag/dsh-rag"
-      - "dw-plugin/dsh-schedulesend"
+      - "dw-plugin/dsh-schedule"
 ```
 
 - `root`/`base` 是**启动期**配置（HMR 插件 apply 时建 watcher）→ **改完要完全退出 DSH 再打开**，之后就不用了。

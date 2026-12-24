@@ -1,6 +1,6 @@
-# dsh-schedulesend · 为什么这样设计
+# dsh-schedule · 为什么这样设计
 
-> 本文回答**为什么**：结论 → 理由 → 反面代价 → 已否决方案。操作看 [README.md](README.md)，安装验证看 [BOOTSTRAP.md](BOOTSTRAP.md)。版本 0.1.0 / 2026-12-23 / DSH 0.3.0-rc.4 / desktop。
+> 本文回答**为什么**：结论 → 理由 → 反面代价 → 已否决方案。操作看 [README.md](README.md)，安装验证看 [BOOTSTRAP.md](BOOTSTRAP.md)。版本 0.2.0 / 2026-12-24 / DSH 0.3.0-rc.4 / desktop。
 
 | 文档 | 回答什么 | 什么时候看 |
 |---|---|---|
@@ -29,13 +29,13 @@
 
 ## ADR-002：宿主持久队列 + 到点走 `sessionController.prompt`，复刻普通用户消息
 
-**结论**：浏览器只把 `{sessionId,text,dueAt,timeZone}` 交给宿主同源接口，立即返回；宿主把任务写到 `data-schedulesend/queue.json`、设单个最早到期定时器，到点调用 `ctx.sessionController.prompt({requestId: 'schedulesend-'+job.id, sessionId, mode:'queue', content:[{type:'text',text}], clientTimeZone})`。不直接调用正式 Schedule UI，也不把指令包成 `[SCHEDULE REMINDER]`。
+**结论**：浏览器只把 `{sessionId,text,dueAt,timeZone}` 交给宿主同源接口，立即返回；宿主把任务写到 `data-schedule/queue.json`、设单个最早到期定时器，到点调用 `ctx.sessionController.prompt({requestId: 'schedule-'+job.id, sessionId, mode:'queue', content:[{type:'text',text}], clientTimeZone})`。不直接调用正式 Schedule UI，也不把指令包成 `[SCHEDULE REMINDER]`。
 
 **理由**：
 - 到点前 Session 日志没有这条用户消息、没有 Assistant 回复，满足「不进行任何处理」；
 - 到点时 `mode:'queue'` 是普通消息的排队语义，消息来源 `user`，文本保持原文（只 trim 首尾），不经过模型改写；`sessionController.prompt` 会自动恢复冷会话，效果与用户此刻发送一致；
 - `requestId` 固定在任务 id 上，SessionController 的接收回执会在重试/崩溃补发时去重；宿主持久队列使刷新、切会话、重启不丢消息（宿主不在时重启后补发过期的一次性消息）；
-- 本地 `/api/dsh-schedulesend/*` 只走 `webServer` 同源认证（未带凭据直接 `curl` 为 401），额外守卫拒绝 cross-site、异源 Origin 和非 JSON 写请求。
+- 本地 `/api/dsh-schedule/*` 只走 `webServer` 同源认证（未带凭据直接 `curl` 为 401），额外守卫拒绝 cross-site、异源 Origin 和非 JSON 写请求。
 
 **反面代价**：
 - 插件自己拥有定时器、JSON 持久化与重试逻辑，坏文件/磁盘满要自己处理；`queue.json` 只是本机文件，**不跨机同步**，不随 synchub 走；
@@ -52,15 +52,17 @@
 
 ## ADR-003：输入框工具栏中性触发 + 仅相关时出现的一行 dock 摘要
 
-**结论**：工具栏 `conversation.input.right` 添加 order 6 的小按钮：未选中是透明弱色的时钟+「定时」；选中是品牌色时间药丸 + 独立 ×；整个选择面板 portal 到 document.body，`position:fixed` 按锚点手动计算、靠上/靠下自动翻转、最大高度受视口限制。输入框下方 `conversation.composer.dock` 只在 `armed || jobs.length>0 || error` 时渲染一行 `inline-flex` 摘要（启用行显示当前草稿预览；已排期显示时间/摘要/数量；失败错误色可关）。空闲状态不占任何 DOM。
+**结论**：工具栏 `conversation.input.right` 添加 order 6 的小按钮，共四态：空闲是透明弱色的时钟+「定时」；选中是品牌色时间药丸 + 独立 ×；已排期但未选中是品牌色的「已定时 · 时间」（多条「N 条已定时」）；只有失败项时是错误色「N 条未发送」。整个选择面板 portal 到 document.body，`position:fixed` 按锚点手动计算、靠上/靠下自动翻转、最大高度受视口限制。输入框下方 `conversation.composer.dock` 只在 `armed || jobs.length>0 || error` 时渲染一行 `inline-flex` 摘要（启用行显示当前草稿预览；已排期显示时间/摘要/数量；失败错误色可关）。空闲状态 dock 不占任何 DOM。
 
 **理由**：
 - 用户要求「选中与否、选中时间、信息要清晰但不要太碍眼、不要影响正常输入输出」；常驻 banner、改变发送按钮图形/原生 Tooltip 会抢输入；一个中性文字按钮+仅在需要时出现的一行弱色摘要兼顾状态可见和不打扰；
+- **实测补充（2026-12-24）**：空白新会话的 hero 输入框不渲染 `conversation.composer.dock`（`InputBar.tsx` 只在 `variant === 'composer'` 时渲染），发送排期后若工具栏直接回到中性「定时」，首屏用户会看不到已排期反馈。故工具栏自己带排期态/失败态，dock 只在普通会话里做增强；两种输入条都能看到状态；
 - 入口、状态、详情分三层：工具栏=开关/时间，dock 一行=当前影响，点面板=换时间/逐条取消，不把管理列表常驻；
 - 样式只用 `--dsw-alias-*` 语义色（brand/border/label/bg/error）+ `color-mix`，深/浅色主题由宿主 token 负责，不写死浅色。
 
 **反面代价**：
 - 选中后在 dock 多占一行（约 24px 高），有排期时也有一行摘要；这是为了让用户知道当前消息会不会被延后，属于有意提示；
+- 有排期时工具栏按钮会变宽（「已定时 · 今天 09:06」），并且排期态与 dock 在普通会话里同时出现，略有重复；换来空白首屏也不丢状态；
 - 面板用 `position:fixed` 手动算，窗口 resize/scroll 时依赖监听重算；在极端窄屏会收窄到可用宽度并内部滚动，而不是弹全屏 sheet；
 - 状态用 2s 轮询而不是推送：到点后摘要最多滞后约 2 秒消失（实际入队不依赖轮询），切后台不主动推 SSE；多标签页/多窗口会各自轮询但共享宿主队列；
 - 发送成功自动关闭定时开关：连续排同一时间的多条消息要每次再点一次，但避免下一条被意外定时；这一取舍偏向防误操作。
@@ -71,13 +73,13 @@
 - 把按钮做成图标-only：仅一个时钟图标在空态太隐晦，用户要求选中与否清晰；
 - 面板不 portal、`absolute` 留在 composer 内：会被 dock 合成层裁剪，源码注释已明确要求 fixed 浮层 portal。
 
-## ADR-004：数据默认在仓库外 `C:\dsh\data-schedulesend`
+## ADR-004：数据默认在仓库外 `C:\dsh\data-schedule`
 
-**结论**：默认数据目录由 `lib` 向上三级推导 `data-schedulesend`，可用配置 `dataDir` 覆盖；文件在插件包外，不进 Git/清单/同步。
+**结论**：默认数据目录由 `lib` 向上三级推导 `data-schedule`，可用配置 `dataDir` 覆盖；文件在插件包外，不进 Git/清单/同步。
 
 **理由**：遵循本机自研插件的 `C:\dsh\data-<短名>` 约定；`C:\dsh\dw-plugin` 下的东西会进 Git 和 synchub，待发消息含用户可能敏感的原文，不能入库；插件目录若出现数据目录还会破坏 HMR root 「无点文件/额外目录」的约定。
 
-**反面代价**：队列不随配置迁移，换机器/备份需单独复制；数据目录卸载时不自动删除（有意），留待用户确认后清理；`C:\dsh\data-schedulesend` 是单机无加密普通 JSON，同机可读该目录的人能看到待发文本。
+**反面代价**：队列不随配置迁移，换机器/备份需单独复制；数据目录卸载时不自动删除（有意），留待用户确认后清理；`C:\dsh\data-schedule` 是单机无加密普通 JSON，同机可读该目录的人能看到待发文本。
 
 **已否决的替代方案**：放 `~/.dsh` 下：会被配置/会话同步面意外带走且越出约定；放插件目录：污染仓库和热重载；只用 `localStorage`/IndexedDB：丢宿主重启补发和跨会话可靠发送。
 
@@ -87,6 +89,22 @@
 
 **理由**：`sessionController.prompt` 这条路径只传一个 text 块；附件/引用需要上传 receipt、引用来源或序列化；静默发送会丢内容或把命令文本当普通消息送达，比阻止更糟。普通文本覆盖最常见「到点提醒自己/发一句话」场景。
 
-**反面代价**：不能把图片、文件、引用消息定时；`/goal` 等命令不能用这个插件延后；这是 v0.1 的明确限制。用户可关掉定时走原生立即发送，或改为纯文本再试。
+**反面代价**：不能把图片、文件、引用消息定时；`/goal` 等命令不能用这个插件延后；这是 0.2.0 的明确限制。用户可关掉定时走原生立即发送，或改为纯文本再试。
 
 **已否决的替代方案**：附件也由客户端 `conversation.sendSession` 延迟到点执行：离开页面/重启即不可靠，且需复制上传兑现逻辑；把引用降级为剪贴板路径字符串：改变语义；把命令到点当成普通文本发给模型：会让用户以为命令生效实际没有。
+
+## ADR-006：从 `dsh-schedulesend` 迁移并更名为 `dsh-schedule`
+
+**结论**：目录、包名、插件行 id、客户端模块 id/插槽 id、locale namespace、REST 路径前缀、requestId 前缀、默认数据目录、HMR root、仓库清单与三份文档统一改为 `dsh-schedule` / `Mschedule`；版本从 0.1.0 升到 0.2.0。旧 `dsh-schedulesend` 从 profile 移除并从磁盘删除；新插件用同一安装脚本以 `link:` 装上；旧数据目录 `C:\dsh\data-schedulesend` 当时队列为空，确认 `jobs` 为空后清理，不迁移，新队列在 `C:\dsh\data-schedule`。
+
+**理由**：用户明确要求移动到 `dw-plugin` 工作区的 `dsh-schedule`；一个能力只保留一个名字，避免旧/新插件同时在 profile、slot 树或 HMR root 中并存造成双按钮/双拦截或 watcher 仍看旧目录；所有对外可见标识同步改，不留下半旧半新的配置。默认数据目录跟着短名走，符合 `C:\dsh\data-<短名>` 约定；数据目录与仓库平级，不因更名丢进插件目录。
+
+**反面代价**：
+- 第一次完成迁移时旧目录一度被 watcher 的目录句柄锁住，逐文件复制、核对文件集合后再删除旧目录才清干净；迁移期间有短暂双目录/旧插件从 profile 移除的窗口，不能把“复制完了”当“已经搬完”；
+- 旧版排期记录不自动从旧数据目录搬到新目录；本次旧队列为空所以无影响，如果别人有旧队列，需要先取消/等待或在迁移前手动把 `queue.json` 放进新目录；
+- 客户端 locale namespace 由 `schedulesend` 改成 `dsh-schedule` 而非 `schedule`，避免与平台自带 `schedule.catalog`/`schedule.manager` 语义命名混淆；改名后若旧版仍在运行中的页面模块未卸载，必须验证 slot 树里只剩新 registrant（本轮已验）。
+
+**已否决的替代方案**：
+- 只改目录名、保留包名 `dsh-schedulesend`：profile/包解析与文档语义不一致，扫描旧名永远命中；
+- 把 `dsh-schedule` 作为旧包的 alias 同时装两份：会有两个 module id、两组插槽、两个 host 轮询/拦截器，冲突风险远大于迁移收益；
+- 在仓库里保留旧目录作为转发壳：会多出无主包，自动提交/搜索/同步都会重复；本轮选择物理删除旧目录。
