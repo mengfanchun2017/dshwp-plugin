@@ -32,7 +32,7 @@
 - **界面**：DSH 的「插件 → 添加插件」填上面的 spec → 安装 → **完全退出 DSH 再打开一次**（首次新增 bundle）。
 - **命令行（dsh web / 非桌面 profile）**：`dsh plugin --profile web add 'github:mengfanchun2017/dshwp-plugin#path:/dsh-schedule'`。桌面 profile 的插件由应用自己的插件管理器管，不要用 `--profile web` 的命令指望出现在桌面端。
 - **插件市场（dshmarket）**：先装 `dshmarket`（插件 → 添加插件 → 输入 `dshmarket` → 安装 → 启用）。市场目录来自社区精选列表 **awesome-dsh-plugin**（本仓库插件正在逐批提交收录 PR；合并后通常一天内市场可见）。打开 **插件 → 插件市场 / 发现**，搜索上表的关键词（界面语言中文时显示名/中文描述也能搜），点卡片安装。dsh 0.2.1 起在「插件」页的「插件市场」页签；更早版本在「设置 → 插件市场」。
-- **收录前提**：仓库公开、有 `dsh-plugin` topic、子目录 package.json 声明 `dsh.bundle.patch`；本仓库均满足。提交的条目文件在 [.github/registry/](<.github/registry/>)（见该目录 README）。
+- **收录前提**：仓库公开、有 `dsh-plugin` topic、子目录 package.json 声明 `dsh.bundle.patch`；本仓库均满足。提交的条目文件副本在 [registry/](<registry/README.md>)（见该目录 README）。
 - 装好后权限/依赖：dsh-larkcli 需要下载官方 lark-cli.exe（插件自带安装）；dsh-mailhub 需要 Windows + python（带 tkinter）；其余主要为纯 JS。DSH 版本要求见各插件 `engines.dsh`。
 
 ## 现在有几个仓库

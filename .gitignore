@@ -59,9 +59,13 @@ qr.png
 qrcode.png
 coverage/
 
-# 测试临时产物：保留各 test/README.md
-test/*
-!test/README.md
+# 根目录临时测试产物（各插件的 test/ 是源码，要入库）
+/test/*
+!/test/README.md
+
+# 一次性诊断脚本/转储（历史遗留，不再入库）
+_diag/
+_diag_*.js
 
 # 写前备份产物（dsh-synchub 每次写记忆/配置都会生成 *.bak-<ts>）
 # 它们是本机恢复手段，不是源码；入库只会让历史无意义膨胀。
