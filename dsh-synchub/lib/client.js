@@ -76,6 +76,9 @@ window.__ModuleLoader__.load({
       const repoBehind = repoList.reduce((n, r) => n + (r.error || r.remoteMissing ? 0 : (r.behind || 0)), 0);
       const repoDirty = repoList.reduce((n, r) => n + (r.error ? 0 : (r.unsynced || 0)), 0);
       const repoBad = repoList.filter(r => r.error).length;
+      const repoAuto = (repos && repos.auto) || {};
+      const repoAutoOn = repoAuto.enabled === true && (Number(repoAuto.minutes) || 0) > 0;
+      const repoAutoHealthy = repoAutoOn && !(repoAuto.lastResult && repoAuto.lastResult.ok === false);
       if (!own) {
         // 与「未配置」严格区分：这里是「没拿到数据」，不能因此说用户没配。
         a.push({ kind: 'state', level: 'info', text: '状态还在读，稍等；若一直停在这里，看启动日志' });
@@ -87,6 +90,10 @@ window.__ModuleLoader__.load({
       }
       const ch = own.channels || {};
       const chList = Object.keys(ch).map(k => ch[k]).filter(Boolean);
+      const auto = own.auto || {};
+      /* 自动同步开着且最近一次没失败：欠账会被自动任务接手，不是「需要你处理」。
+         红黄点只留给自动同步管不了的事（关闭 / 失败 / 落后分叉 / 读不到）。 */
+      const chAutoHealthy = auto.enabled === true && !(auto.lastResult && auto.lastResult.ok === false);
       const labelOf = s => (s && s.label) || (s && s.channel === 'config' ? '配置通道' : s && s.channel === 'sessions' ? '会话通道' : '通道');
       const maxOf = fn => chList.reduce((m, s) => Math.max(m, fn(s) || 0), 0);
       const sumOf = fn => chList.reduce((n, s) => n + (fn(s) || 0), 0);
@@ -115,8 +122,22 @@ window.__ModuleLoader__.load({
         a.push({ kind: 'diverged', level: 'red', text: `两台机器各自推过（领先 ${ahead} / 落后 ${behind}）：普通拉取会失败，在面板里二选一（以本机为准 / 以远端为准）` });
       }
       if (behind > 0 && ahead === 0) a.push({ kind: 'behind', level: 'red', text: `落后远端 ${behind} 个提交，先拉取再改本机（否则会分叉）` });
-      if (ahead > 0) a.push({ kind: 'ahead', level: 'red', text: `${ahead} 个提交没推上去：点「提交并推送」` });
-      if (unsynced > 0) a.push({ kind: 'dirty', level: 'warn', text: `还有 ${unsynced} 处本机变动没同步上去：点「提交并推送」` });
+      if (ahead > 0) {
+        a.push({
+          kind: 'ahead', level: chAutoHealthy ? 'info' : 'red',
+          text: chAutoHealthy
+            ? `${ahead} 个提交待推送：空闲自动同步已开启，会自动处理，无需手动`
+            : `${ahead} 个提交没推上去：点「提交并推送」`,
+        });
+      }
+      if (unsynced > 0) {
+        a.push({
+          kind: 'dirty', level: chAutoHealthy ? 'info' : 'warn',
+          text: chAutoHealthy
+            ? `还有 ${unsynced} 处本机变动待同步：空闲自动同步已开启，会自动提交，无需手动`
+            : `还有 ${unsynced} 处本机变动没同步上去：点「提交并推送」`,
+        });
+      }
       /* ③b 代码仓库欠账（0.24.0）。
          不并进上面的通道数字，而是分开说：它们不是同一个东西（通道 = 整目录快照，
          仓库 = 你自己的 git 库），合在一起用户不知道点哪个按钮。
@@ -125,10 +146,20 @@ window.__ModuleLoader__.load({
         a.push({ kind: 'repoBehind', level: 'red', text: `代码仓库落后远端 ${repoBehind} 个提交，先同步仓库再改本机（否则会分叉）` });
       }
       if (repoAhead > 0) {
-        a.push({ kind: 'repoAhead', level: 'warn', text: `代码仓库有 ${repoAhead} 个提交没推上去：点「立即同步」（已含仓库）` });
+        a.push({
+          kind: 'repoAhead', level: repoAutoHealthy ? 'info' : 'warn',
+          text: repoAutoHealthy
+            ? `代码仓库有 ${repoAhead} 个提交待推送：定时提交已开启，会自动处理，无需手动`
+            : `代码仓库有 ${repoAhead} 个提交没推上去：点「立即同步」（已含仓库）`,
+        });
       }
       if (repoDirty > 0) {
-        a.push({ kind: 'repoDirty', level: 'warn', text: `代码仓库里有 ${repoDirty} 个文件没提交：点「立即同步」（会先提交再拉后推）` });
+        a.push({
+          kind: 'repoDirty', level: repoAutoHealthy ? 'info' : 'warn',
+          text: repoAutoHealthy
+            ? `代码仓库有 ${repoDirty} 个文件正在改动：定时提交已开启，会自动提交，无需手动`
+            : `代码仓库里有 ${repoDirty} 个文件没提交：点「立即同步」（会先提交再拉后推）`,
+        });
       }
       if (repoBad > 0) {
         a.push({ kind: 'repoBad', level: 'warn', text: `${repoBad} 个代码仓库读不到（目录不存在 / 不是 git 库），到「代码仓库」展开看原因` });
@@ -145,13 +176,12 @@ window.__ModuleLoader__.load({
       // 所以这里两条路都要管：能算出 pending 用 pending；算不出但 payloadMissing 也要报。
       const pending = sumOf(s => s.pending);
       const noPayload = chList.filter(s => s.remote && s.payloadMissing && s.initialized).map(labelOf);
-      if (pending > 0) {
+      if (pending > 0 && unsynced === 0) {
         a.push({ kind: 'pending', level: 'red', text: `本机还有 ${pending} 个文件从未同步上去：点「提交并推送」` });
       } else if (noPayload.length) {
         a.push({ kind: 'noPayload', level: 'red', text: `${noPayload.join(' / ')}通道还没有 payload，本机文件从未同步上去：点「提交并推送」` });
       }
       // ⑤ 空闲自动推
-      const auto = own.auto || {};
       /* 级别规则（2026-12-08 用户反馈：「一次没成功就永远黄点，级别不对」）：
          黄点只回答「现在需不需要我管」。所以：
            · 保护性跳过（本机落后 / 当时网络不通）且现在已同步干净 → 降为 info；
@@ -587,7 +617,9 @@ function checkedAtText(atMs) {
            快接口（status?fast=1 / map / repos）先到先渲染，慢接口（preflight / self-check）随后补上。
            之前四个一起 Promise.allSettled，任何一个超时都会让整次刷新看上去全挂了 ——
            用户看到的就是「未配置远端 + 接口不可用」，哪怕配置完全正常。 */
-        const fastStatus = getJSON(`${API}/status?fast=1`, undefined, 20000);
+        /* 面板/手动刷新要带 scan=1：让「待同步」包含待暂存的 DSH 变动。
+           否则首屏永远先说 0、慢检查又报 8 处，进入自动同步也看不到欠账。 */
+        const fastStatus = getJSON(`${API}/status?fast=1&scan=1`, undefined, 30000);
         const reposP = getJSON(`${API}/repos`, undefined, 20000);
         const mapP = getJSON(`${API}/map`, undefined, 20000);
         /* 安装地址单独取：fast 模式下 /status 的 install 恒为 null（那是要跑几次 git 的慢项），
@@ -647,7 +679,7 @@ function checkedAtText(atMs) {
            后端 autoPushTick 仍检查 behind / 不可达 / 无改动与 busy；这里只负责「进来」这个触发点。 */
         (async () => {
           try {
-            const S0 = await getJSON(`${API}/status?fast=1`, undefined, 20000);
+            const S0 = await getJSON(`${API}/status?fast=1&scan=1`, undefined, 30000);
             if (!mounted.current || !S0 || !S0.auto || !S0.auto.enabled) return;
             const sum = S0.summary || {};
             const dirty = (sum.unsynced || 0) > 0 || (sum.pending || 0) > 0;
@@ -660,8 +692,13 @@ function checkedAtText(atMs) {
             await refresh(false);
           } catch { /* 进入时自动同步失败不阻塞面板；手动的「立即同步」仍可用 */ }
         })();
+        let tickCount = 0;
         const tick = () => {
-          getJSON(`${API}/status?fast=1`, undefined, 20000)
+          tickCount += 1;
+          /* 轻量轮询仍每 20 秒一次；每 3 次（60 秒）做一次带指纹缓存的扫描。
+             其余轮询由宿主复用最近一次扫描结果，所以数字不会在 0 和真实欠账间闪。 */
+          const scan = tickCount % 3 === 0;
+          getJSON(`${API}/status?fast=1${scan ? '&scan=1' : ''}`, undefined, scan ? 30000 : 20000)
             .then(S => {
               if (!mounted.current) return;
               const prev = PANEL_CACHE.own;
@@ -1008,6 +1045,11 @@ function checkedAtText(atMs) {
       /* 「真正的欠账」= 通道或代码仓库任一还没同步到远端。
          任何一项为真就不能说「已同步」—— 否则就是 ADR-026 那种假绿。 */
       const reposDebt = repoAgg.dirty > 0 || repoAgg.ahead > 0 || repoAgg.behind > 0 || repoAgg.bad > 0;
+      const repoAutoOn = reposAuto.enabled === true && (Number(reposAuto.minutes) || 0) > 0;
+      const repoAutoFailure = Boolean(reposAuto.lastResult && reposAuto.lastResult.ok === false);
+      const repoAutoFailureCurrent = repoAutoFailure && reposDebt;
+      const repoAutoHealthy = repoAutoOn && !repoAutoFailureCurrent;
+      const chAutoHealthy = auto.enabled === true && !(auto.lastResult && auto.lastResult.ok === false);
       /* 仪表盘四个数字用「合计值」：通道 + 代码仓库。
          拆账行会另行给出分项，所以合并不丢信息。 */
       const pendingTotal = pendingN + repoAgg.dirty;
@@ -1034,13 +1076,26 @@ function checkedAtText(atMs) {
       else if (divergedNow) { headline = '两台机器各自推过，普通同步会失败'; tone = 'red'; }
       else if (behindN > 0) { headline = `同步通道落后远端 ${behindN} 个提交，先拉取`; tone = 'red'; }
       else if (repoAgg.behind > 0) { headline = `代码仓库落后远端 ${repoAgg.behind} 个提交，先拉取`; tone = 'red'; }
-      else if (pendingN > 0) { headline = `还有 ${pendingN} 处本机变动没同步上去`; tone = 'warn'; }
-      else if (repoAgg.dirty > 0) { headline = `代码仓库里有 ${repoAgg.dirty} 个文件没提交，点「立即同步」`; tone = 'warn'; }
-      else if (aheadN > 0) { headline = `同步通道有 ${aheadN} 个提交还没推送`; tone = 'warn'; }
-      else if (repoAgg.ahead > 0) { headline = `代码仓库有 ${repoAgg.ahead} 个提交还没推送，点「立即同步」`; tone = 'warn'; }
+      else if (pendingN > 0 && !chAutoHealthy) { headline = `还有 ${pendingN} 处本机变动没同步上去`; tone = 'warn'; }
+      else if (aheadN > 0 && !chAutoHealthy) { headline = `同步通道有 ${aheadN} 个提交还没推送`; tone = 'warn'; }
+      else if (repoAgg.ahead > 0 && !repoAutoHealthy) { headline = `代码仓库有 ${repoAgg.ahead} 个提交还没推送，点「立即同步」`; tone = 'warn'; }
       else if (repoAgg.bad > 0) { headline = `${repoAgg.bad} 个代码仓库读不到，展开详情看原因`; tone = 'warn'; }
+      else if (repoAgg.dirty > 0 && !repoAutoHealthy) { headline = `代码仓库里有 ${repoAgg.dirty} 个文件没提交，点「立即同步」`; tone = 'warn'; }
       else if (payloadMiss.length) { headline = `${payloadMiss.join(' / ')}通道还没同步过`; tone = 'warn'; }
-      else { headline = '全部已同步，不用管'; tone = 'good'; }
+      else if (pendingTotal > 0 || aheadTotal > 0) {
+        /* 到这里剩下的都是自动同步会接手的正常在途改动。
+           不再刷黄/红警告，但也不谎称「全部已同步」。 */
+        const bits = [];
+        if (pendingTotal > 0) bits.push(`${pendingTotal} 处本机变动待同步`);
+        if (aheadTotal > 0) bits.push(`${aheadTotal} 个提交待推送`);
+        headline = bits.join('，') + '；自动同步已开启，会自动处理';
+        tone = 'idle';
+      } else { headline = '全部已同步，不用管'; tone = 'good'; }
+
+      const pendingTone = pendingTotal === 0 ? 'good'
+        : ((pendingN === 0 || chAutoHealthy) && (repoAgg.dirty === 0 || repoAutoHealthy)) ? 'muted' : 'warn';
+      const aheadTone = aheadTotal === 0 ? 'good'
+        : ((aheadN === 0 || chAutoHealthy) && (repoAgg.ahead === 0 || repoAutoHealthy)) ? 'muted' : 'warn';
 
       const dashCard = e('div', { className: 'card dash' },
         e('div', { className: 'head-line ' + tone }, (tone === 'good' ? '✓ ' : tone === 'red' ? '✗ ' : tone === 'idle' ? '· ' : '! ') + headline),
@@ -1052,13 +1107,13 @@ function checkedAtText(atMs) {
            现在格子给总数，下面一行拆开说来历 —— 既合并了，也不掩盖两部分。 */
         e('div', { className: 'stats' },
           e('div', { className: 'stat' },
-            e('b', { className: pendingTotal > 0 ? 'warn' : 'good' }, String(pendingTotal)),
+            e('b', { className: pendingTone }, String(pendingTotal)),
             e('span', null, '待同步')),
           e('div', { className: 'stat' },
             e('b', { className: behindTotal > 0 ? 'red' : 'good' }, String(behindTotal)),
             e('span', null, '落后')),
           e('div', { className: 'stat' },
-            e('b', { className: aheadTotal > 0 ? 'warn' : 'good' }, String(aheadTotal)),
+            e('b', { className: aheadTone }, String(aheadTotal)),
             e('span', null, '待推送')),
           e('div', { className: 'stat' },
             e('b', { className: auto.enabled ? 'good' : 'muted' }, auto.enabled ? '开' : '关'),

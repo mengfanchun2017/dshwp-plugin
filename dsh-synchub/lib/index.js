@@ -34,7 +34,7 @@ const execFileAsync = promisify(execFile);
 
 const name = 'dsh-synchub';
 const inject = ['webServer'];
-const VERSION = '0.27.0';
+const VERSION = '0.27.1';
 /* 分支不能写死。远端仓库可能是 master（GitHub 旧默认）也可能是 main，
    写死一个就会在已有仓库上推出一个**平行的空历史分支**。
    优先级：config.channels[ch].branch → 远端 HEAD 指向的分支 → DEFAULT_BRANCH。 */
@@ -1214,6 +1214,12 @@ async function fingerprint(file) {
 
 /* ------------------------------------------------- 本机 ↔ payload 的差异 */
 
+/* 最近一次扫描的结果。0.27.1：/status?fast=1 原本永远拿不到 pending，
+ * 于是「待同步」先显示 0、检查明细却报 8 处，进面板的自动补同步也因看不到欠账而不触发。
+ * 这里只缓存 diffLocalToPayload 的结果；statusPayload 在非 scan 时复用最近一次已知值，
+ * 并在响应里带 pendingAt，让「值可能稍旧」可被看见而不是伪装成刚算的 0。 */
+const SCAN_CACHE = { at: 0, byChannel: {} };
+
 /**
  * 算「本机 → payload」要做什么。
  * added    : 本机有、payload 没有或内容不同 → 需要写进 payload
@@ -1271,6 +1277,20 @@ async function diffLocalToPayload(cfg, opts = {}) {
     }
   }
 
+  /* 每次真正扫描都顺便更新快速轮询可读的缓存；这是读操作的副作用缓存，不改磁盘。 */
+  const scannedAt = Date.now();
+  const pendingByChannel = {};
+  for (const ch of channelsOf(cfg)) {
+    const key = repoKeyOf(ch, cfg);
+    pendingByChannel[key] = {
+      at: scannedAt,
+      pending: added.filter(x => repoKeyOf(x.channel, cfg) === key).length
+        + removed.filter(x => repoKeyOf(x.channel, cfg) === key).length,
+    };
+  }
+  SCAN_CACHE.at = scannedAt;
+  SCAN_CACHE.byChannel = pendingByChannel;
+
   return { added, unchanged, removed };
 }
 
@@ -1322,6 +1342,14 @@ async function stageChanges(cfg, opts = {}) {
     const dir = repoDir(ch, cfg);
     if (!fs.existsSync(path.join(dir, '.git'))) continue;
     await git(dir, ['add', '-A']);
+  }
+
+  if (!opts.onlySurface) {
+    const stagedAt = Date.now();
+    SCAN_CACHE.at = stagedAt;
+    for (const ch of channelsOf(cfg)) {
+      SCAN_CACHE.byChannel[repoKeyOf(ch, cfg)] = { at: stagedAt, pending: 0 };
+    }
   }
 
   return {
@@ -3710,6 +3738,18 @@ async function statusPayload(cfg, opts = {}) {
   await Promise.all(channelsOf(cfg).map(async ch => {
     states[ch] = await channelState(ch, cfg, { fetch: !fast, scan });
   }));
+  /* 非 scan 的轮询不重复扫 80MB；但也不能把「没重扫」画成 0。
+     复用最近一次真实扫描的 pending（preflight / scan / stage 都会更新 SCAN_CACHE）。 */
+  if (!scan && SCAN_CACHE.at) {
+    for (const ch of channelsOf(cfg)) {
+      const cached = SCAN_CACHE.byChannel[repoKeyOf(ch, cfg)];
+      if (!cached || !Number.isFinite(cached.pending)) continue;
+      states[ch].pending = cached.pending;
+      states[ch].unsynced = (states[ch].dirty || 0) + cached.pending;
+      states[ch].scanned = true;
+      states[ch].pendingAt = new Date(cached.at).toISOString();
+    }
+  }
   const chList = channelsOf(cfg).map(ch => states[ch]);
   const stamp = await remoteStamp(cfg);
   const enabled = {};
@@ -3720,6 +3760,7 @@ async function statusPayload(cfg, opts = {}) {
   return {
     ok: true,
     version: VERSION,
+    at: new Date().toISOString(),
     fast,
     machine: cfg.machine,
     hostname: os.hostname(),
@@ -3739,6 +3780,7 @@ async function statusPayload(cfg, opts = {}) {
       // 分叉（ADR-030）：两台各自推过，普通拉取会失败，面板要给二选一。
       diverged: chList.some(s => s.diverged),
       scanned: chList.every(s => s.scanned),
+      scanAt: SCAN_CACHE.at ? new Date(SCAN_CACHE.at).toISOString() : null,
       payloadMissing: channelsOf(cfg).filter(ch => states[ch].payloadMissing),
     },
     surfaces: SURFACES.map(s => ({ id: s.id, label: s.label, tier: s.tier, on: Boolean(cfg.surfaces[s.id]), channel: s.channel, repo: repoKeyOf(s.channel, cfg), note: s.note })),
@@ -4051,6 +4093,7 @@ function routesFor() {
           const cfg = await readConfig();
           const body = req.method === 'POST' ? await readBody(req).catch(() => ({})) : {};
           const r = await syncAllCodeRepos(cfg, { id: body.id, message: body.message });
+          recordCodeRepoResult(r, 'manual');
           return json(res, 200, r);
         } catch (e) {
           return json(res, 500, { ok: false, error: String(e.message || e) });
@@ -4110,6 +4153,11 @@ function routesFor() {
           const committed = await commitChanges(cfg, body.message || `synchub: ${cfg.machine} @ ${new Date().toISOString()}`);
           const pushed = await pushChannels(cfg, {});
           const ok = Object.values(pushed).every(v => v.ok !== false);
+          runtime.lastAutoPushAt = Date.now();
+          runtime.lastAutoResult = {
+            at: new Date().toISOString(), ok, pushed, trigger: 'manual',
+            ...(ok ? {} : { reason: Object.entries(pushed).filter(([, v]) => v.ok === false).map(([k, v]) => `${k}: ${v.reason || '推送失败'}`).join('；') }),
+          };
           return json(res, 200, { ok, staged, committed, pushed });
         } catch (e) {
           return json(res, 500, { ok: false, error: String(e.message || e) });
@@ -4132,7 +4180,10 @@ function routesFor() {
             step('pull', pulled);
             const failed = Object.entries(pulled).filter(([, v]) => v.ok === false);
             if (failed.length) {
-              return json(res, 200, { ok: false, stage: 'pull', error: failed.map(([k, v]) => `${k}: ${v.reason}`).join('；'), report });
+              const why = failed.map(([k, v]) => `${k}: ${v.reason}`).join('；');
+              runtime.lastAutoPushAt = Date.now();
+              runtime.lastAutoResult = { at: new Date().toISOString(), ok: false, trigger: 'manual', stage: 'pull', reason: why };
+              return json(res, 200, { ok: false, stage: 'pull', error: why, report });
             }
             const applied = await applyPayload(cfg, { prune: body.prune === true });
             step('apply', applied);
@@ -4152,17 +4203,24 @@ function routesFor() {
              代码仓库失败不影响通道结果：两者互不依赖，分开报。 */
           let reposSync = null;
           if (body.codeRepos === true) {
-            try {
-              reposSync = await syncAllCodeRepos(cfg, {});
-              step('codeRepos', reposSync);
-            } catch (e) {
-              reposSync = { ok: false, error: String(e && e.message || e), results: [] };
-              step('codeRepos', reposSync);
-            }
+              try {
+                reposSync = await syncAllCodeRepos(cfg, {});
+                recordCodeRepoResult(reposSync, 'manual');
+                step('codeRepos', reposSync);
+              } catch (e) {
+                reposSync = { ok: false, error: String(e && e.message || e), results: [] };
+                recordCodeRepoResult(reposSync, 'manual');
+                step('codeRepos', reposSync);
+              }
           }
 
-          const ok = Object.values(pushed).every(v => v.ok !== false)
-            && (!reposSync || reposSync.ok !== false);
+          const pushedOk = Object.values(pushed).every(v => v.ok !== false);
+          const ok = pushedOk && (!reposSync || reposSync.ok !== false);
+          runtime.lastAutoPushAt = Date.now();
+          runtime.lastAutoResult = {
+            at: new Date().toISOString(), ok: pushedOk, pushed, trigger: 'manual',
+            ...(pushedOk ? {} : { reason: Object.entries(pushed).filter(([, v]) => v.ok === false).map(([k, v]) => `${k}: ${v.reason || '推送失败'}`).join('；') }),
+          };
           return json(res, 200, { ok, report, codeRepos: reposSync });
         } catch (e) {
           return json(res, 500, { ok: false, error: String(e.message || e) });
@@ -4725,6 +4783,32 @@ function apply(ctx) {
  */
 const CODE_REPO_RUNTIME = { lastTickAt: null, lastResult: null };
 
+/** 记录最近一次代码仓库同步结果。自动与手动共用同一份记录，
+ *  否则手动「立即同步」已经成功，卡片还挂着 17:44 的自动失败红字。 */
+function recordCodeRepoResult(r, trigger, atMs = Date.now()) {
+  const count = Number.isFinite(Number(r && r.count)) ? Number(r.count) : 0;
+  CODE_REPO_RUNTIME.lastResult = {
+    at: new Date(atMs).toISOString(),
+    ok: Boolean(r && r.ok),
+    count,
+    trigger,
+    ...(r && r.ok ? {} : { error: (r && r.error) || '有仓库同步失败（未返回原因）' }),
+  };
+}
+
+/** 自动提交需要处理的仓库：有未提交改动，或已有本地提交还没推上去。
+ *  只 git status 会漏掉「上次 commit 成功、push 失败」的仓库：工作区已经干净，
+ *  但 ahead>0 一直挂着，旧逻辑下一轮直接 return，永远不会再重试推送。 */
+async function codeRepoAutoPending(cfg) {
+  const pending = [];
+  for (const r of codeRepoList(cfg).filter(x => x.enabled !== false)) {
+    if (!fs.existsSync(path.join(r.path, '.git'))) continue;
+    const st = await codeRepoState(r);
+    if (st && !st.error && ((st.unsynced || 0) > 0 || (st.ahead || 0) > 0)) pending.push(r);
+  }
+  return pending;
+}
+
 async function codeRepoAutoTick(ctx) {
   let cfg;
   try { cfg = await readConfig(); } catch { return; }
@@ -4740,28 +4824,27 @@ async function codeRepoAutoTick(ctx) {
   const list = codeRepoList(cfg).filter(r => r.enabled !== false);
   if (!list.length) return;
 
-  /* 先快速看有哪个仓库真有改动；全都没改动就不进网络环节。 */
-  const dirty = [];
-  for (const r of list) {
-    if (!fs.existsSync(path.join(r.path, '.git'))) continue;
-    const st = await git(r.path, ['status', '--porcelain', '-uall'], 15000);
-    if (st.ok && st.out) dirty.push(r);
+  /* 先快速看有哪个仓库真有改动或未推送提交；全都没事就不进网络环节。 */
+  const dirty = await codeRepoAutoPending(cfg);
+  if (!dirty.length) {
+    CODE_REPO_RUNTIME.lastTickAt = now;
+    if (CODE_REPO_RUNTIME.lastResult && CODE_REPO_RUNTIME.lastResult.ok === false) {
+      recordCodeRepoResult({ ok: true, count: list.length }, 'auto', now);
+      diag({ phase: 'code-repo-auto', ok: true, count: list.length, reason: 'nothing-to-do', clearedStaleFailure: true });
+    }
+    return;
   }
-  if (!dirty.length) { CODE_REPO_RUNTIME.lastTickAt = now; return; }
 
   CODE_REPO_RUNTIME.lastTickAt = now;
   try {
     const r = await syncAllCodeRepos(cfg, {});
-    CODE_REPO_RUNTIME.lastResult = {
-      at: new Date().toISOString(), ok: r.ok, count: r.count,
-      ...(r.ok ? {} : { error: r.error || '有仓库同步失败（未返回原因）' }),
-    };
+    recordCodeRepoResult(r, 'auto');
     diag({
       phase: 'code-repo-auto', ok: r.ok, count: r.count,
       ...(r.ok ? {} : { error: r.error || 'unknown', failed: r.results.filter(x => !x.ok).map(x => ({ id: x.id, message: x.message || null, steps: x.steps })) }),
     });
   } catch (e) {
-    CODE_REPO_RUNTIME.lastResult = { at: new Date().toISOString(), ok: false, error: String(e && e.message || e) };
+    recordCodeRepoResult({ ok: false, count: list.length, error: String(e && e.message || e) }, 'auto');
     diag({ phase: 'code-repo-auto', ok: false, error: String(e && e.message || e) });
   }
 }
