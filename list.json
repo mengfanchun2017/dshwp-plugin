@@ -4,15 +4,26 @@
   "note": "本机自研插件清单。install.ps1 按此表决定装哪些；plugpush.ps1 按此表决定推哪些。新增插件时加一条即可。",
   "plugins": [
     {
+      "name": "dsh-mailhub",
+      "dir": "dsh-mailhub",
+      "version": "0.1.0",
+      "description": "多邮箱本地收发（Windows）：适配任意 IMAP/SMTP 邮箱，授权码或应用专用密码只保存在当前 Windows 用户的 Windows 凭据管理器；设置面板统计和管理多个邮箱（添加、验证、设为默认、编辑、删除），并展示各服务商的授权说明；发信须先生成预览并由用户确认。",
+      "installedOn": [
+        "REDMIPRO"
+      ],
+      "status": "active",
+      "note": "0.1.0（2026-12-24）：从 dw-base 的 dsh-mail163 迁移并更名为 dsh-mailhub。通用 IMAP/SMTP（163/126/Yeah/QQ/Gmail/Outlook/iCloud/Yahoo/阿里企业邮箱预设 + 自定义服务器/端口/SSL or STARTTLS）；支持多邮箱：Windows 凭据管理器每个邮箱一条 Generic Credential（dsh-mailhub:<email>），账号元数据存 C:\\dsh\\data-mailhub\\accounts.json（不含授权码）；工具 mailhub_setup/status/folders/list/read/prepare_send/send/set_default/remove_account；设置面板 Mmailhub 显示统计（已配置/已验证/默认/凭据存储）与账号管理，含各服务商授权说明；默认邮箱用于不传 account 的调用；草稿记住发件邮箱；支持旧 dsh-mail163 凭据迁移；原有 163 专用版本不再保留在 dw-base。"
+    },
+    {
       "name": "dsh-schedule",
       "dir": "dsh-schedule",
-      "version": "0.2.0",
+      "version": "0.2.1",
       "description": "定时发送：在消息输入框选择时间，点发送只做排期，到点才把原消息作为普通用户消息送入当前对话；工具栏显示启用状态与时间，输入框下方有紧凑的排期摘要，可取消或查看全部。",
       "installedOn": [
         "REDMIPRO"
       ],
       "status": "active",
-      "note": "0.2.0（2026-12-24）：从 dsh-schedulesend 迁移并更名为 dsh-schedule（界面显示 Mschedule），功能不变；目录、包名、宿主/客户端 id、同源接口、默认数据目录与 HMR root 全部同步更名。浏览器半在 conversation.input.right 加「定时」控件，在 conversation.composer.dock 仅在启用/有排期/出错时显示一行摘要；选中时包装当前 SessionInputShell.submit，普通发送/Enter 只排期，不进入原提交链路；宿主确认后才清草稿并自动关闭定时，失败保留草稿与已选时间。宿主半把待发消息存入 C:\\dsh\\data-schedule\\queue.json（重启保留，过期任务启动后投递），到点经 ctx.sessionController.prompt 以普通用户消息（requestId=schedule-<jobId>）排队，支持取消、3 次重试与失败状态。仅普通文本；附件、引用、引文、命令在启用定时时被阻止并提示，避免静默降级。smoke 15 条（host 8 + client 7）。"
+      "note": "0.2.1（2026-12-24）：快捷排期改为 1 分钟后（测试用）、10 分钟后、今天 12:01、今天 18:01（后两个对应两个闲时的开始；今天的时间已过则按钮禁用，不自动顺延到明天）。\n\n0.2.0（2026-12-24）：从 dsh-schedulesend 迁移并更名为 dsh-schedule（界面显示 Mschedule），功能不变；目录、包名、宿主/客户端 id、同源接口、默认数据目录与 HMR root 全部同步更名。浏览器半在 conversation.input.right 加「定时」控件，在 conversation.composer.dock 仅在启用/有排期/出错时显示一行摘要；选中时包装当前 SessionInputShell.submit，普通发送/Enter 只排期，不进入原提交链路；宿主确认后才清草稿并自动关闭定时，失败保留草稿与已选时间。宿主半把待发消息存入 C:\\dsh\\data-schedule\\queue.json（重启保留，过期任务启动后投递），到点经 ctx.sessionController.prompt 以普通用户消息（requestId=schedule-<jobId>）排队，支持取消、3 次重试与失败状态。仅普通文本；附件、引用、引文、命令在启用定时时被阻止并提示，避免静默降级。smoke 15 条（host 8 + client 7）。"
     },
     {
       "name": "dsh-synchub",

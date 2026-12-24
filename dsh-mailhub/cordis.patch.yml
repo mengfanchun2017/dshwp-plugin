@@ -1,0 +1,7 @@
+# dsh-mailhub bundle patch
+# Host half: multi-account IMAP/SMTP + Windows Credential Manager + same-origin panel routes.
+# Browser half: settings section with mailbox statistics, account management and authorization guidance.
+- insert:
+    - id: dsh-mailhub
+      name: 'dsh-mailhub'
+      config: {}

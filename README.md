@@ -3,6 +3,38 @@
 一个 Git 仓库，**根目录直接放插件目录**（没有多余的 `plugins/` 层）。
 `list.json` 是注册表：新增插件加一条即可。每台机器可以只装自己需要的那几个。
 
+## 插件一览（2026-12-24）
+
+当前 **6 个 active 插件**（另有一个已归档的 dsh-pixel 在 archive/）：
+
+| 插件（界面显示名） | 版本 | 做什么 | 备注 |
+|---|---|---|---|
+| `dsh-synchub`（Msynchub） | 0.27.0 | 会话/工作区/附件/技能/全局 AGENTS.md → 私有 Git；统一工作区与代码仓库目标 | 同步中心 |
+| `dsh-getbrain`（Mgetbrain） | 2.24.0 | 得到大脑（原 Get 笔记）批量整理：只读下载、分类、FTS5 检索、计划/干跑/确认写 | 数据目录 `data-getbrain` |
+| `dsh-gitok`（Mgitok） | 0.4.5 | Git 认证一站式：检查/登录/验证/撤销；WSL 借用 Windows GCM，不落明文 | 设置面板 |
+| `dsh-larkcli`（Mlarkcli） | 0.2.6 | 飞书/Lark 原生驱动：lark-cli 安装升级、多账户、权限、读文档、13 个工具 | Windows only |
+| `dsh-schedule`（Mschedule） | 0.2.1 | 输入框选时间，点发送只排期；到点把原文作为普通用户消息送入当前对话 | 快捷项：1 分钟(测试)/10 分钟/今天 12:01/今天 18:01 |
+| `dsh-mailhub`（Mmailhub） | 0.1.0 | 多邮箱本地收发：任意 IMAP/SMTP 预设+自定义、多账号、Windows 凭据管理器、设置统计面板 | Windows + Python 3；前身 dsh-mail163 |
+
+## 别人怎么安装（公开仓库 / 插件市场）
+
+**本仓库是 monorepo，每个插件是根目录下的子目录**；GitHub 安装地址必须带 `#path:/<插件目录>`，只填仓库根会报「没有声明组合包」。
+
+| 插件 | DSH「插件 → 添加插件」填 / CLI spec | 插件市场搜索 |
+|---|---|---|
+| dsh-synchub | `github:mengfanchun2017/dshwp-plugin#path:/dsh-synchub` | Msynchub / 同步中心 |
+| dsh-getbrain | `github:mengfanchun2017/dshwp-plugin#path:/dsh-getbrain` | Mgetbrain / 得到大脑 |
+| dsh-gitok | `github:mengfanchun2017/dshwp-plugin#path:/dsh-gitok` | Mgitok / Git 认证 |
+| dsh-larkcli | `github:mengfanchun2017/dshwp-plugin#path:/dsh-larkcli` | Mlarkcli / 飞书 |
+| dsh-schedule | `github:mengfanchun2017/dshwp-plugin#path:/dsh-schedule` | Mschedule / 定时发送 |
+| dsh-mailhub | `github:mengfanchun2017/dshwp-plugin#path:/dsh-mailhub` | Mmailhub / 多邮箱本地收发 |
+
+- **界面**：DSH 的「插件 → 添加插件」填上面的 spec → 安装 → **完全退出 DSH 再打开一次**（首次新增 bundle）。
+- **命令行（dsh web / 非桌面 profile）**：`dsh plugin --profile web add 'github:mengfanchun2017/dshwp-plugin#path:/dsh-schedule'`。桌面 profile 的插件由应用自己的插件管理器管，不要用 `--profile web` 的命令指望出现在桌面端。
+- **插件市场（dshmarket）**：先装 `dshmarket`（插件 → 添加插件 → 输入 `dshmarket` → 安装 → 启用）。市场目录来自社区精选列表 **awesome-dsh-plugin**（本仓库插件正在逐批提交收录 PR；合并后通常一天内市场可见）。打开 **插件 → 插件市场 / 发现**，搜索上表的关键词（界面语言中文时显示名/中文描述也能搜），点卡片安装。dsh 0.2.1 起在「插件」页的「插件市场」页签；更早版本在「设置 → 插件市场」。
+- **收录前提**：仓库公开、有 `dsh-plugin` topic、子目录 package.json 声明 `dsh.bundle.patch`；本仓库均满足。提交的条目文件在 [.github/registry/](<.github/registry/>)（见该目录 README）。
+- 装好后权限/依赖：dsh-larkcli 需要下载官方 lark-cli.exe（插件自带安装）；dsh-mailhub 需要 Windows + python（带 tkinter）；其余主要为纯 JS。DSH 版本要求见各插件 `engines.dsh`。
+
 ## 现在有几个仓库
 
 **两个**，不是三个。0.3 起会话与配置合并到同一个同步引擎下，但**仍分两个 Git 仓库**：
@@ -84,7 +116,16 @@ C:\dsh\dshplug\
 │  ├─ BOOTSTRAP.md    # 怎么做（安装/验证/排错/换机/升级）
 │  ├─ ADR.md          # 为什么（九条决策 + 反面代价）
 │  └─ lark-cli-win\   # 官方二进制（不入 git，脚本补）
-├─ dsh-schedule\      ← 插件 6：定时发送（v0.2.0 active；界面显示 Mschedule；原名 dsh-schedulesend）
+├─ dsh-mailhub\       ← 插件 7：多邮箱本地收发（v0.1.0 active；界面显示 Mmailhub；前身 dw-base/dsh-mail163）
+│  ├─ package.json    # dsh.bundle.patch + dsh.client
+│  ├─ cordis.patch.yml
+│  ├─ lib\index.js    # 9 个 mailhub_* 工具 + 6 条 /api/dsh-mailhub/* 路由
+│  ├─ lib\client.js   # 设置里的 Mmailhub 统计与管理面板
+│  ├─ lib\mailhub.py  # Windows 凭据管理器 + IMAP/SMTP + tkinter 录入窗口
+│  ├─ providers.json  # 10 个服务商预设+授权说明（163/126/Yeah/QQ/Gmail/Outlook/iCloud/Yahoo/阿里企业邮箱/自定义）
+│  ├─ README.md / BOOTSTRAP.md / ADR.md
+│  └─ test\           # host 4 + client 5 + Python 11 离线测试
+├─ dsh-schedule\      ← 插件 6：定时发送（v0.2.1 active；界面显示 Mschedule；原名 dsh-schedulesend）
 │  ├─ package.json    # dsh.bundle.patch + dsh.client；会话输入框工具栏与 dock
 │  ├─ cordis.patch.yml
 │  ├─ lib\index.js    # 持久队列 + 到点 sessionController.prompt + 同源接口
@@ -92,13 +133,13 @@ C:\dsh\dshplug\
 │  ├─ README.md       # 怎么用（状态、排期/取消、行为约定）
 │  ├─ BOOTSTRAP.md    # 怎么做（安装/验证/排错/数据位置）
 │  ├─ ADR.md          # 为什么（五项决策 + 代价 + 被否决方案）
-│  └─ test\           # host 8 + client 7 离线烟测
+│  └─ test\           # host 8 + client 7 + quick 3 离线烟测
 └─ <单位电脑插件 N>\   ← clone 过来直接放根目录
 ```
 
 ### 目录名与包名
 
-**当前自研插件的「目录名 = 包名 = 清单 name」三者一致**（`dsh-synchub` / `dsh-getbrain` / `dsh-gitok` / `dsh-larkcli`），
+**当前自研插件的「目录名 = 包名 = 清单 name」三者一致**（`dsh-synchub` / `dsh-getbrain` / `dsh-gitok` / `dsh-larkcli` / `dsh-schedule` / `dsh-mailhub`），
 `plugpush.ps1 <名字>` 与 `install.ps1 -Only <名字>` 直接用清单 `name` 即可。
 
 > 历史：`dsh-getbrain` 早期包名是 `@local/getnote-organize`（Get笔记 时代留下），当时靠 `list.json` 的

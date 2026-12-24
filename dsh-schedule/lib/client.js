@@ -9,6 +9,14 @@
   const REQUEST_TIMEOUT_MS = 10000;
   let React = null;
 
+  // 常用排期：1 分钟用于测试，10 分钟备用，12:01 / 18:01 对应两个闲时的开始。
+  const QUICK_CHOICES = [
+    { id: 'quick1', mode: 'minutes', minutes: 1 },
+    { id: 'quick10', mode: 'minutes', minutes: 10 },
+    { id: 'quickNoon', mode: 'today', hour: 12, minute: 1 },
+    { id: 'quickEvening', mode: 'today', hour: 18, minute: 1 },
+  ];
+
   const zh = {
     trigger: '定时',
     triggerTitle: '定时发送：选择发送时间',
@@ -21,9 +29,10 @@
     disarm: '关闭定时发送',
     panelTitle: '定时发送',
     panelHint: '开启后，点发送只会排期；到点才把原文作为你的消息送入对话。',
-    quick1: '1 分钟后',
-    quick5: '5 分钟后',
-    quick30: '30 分钟后',
+    quick1: '1 分钟后（测试用）',
+    quick10: '10 分钟后',
+    quickNoon: '今天 12:01',
+    quickEvening: '今天 18:01',
     customLabel: '指定时间',
     confirm: '启用定时',
     update: '改用这个时间',
@@ -71,9 +80,10 @@
     disarm: 'Turn off schedule send',
     panelTitle: 'Schedule send',
     panelHint: 'When on, Send only schedules the message. At the chosen time, the original text is delivered to this conversation.',
-    quick1: 'In 1 minute',
-    quick5: 'In 5 minutes',
-    quick30: 'In 30 minutes',
+    quick1: 'In 1 minute (test)',
+    quick10: 'In 10 minutes',
+    quickNoon: 'Today 12:01',
+    quickEvening: 'Today 18:01',
     customLabel: 'Pick a time',
     confirm: 'Schedule send',
     update: 'Use this time',
@@ -180,11 +190,17 @@
   function nextQuickDue(minutes) {
     return roundUpMinute(Date.now() + minutes * 60000);
   }
+  function quickDueMs(choice, nowMs) {
+    if (choice.mode === 'minutes') return roundUpMinute(nowMs + choice.minutes * 60000);
+    const now = new Date(nowMs);
+    const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), choice.hour, choice.minute, 0, 0).getTime();
+    // “今天 12:01 / 18:01” 只在当天该时刻尚未过去时有效；过了就不安排到明天。
+    return target > nowMs + 500 ? target : NaN;
+  }
 
   function defaultDue() {
     return nextQuickDue(5);
   }
-
   function toLocalInputValue(ms) {
     const d = new Date(ms);
     return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
@@ -779,9 +795,14 @@
       setOpen(true);
     };
 
-    const chooseQuick = (minutes) => {
+    const chooseQuick = (choice) => {
       if (state.pending) return;
-      if (runtime.arm(sessionId, nextQuickDue(minutes))) {
+      const due = quickDueMs(choice, Date.now());
+      if (!Number.isFinite(due)) {
+        setLocalError(runtime.t('errNotFuture'));
+        return;
+      }
+      if (runtime.arm(sessionId, due)) {
         setLocalError(null);
         setOpen(false);
       }
@@ -854,10 +875,16 @@
 
     let panel = null;
     if (open && position) {
-      const quickButtons = [1, 5, 30].map(minutes => React.createElement('button', {
-        key: `quick-${minutes}`, type: 'button', className: 'sds-chip',
-        disabled: state.pending, onClick: () => chooseQuick(minutes),
-      }, runtime.t(minutes === 1 ? 'quick1' : minutes === 5 ? 'quick5' : 'quick30')));
+      const quickButtons = QUICK_CHOICES.map(choice => {
+        const due = quickDueMs(choice, Date.now());
+        const past = !Number.isFinite(due);
+        return React.createElement('button', {
+          key: choice.id, type: 'button', className: 'sds-chip',
+          disabled: state.pending || past,
+          title: past ? runtime.t('errNotFuture') : undefined,
+          onClick: () => chooseQuick(choice),
+        }, runtime.t(choice.id));
+      });
 
       const jobRows = jobs.map(job => {
         const jobTime = formatDue(job.dueAt, lang);
@@ -1084,6 +1111,7 @@
         inject: ['slots', 'locale', 'sessions', 'conversation'],
         apply,
         __runtime: () => activeRuntime,
+        __test: { QUICK_CHOICES, quickDueMs, nextQuickDue, dicts: { zh, en } },
       };
     },
   });

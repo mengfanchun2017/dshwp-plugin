@@ -1,0 +1,177 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import vm from 'node:vm'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const ROOT = path.resolve(HERE, '..')
+const clientPath = path.join(ROOT, 'lib', 'client.js')
+
+function loadClient(lang = 'zh') {
+  const source = fs.readFileSync(clientPath, 'utf8')
+  const loaded = []
+  const styles = []
+  class FakeStyle {
+    constructor() { this.textContent = ''; this.attrs = {} }
+    setAttribute(k, v) { this.attrs[k] = v }
+    remove() { this.removed = true }
+  }
+  const sandbox = {
+    window: { __ModuleLoader__: { load(descriptor) { loaded.push(descriptor) } } },
+    document: {
+      head: { appendChild(el) { styles.push(el) } },
+      createElement() { return new FakeStyle() },
+    },
+    fetch: async () => { throw new Error('network disabled in smoke') },
+    URL, console, setTimeout, clearTimeout, setInterval, clearInterval,
+  }
+  vm.createContext(sandbox)
+  vm.runInContext(source, sandbox, { filename: 'client.js' })
+  assert.equal(loaded.length, 1)
+  assert.equal(loaded[0].id, 'dsh-mailhub')
+  const mod = loaded[0].factory(() => ({}))
+  assert.equal(mod.name, 'dsh-mailhub')
+  assert.deepEqual(Array.from(mod.inject), ['slots', 'locale'])
+  assert.equal(typeof mod.apply, 'function')
+  assert.equal(typeof mod.__section, 'function')
+
+  const dicts = new Map()
+  const effects = []
+  const registrations = []
+  const ctx = {
+    effect(fn, label) {
+      const cleanup = fn()
+      effects.push({ cleanup, label })
+      return () => cleanup?.()
+    },
+    locale: {
+      register(ns, code, dict) {
+        assert.equal(ns, 'mailhub.settings')
+        dicts.set(code, dict)
+        return () => {}
+      },
+      bind(ns) {
+        assert.equal(ns, 'mailhub.settings')
+        return (key, params = {}) => {
+          let text = (dicts.get(lang) || dicts.get('zh') || {})[key] ?? `${ns}:${key}`
+          for (const [name, value] of Object.entries(params)) text = text.replaceAll(`{${name}}`, String(value))
+          return text
+        }
+      },
+      getLocale() { return { active: lang } },
+    },
+    slots: {
+      inject(name, cb) {
+        assert.equal(name, 'settings.section')
+        return cb()
+      },
+      register(options, component) {
+        registrations.push({ options, component })
+        return () => {}
+      },
+    },
+  }
+  mod.apply(ctx)
+  return { mod, ctx, dicts, effects, registrations, styles, source }
+}
+
+test('client loads, injects the right services, registers one settings.section, and injects scoped CSS', () => {
+  const { mod, registrations, effects, styles, ctx } = loadClient('zh')
+  assert.equal(registrations.length, 1)
+  const reg = registrations[0]
+  assert.equal(reg.options.name, 'settings.section')
+  assert.equal(reg.options.id, 'mailhub')
+  assert.equal(reg.options.order, 204)
+  assert.equal(reg.options.locale, 'mailhub.settings')
+  assert.equal(typeof reg.options.label, 'function')
+  assert.equal(reg.options.label(), 'Mmailhub')
+  assert.equal(reg.component, mod.__section)
+  // Settings panel only — no sidebar duplicate.
+  assert.equal(typeof ctx.slots.register, 'function')
+  assert.equal(styles.length, 1)
+  assert.equal(styles[0].attrs['data-dsh-mailhub'], '')
+  assert.match(styles[0].textContent, /\.mh-wrap/)
+  assert.match(styles[0].textContent, /\.mh-stats/)
+  assert.match(styles[0].textContent, /\.mh-account/)
+  assert.ok(effects.length >= 3)
+  // Every cleanup must run without throwing.
+  for (const item of effects) assert.doesNotThrow(() => item.cleanup?.())
+  assert.equal(styles[0].removed, true)
+})
+
+test('zh/en locale sets match, have no duplicated source keys, and cover the stats/management panel', () => {
+  const { dicts, source } = loadClient('zh')
+  const zh = dicts.get('zh')
+  const en = dicts.get('en')
+  assert.ok(zh && en)
+  assert.deepEqual(Object.keys(zh).sort(), Object.keys(en).sort())
+  for (const key of Object.keys(zh)) {
+    const count = (source.match(new RegExp(`^\\s+${key}:`, 'gm')) || []).length
+    assert.equal(count, 2, `${key} should appear exactly once in zh and once in en (got ${count})`)
+    assert.equal(typeof zh[key], 'string')
+    assert.ok(zh[key].trim().length > 0)
+    assert.equal(typeof en[key], 'string')
+    assert.ok(en[key].trim().length > 0)
+  }
+  for (const key of [
+    'statTotal', 'statVerified', 'statDefault', 'statStorage', 'accountsTitle', 'emptyTitle',
+    'actionVerify', 'actionDefault', 'actionEdit', 'actionRemove', 'confirmDelete',
+    'add', 'refresh', 'migrateLegacy', 'guideTitle', 'securityNote', 'verifyOk', 'verifyFail',
+  ]) {
+    assert.ok(key in zh, `missing zh key ${key}`)
+    assert.ok(key in en, `missing en key ${key}`)
+  }
+  // No old mail163-only labels should remain in the new panel UI text.
+  assert.ok(!JSON.stringify(zh).includes('163 邮箱本地'))
+})
+
+test('CSS uses only verified --dsw-alias-* color tokens (no --dsh-* colors, no fallback masking)', () => {
+  const { styles } = loadClient('zh')
+  const css = styles[0].textContent
+  const tokens = [...css.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1])
+  assert.ok(tokens.length > 10)
+  const allowed = new Set([
+    '--dsw-alias-bg-base', '--dsw-alias-bg-layer-1', '--dsw-alias-bg-layer-2',
+    '--dsw-alias-border-l1', '--dsw-alias-border-l2', '--dsw-alias-brand-primary',
+    '--dsw-alias-interactive-bg-hover', '--dsw-alias-interactive-bg-hover-danger',
+    '--dsw-alias-label-link', '--dsw-alias-label-on-color', '--dsw-alias-label-primary',
+    '--dsw-alias-label-secondary', '--dsw-alias-label-tertiary',
+    '--dsw-alias-settings-card-fill', '--dsw-alias-settings-card-stroke',
+    '--dsw-alias-state-error-primary', '--dsw-alias-state-success-primary', '--dsw-alias-state-warn-primary',
+  ])
+  for (const token of tokens) {
+    assert.ok(allowed.has(token), `unexpected CSS token: ${token}`)
+    assert.ok(token.startsWith('--dsw-alias-'), `non-alias token: ${token}`)
+  }
+  assert.ok(!css.includes('--dsh-'))
+  assert.ok(!/var\(--dsw-alias-[^)]*,/.test(css), 'color tokens must not use fallbacks that hide typos')
+})
+
+test('panel text and routes cover stats, multi-account actions, authorization guidance and migration', () => {
+  const { source } = loadClient('zh')
+  for (const route of ['/status', '/setup', '/verify', '/default', '/remove', '/migrate-legacy']) {
+    assert.ok(source.includes(`'${route}'`), `missing API route ${route}`)
+  }
+  for (const phrase of ['Windows 凭据管理器', '授权码', '迁移旧凭据', '已配置邮箱', '默认邮箱', '验证', '设为默认', '编辑', '删除']) {
+    assert.ok(source.includes(phrase), `missing panel text ${phrase}`)
+  }
+})
+
+test('package manifest exposes client, locale, icon and dsh.bundle/dsh.client', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
+  assert.equal(pkg.name, 'dsh-mailhub')
+  assert.equal(pkg.exports['.'], './lib/index.js')
+  assert.equal(pkg.exports['./client'], './lib/client.js')
+  assert.equal(pkg.exports['./icon'], './icon.svg')
+  assert.ok(pkg.exports['./locale/*.json'])
+  assert.equal(pkg.dsh.bundle.patch, './cordis.patch.yml')
+  assert.equal(pkg.dsh.client.platform, 'web')
+  assert.ok(pkg.files.includes('lib/client.js'))
+  assert.ok(pkg.files.includes('lib/mailhub.py'))
+  assert.ok(pkg.files.includes('providers.json'))
+  assert.ok(pkg.files.includes('README.md'))
+  assert.ok(pkg.files.includes('BOOTSTRAP.md'))
+  assert.ok(pkg.files.includes('ADR.md'))
+})

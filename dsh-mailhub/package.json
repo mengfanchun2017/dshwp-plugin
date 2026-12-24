@@ -1,0 +1,63 @@
+{
+  "name": "dsh-mailhub",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "多邮箱本地收发（Windows）：适配任意 IMAP/SMTP 邮箱，客户端授权码/应用专用密码只保存到当前 Windows 用户的凭据管理器；设置面板统计并管理多个邮箱，发信须先生成预览并由用户确认。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "mail",
+    "mailbox",
+    "imap",
+    "smtp",
+    "multi-account",
+    "windows",
+    "credential-manager"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
+  },
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/mailhub.py",
+    "providers.json",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "BOOTSTRAP.md",
+    "ADR.md",
+    "test/*"
+  ],
+  "scripts": {
+    "test": "node --test test/host-smoke.mjs test/client-smoke.mjs && python -X utf8 test/test_mailhub.py"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-settings-general",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-layout"
+      ]
+    }
+  }
+}

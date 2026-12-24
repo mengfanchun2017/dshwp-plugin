@@ -1,6 +1,6 @@
 {
   "name": "dsh-schedule",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "定时发送：在消息输入框选择时间，点击发送后只排期，到点才把原消息送入当前对话。",
@@ -46,5 +46,8 @@
         "@deepseek-ai/dsh-client-locale"
       ]
     }
+  },
+  "scripts": {
+    "test": "node --test test/host-smoke.mjs test/client-smoke.mjs test/quick-smoke.mjs"
   }
 }

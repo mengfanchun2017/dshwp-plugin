@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Mmailhub",
+    "description": "Multi-mailbox local access on Windows: works with any IMAP/SMTP mailbox, stores client authorization codes or app passwords only in the current user's Windows Credential Manager, and adds a settings panel to add, verify, default and remove multiple mailboxes."
+  }
+}
