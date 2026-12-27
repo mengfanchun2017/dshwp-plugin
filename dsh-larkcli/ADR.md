@@ -690,3 +690,24 @@ writeFileAtomic(file, JSON.stringify(buildCliConfig(account, secretFile)))
 - **只靠 `lark_schema` 自省，不加技能**：实测多烧 3-5 轮，且模型容易查错域。
 - **自己重写一份中文指南**：等于把维护责任接过来，CLI 一升级就得跟着改，长期必然腐烂。
 - **同时装官方 `dsh-feishu` 用它的技能**：它的 `--profile` 是 App 配置不是身份，无法多账户；且它锁 CLI 1.0.100，我们的插件用 1.0.101，两者并存会有版本漂移风险。但**凭据不冲突**（它读 `~/.lark-cli`，我们读 `C:\dsh\data-larkcli`），所以可以并存，只是没必要。
+
+
+## ADR-022：0.2.7 适配 DSH 0.4.0-rc.1 的技能 provider 契约
+
+### 结论
+
+`ctx.skills.registerProvider` 的 `get()` 同时接受 `SkillCandidate` 对象与旧版技能名字符串；`engines.dsh` 改为 `>=0.4.0-rc.1 <0.5.0-0`。
+
+### 理由
+
+0.4.0 的 `SkillProvider.get(candidate, options)` 传入发现阶段得到的 candidate 对象；旧实现 `get(id)` 把参数当字符串做 `id !== skillName`，对象永远不等于字符串，注册成功但加载永远报 `unknown skill`。技能目录能列出、点进/加载却失败，用户只看到「技能不生效」。
+
+### 反面代价
+
+- 同时兼容对象与字符串，多一层分支；若未来 candidate 没有 `name` 字段，需要跟随宿主契约更新。
+- 版本范围只声明 0.4.x，回到 0.3.x 需要改回范围。
+
+### 已否决的替代方案
+
+- 只支持 candidate 对象：本机旧版测试与旧宿主会立刻失败；保留字符串分支无副作用。
+- 不注册技能、只用 `lark_schema` 自省：此前已否决（多烧 3-5 轮且易查错域）。

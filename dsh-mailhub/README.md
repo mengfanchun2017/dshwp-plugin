@@ -8,7 +8,9 @@
 | [BOOTSTRAP.md](BOOTSTRAP.md) | 安装、验证命令、更新通道、排错 | 换机器、升级、出问题时 |
 | [ADR.md](ADR.md) | 关键决策、已否决方案、反面代价 | 改代码前 |
 
-版本 **0.1.0**（2026-12-24）· Windows · DSH **0.3.0-rc.5** · `desktop` profile
+版本 **0.1.1**（2026-12-27）· Windows · DSH **0.4.0-rc.1** · `desktop` profile
+
+> 0.1.1（2026-12-27）：DSH 0.4.0-rc.1 兼容——`engines.dsh` 改为 `>=0.4.0-rc.1 <0.5.0-0`；复核宿主 tools/webServer 与客户端 settings.section 接口。
 
 > 前身是 `dw-base` 里的 `dsh-mail163`（只支持 163）。0.1.0 迁入 `dw-plugin` 并更名为
 > `dsh-mailhub`：目录、包名、宿主/客户端 id、工具前缀、接口路径、默认数据目录全部改为
@@ -25,11 +27,11 @@
 - 在「设置 → Mmailhub」里有**统计与管理面板**：看到已配置邮箱数量、已验证数量、默认邮箱、凭据存储位置，逐条查看服务商/服务器/上次验证结果，并可添加、编辑、验证登录、设为默认、删除、迁移旧凭据；
 - 各邮箱服务商的**授权码/应用专用密码获取方式**直接写在面板的「授权码 / 应用专用密码怎么获取」折叠区里；`providers.json` 内置预设。
 
-**它不做什么**：不做网页邮箱、不收发附件、不写“已发送”文件夹、不实现 OAuth2 / Exchange 协议。Outlook / Microsoft 365 多数账号已禁用密码（基本）认证而要求 OAuth2，本插件 0.1.0 只能用仍允许应用密码/基本认证的账号；Gmail 使用应用专用密码。
+**它不做什么**：不做网页邮箱、不收发附件、不写“已发送”文件夹、不实现 OAuth2 / Exchange 协议。Outlook / Microsoft 365 多数账号已禁用密码（基本）认证而要求 OAuth2，本插件只能用仍允许应用密码/基本认证的账号；Gmail 使用应用专用密码。
 
 ## 安装（别人怎么装）
 
-> 前提：Windows + 可用的 `python`（3.9+，带 tkinter；本机验证 Python 3.12.10）。`python` 不在 PATH 时在插件配置里写 `pythonPath`（绝对路径）。需要 DSH `>=0.3.0-rc.1 <0.4.0-0`。
+> 前提：Windows + 可用的 `python`（3.9+，带 tkinter；本机验证 Python 3.12.10）。`python` 不在 PATH 时在插件配置里写 `pythonPath`（绝对路径）。需要 DSH `>=0.4.0-rc.1 <0.5.0-0`。
 
 ### 方式 A：从 GitHub 子目录安装（现在就能装）
 

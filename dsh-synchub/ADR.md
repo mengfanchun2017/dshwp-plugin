@@ -2553,3 +2553,27 @@ DSH 升到 0.3.0-rc.3 后 `@deepseek-ai/dsh-web-app` 的 bundle patch 多挂了�
 - 只在前端忽略旧失败：后端 `lastResult` 仍会污染后续状态；必须让手动成功、无欠账自动 tick 真正覆盖它，前端再按当前是否有欠账决定红/中性。
 - 让自动 tick 只看 git dirty 并在每次 push 失败后人工清 ahead：旧 bug 的根因；必须把 ahead 纳入待处理。
 - 调大轮询间隔到 22 秒以上来「止重复」：只是把刷新变慢，不能修正快/全两路口径错位或失败记录残留，反而延长欠账发现延迟。
+
+
+## ADR-056：0.28.0 适配 DSH 0.4.0-rc.1 的 workspace 存储域 v3
+
+### 结论
+
+1. `engines.dsh` 改为 `>=0.4.0-rc.1 <0.5.0-0`，不再以 `path` 判断工作区是否可用。
+2. 新增 `lib/workspace-store.js`：v3 工作区记录从 `environments[defaultEnvironmentId].resources[0].path` 取主目录；v2 记录仍读记录上的 `path`。真实工作区登记、记忆地图、会话迁移/体检、记忆编辑白名单全部走这一处。
+3. 会话体检重建工作区时按当前存储版本写入：v3 生成一条 environment 记录并设置 `defaultEnvironmentId`，不写 `path`；v2 现场仍写旧格式。绝不把 v3 文档降级。
+
+### 理由
+
+DSH 0.4.0 把 `workspace` 存储域升到 v3，并把目录从工作区记录移到 environments 表。synchub 直接读写 `~/.dsh/storages/workspace.json`；旧代码读 `rec.path` 会得到空串，导致真实工作区被当成路径不存在、记忆/迁移/体检全部失准；旧代码重建工作区还会写出 v2 形态的记录。
+
+### 反面代价
+
+- 读取逻辑要同时兼容 v2/v3；若将来 DSH 再改存储结构，仍需扩展 `workspace-store.js`。
+- 多环境（一个工作区有多个目录）时只取主目录（`resources[0]`），与本插件当前「一个工作区映射一个路径」的模型一致。
+
+### 已否决的替代方案
+
+- 只改 `engines.dsh` 不改代码：工作区能加载，但所有工作区路径都会是空，属于静默错误。
+- 只支持 v3、删掉 v2：跨版本同步或未升级的机器会直接读不到工作区。
+- 继续在 `ensure` 时把 v3 写回 v2：会被 0.4.0 的 domain schema 拒绝，且回退后新会话可能打不开。

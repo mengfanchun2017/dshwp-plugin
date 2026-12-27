@@ -3,18 +3,18 @@
 一个 Git 仓库，**根目录直接放插件目录**（没有多余的 `plugins/` 层）。
 `list.json` 是注册表：新增插件加一条即可。每台机器可以只装自己需要的那几个。
 
-## 插件一览（2026-12-24）
+## 插件一览（2026-12-27）
 
 当前 **6 个 active 插件**（另有一个已归档的 dsh-pixel 在 archive/）：
 
 | 插件（界面显示名） | 版本 | 做什么 | 备注 |
 |---|---|---|---|
-| `dsh-synchub`（Msynchub） | 0.27.1 | 会话/工作区/附件/技能/全局 AGENTS.md → 私有 Git；统一工作区与代码仓库目标 | 同步中心；自动同步在途改动不再误报，快慢口径统一 |
-| `dsh-getbrain`（Mgetbrain） | 2.24.1 | 得到大脑（原 Get 笔记）批量整理：只读下载、分类、FTS5 检索、计划/干跑/确认写 | 数据目录 `data-getbrain` |
-| `dsh-gitok`（Mgitok） | 0.4.5 | Git 认证一站式：检查/登录/验证/撤销；WSL 借用 Windows GCM，不落明文 | 设置面板 |
-| `dsh-larkcli`（Mlarkcli） | 0.2.6 | 飞书/Lark 原生驱动：lark-cli 安装升级、多账户、权限、读文档、15 个工具 | Windows only |
-| `dsh-schedule`（Mschedule） | 0.2.3 | 输入框选时间，点发送只排期；到点把原文作为普通用户消息送入当前对话 | 快捷项：1 分钟/10 分钟/今天 12:01/今天 18:01；过期会主动提示并保留草稿 |
-| `dsh-mailhub`（Mmailhub） | 0.1.0 | 多邮箱本地收发：任意 IMAP/SMTP 预设+自定义、多账号、Windows 凭据管理器、设置统计面板 | Windows + Python 3；前身 dsh-mail163 |
+| `dsh-synchub`（Msynchub） | 0.28.0 | 会话/工作区/附件/技能/全局 AGENTS.md → 私有 Git；统一工作区与代码仓库目标 | 同步中心；DSH 0.4 workspace v3 适配 |
+| `dsh-getbrain`（Mgetbrain） | 2.24.2 | 得到大脑（原 Get 笔记）批量整理：只读下载、分类、FTS5 检索、计划/干跑/确认写 | 数据目录 `data-getbrain` |
+| `dsh-gitok`（Mgitok） | 0.4.6 | Git 认证一站式：检查/登录/验证/撤销；WSL 借用 Windows GCM，不落明文 | 设置面板 |
+| `dsh-larkcli`（Mlarkcli） | 0.2.7 | 飞书/Lark 原生驱动：lark-cli 安装升级、多账户、权限、读文档、15 个工具 | Windows only |
+| `dsh-schedule`（Mschedule） | 0.2.4 | 输入框选时间，点发送只排期；到点把原文作为普通用户消息送入当前对话 | 快捷项：1 分钟/10 分钟/今天 12:01/今天 18:01；过期会主动提示并保留草稿 |
+| `dsh-mailhub`（Mmailhub） | 0.1.1 | 多邮箱本地收发：任意 IMAP/SMTP 预设+自定义、多账号、Windows 凭据管理器、设置统计面板 | Windows + Python 3；前身 dsh-mail163 |
 
 ## 别人怎么安装（公开仓库 / 插件市场）
 
@@ -118,7 +118,7 @@ C:\dsh\dshplug\
 │  ├─ cordis.patch.yml
 │  ├─ index.js + client.js + gn.py / gn.ps1
 │  └─ SKILL.md        # 整理纪律
-├─ dsh-gitok\        ← 插件 4：Git 认证一站式管理（v0.4.5 active）
+├─ dsh-gitok\        ← 插件 4：Git 认证一站式管理（v0.4.6 active）
 │  ├─ package.json    # dsh.bundle.patch + dsh.client（有浏览器半）
 │  ├─ cordis.patch.yml
 │  ├─ lib\index.js    # 9 个 gitok_* 工具 + 5 条 /plugins/gitok/* 路由
@@ -127,7 +127,7 @@ C:\dsh\dshplug\
 │  ├─ BOOTSTRAP.md    # 怎么做（安装/验证/排错/迁移）
 │  ├─ ADR.md          # 为什么（十一章决策 + 反面代价；ADR-011 取消侧栏）
 │  └─ docs\ {git-auth-audit-2026-11-12.md, WSL-GIT-AUTH.md, plugin-roadmap.md}
-├─ dsh-larkcli\       ← 插件 5：飞书/Lark 原生驱动（v0.2.6 active，Windows only）
+├─ dsh-larkcli\       ← 插件 5：飞书/Lark 原生驱动（v0.2.7 active，Windows only）
 │  ├─ package.json    # dsh.bundle.patch + dsh.client（有浏览器半）
 │  ├─ cordis.patch.yml
 │  ├─ lib\index.js    # 9 个 lark_* 工具 + /plugins/larkcli/* 路由
@@ -138,7 +138,7 @@ C:\dsh\dshplug\
 │  ├─ BOOTSTRAP.md    # 怎么做（安装/验证/排错/换机/升级）
 │  ├─ ADR.md          # 为什么（九条决策 + 反面代价）
 │  └─ lark-cli-win\   # 官方二进制（不入 git，脚本补）
-├─ dsh-mailhub\       ← 插件 7：多邮箱本地收发（v0.1.0 active；界面显示 Mmailhub；前身 dw-base/dsh-mail163）
+├─ dsh-mailhub\       ← 插件 7：多邮箱本地收发（v0.1.1 active；界面显示 Mmailhub；前身 dw-base/dsh-mail163）
 │  ├─ package.json    # dsh.bundle.patch + dsh.client
 │  ├─ cordis.patch.yml
 │  ├─ lib\index.js    # 9 个 mailhub_* 工具 + 6 条 /api/dsh-mailhub/* 路由
@@ -147,7 +147,7 @@ C:\dsh\dshplug\
 │  ├─ providers.json  # 10 个服务商预设+授权说明（163/126/Yeah/QQ/Gmail/Outlook/iCloud/Yahoo/阿里企业邮箱/自定义）
 │  ├─ README.md / BOOTSTRAP.md / ADR.md
 │  └─ test\           # host 4 + client 5 + Python 11 离线测试
-├─ dsh-schedule\      ← 插件 6：定时发送（v0.2.3 active；界面显示 Mschedule；原名 dsh-schedulesend）
+├─ dsh-schedule\      ← 插件 6：定时发送（v0.2.4 active；界面显示 Mschedule；原名 dsh-schedulesend）
 │  ├─ package.json    # dsh.bundle.patch + dsh.client；会话输入框工具栏与 dock
 │  ├─ cordis.patch.yml
 │  ├─ lib\index.js    # 持久队列 + 到点 sessionController.prompt + 同源接口

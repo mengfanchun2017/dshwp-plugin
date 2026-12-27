@@ -17,6 +17,13 @@
 
 ---
 
+## v2.24.2（2026-12-27）DSH 0.4.0-rc.1 兼容
+
+- `package.json` 增加 `engines.dsh`: `>=0.4.0-rc.1 <0.5.0-0`（此前未声明，任何版本都加载）。
+- 客户端版本号 `VER` 同步到 2.24.2；宿主的 tools/settings/webServer 与客户端的 slots/locale/configForms/remote 接口在 0.4.0-rc.1 复核通过。
+- 本次只有版本声明与复核，无功能变更。
+
+
 ## v2.24.1（2026-12-04）修「设置里整个浏览器半报 loaded without registering」
 
 用户反馈：设置 → 插件列表（或插件详情）里一行红字

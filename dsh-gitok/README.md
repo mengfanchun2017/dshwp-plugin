@@ -6,7 +6,8 @@ Git 认证一站式管理插件：**检查 / 建议 / 配置 / 验证 / 撤销**
 （DPAPI 加密、绑定用户+本机、出机器解不开）。WSL 通过 interop 直接调用 Windows 的
 `git-credential-manager.exe`，**自己一个字节的密钥都不存**。
 
-> **版本 0.3.10 ｜ 状态 active ｜ 2026-11-16**
+> **版本 0.4.6 ｜ 状态 active ｜ 2026-12-27**
+> **0.4.6（2026-12-27）**：DSH 0.4.0-rc.1 兼容——`engines.dsh` 改为 `>=0.4.0-rc.1 <0.5.0-0`；复核宿主 tools/webServer 与客户端 settings.section 接口。
 > 未发布 npm，已用 `link:` 装进 `desktop` profile（宿主机 `REDMIPRO`）。
 > 这份 README 是**交接文档**：设计、机制、实测数据、踩过的坑全在里面，换机器/换工作区照着读就能接着开发。
 
