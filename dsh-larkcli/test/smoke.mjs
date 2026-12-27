@@ -74,6 +74,11 @@ const got = await prov.get('larkcli')
 assert.ok(got.content.length > 500, '技能正文太短（路由表应完整）')
 assert.ok(/skills.*read/.test(got.content), '技能正文应告诉模型怎么读分域指南')
 assert.ok(/lark-base/.test(got.content) && /lark-doc/.test(got.content), '路由表应含主要分域')
+// DSH 0.4+ 的 skills registry 会把发现到的 SkillCandidate 传给 get()，
+// 旧实现把参数当字符串比较 → 永远不认识 → 技能加载失败（0.2.7 修复）。
+const gotByCandidate = await prov.get({ name: 'larkcli' })
+assert.equal(gotByCandidate.content, got.content, '技能加载应接受 SkillCandidate')
+await assert.rejects(() => prov.get({ name: 'some-other-skill' }), /unknown skill/, '未知候选项应被拒绝')
 console.log('技能注册：OK（larkcli / opaque resource / 路由表完整）')
 console.log('\n注册路由数 =', routes.length)
 for (const p of routes) console.log(' -', p)

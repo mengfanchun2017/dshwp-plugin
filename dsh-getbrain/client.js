@@ -98,8 +98,8 @@ async function copyTextRaw(text, fallbackMsg) {
 }
 
 // 设置页顶部「当前版本」：与 package.json 保持同步（改版本号时两处一起改）。
-const VER = '2.24.1'
-const VER_DATE = '2026-12-04'
+const VER = '2.24.2'
+const VER_DATE = '2026-12-27'
 
 // 合并一次最多几条。必须与 gn.py 的 MAX_MERGE_IDS 一致。
 // 两处不同步的后果是：界面允许点、后端一跑就拒（或反之：界面白白置灰）。

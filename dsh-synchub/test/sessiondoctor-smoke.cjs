@@ -452,6 +452,144 @@ function makeHome(spec) {
       'blocking + advisory 必须等于 total，不然就漏数据了');
   });
 
+  /* ================= K. workspace storage v3 (DSH 0.4+) =================
+     v3 把目录从 workspace 记录移到 environments[defaultEnvironmentId].resources[0]。
+     这些用例守着「v3 现场不能被当成路径全丢」。 */
+  function makeHomeV3(spec) {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'doc-v3-'));
+    fs.mkdirSync(path.join(home, 'storages'), { recursive: true });
+    fs.mkdirSync(path.join(home, 'sessions'), { recursive: true });
+    fs.mkdirSync(path.join(home, 'dsh-synchub', 'backups'), { recursive: true });
+    const workspaces = {};
+    const environments = {};
+    const ids = [];
+    for (const w of spec.workspaces || []) {
+      const id = w.id || `ws-${Object.keys(workspaces).length + 1}`;
+      const envId = `env-${id}`;
+      workspaces[id] = {
+        title: w.title || path.basename(w.path),
+        defaultEnvironmentId: envId,
+        sessionIds: w.sessionIds || [],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      };
+      environments[envId] = {
+        resources: [{ kind: 'dir', path: w.path }],
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:00.000Z',
+      };
+      ids.push(id);
+    }
+    const doc = {
+      unit: { name: 'workspace', version: 3 },
+      global: { initialized: true, defaultWorkspaceId: ids[0] || null, workspaceIds: ids, archivedSessionIds: spec.archived || [], pinnedSessionIds: [] },
+      tables: { workspaces, environments },
+    };
+    fs.writeFileSync(path.join(home, 'storages', 'workspace.json'), JSON.stringify(doc), 'utf8');
+    for (const g of spec.groups || []) {
+      fs.mkdirSync(path.join(home, 'sessions', g.name), { recursive: true });
+      for (const s of g.sessions || []) writeSession(path.join(home, 'sessions', g.name, s.id), s.id, s);
+    }
+    return home;
+  }
+
+  await okAsync('K1 v3 干净现场：从 environments 解析路径，health=ok', async () => {
+    const wsPath = path.join(os.tmpdir(), 'doc-v3-clean-ws');
+    fs.mkdirSync(wsPath, { recursive: true });
+    const home = makeHomeV3({
+      workspaces: [{ id: 'W1', path: wsPath, title: 'v3-clean', sessionIds: ['session-k1'] }],
+      groups: [{ name: munge(wsPath), sessions: [{ id: 'session-k1', cwd: wsPath }] }],
+    });
+    const r = await doc.doctorScan({ dshHome: home });
+    assert.equal(r.ok, true);
+    assert.equal(r.summary.error, 0, 'v3 路径不能被误报为不存在：' + JSON.stringify(r.findings));
+    assert.equal(r.summary.health, 'ok', '干净 v3 现场必须报能用：' + JSON.stringify(r.summary));
+  });
+
+  await okAsync('K2 v3 悬空引用可一键清掉，environments 原样保留', async () => {
+    const wsPath = path.join(os.tmpdir(), 'doc-v3-dangling-ws');
+    fs.mkdirSync(wsPath, { recursive: true });
+    const home = makeHomeV3({
+      workspaces: [{ id: 'W1', path: wsPath, title: 'v3-d', sessionIds: ['session-real', 'session-ghost'] }],
+      groups: [{ name: munge(wsPath), sessions: [{ id: 'session-real', cwd: wsPath }] }],
+    });
+    const scan = await doc.doctorScan({ dshHome: home });
+    assert.ok(scan.findings.some(f => f.code === 'dangling-ref'), 'v3 现场应识别悬空引用');
+    const ap = await doc.doctorApply({ dshHome: home, confirm: 'REPAIR' });
+    assert.equal(ap.ok, true, JSON.stringify(ap));
+    const saved = JSON.parse(fs.readFileSync(path.join(home, 'storages', 'workspace.json'), 'utf8'));
+    assert.ok(!saved.tables.workspaces.W1.sessionIds.includes('session-ghost'));
+    assert.equal(saved.unit.version, 3, '写回不能偷偷降版本');
+    assert.equal(saved.tables.workspaces.W1.defaultEnvironmentId, 'env-W1', 'defaultEnvironmentId 不能被抹掉');
+    assert.equal(saved.tables.environments['env-W1'].resources[0].path, wsPath, 'environments 表必须原样保留');
+  });
+
+  await okAsync('K3 v3 重建工作区写 defaultEnvironmentId + environments，不写 v2 path', async () => {
+    const live = path.join(os.tmpdir(), 'doc-v3-rebuild-ws');
+    fs.mkdirSync(live, { recursive: true });
+    const home = makeHomeV3({
+      workspaces: [],
+      groups: [{ name: munge(live), sessions: [{ id: 'session-k3', cwd: live }] }],
+    });
+    const scan = await doc.doctorScan({ dshHome: home });
+    const a = scan.actions.find(x => x.kind === 'create-workspace');
+    assert.ok(a, 'v3 现场应给出 create-workspace 动作：' + JSON.stringify(scan.actions.map(x => x.kind)));
+    const r = await doc.doctorApply({ dshHome: home, ids: [a.id], confirm: 'REPAIR' });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    const saved = JSON.parse(fs.readFileSync(path.join(home, 'storages', 'workspace.json'), 'utf8'));
+    const newId = saved.global.workspaceIds[saved.global.workspaceIds.length - 1];
+    const rec = saved.tables.workspaces[newId];
+    assert.ok(rec, '应新增 workspace 记录');
+    assert.equal(rec.path, undefined, 'v3 记录不能写 v2 的 path 字段');
+    assert.ok(rec.defaultEnvironmentId, 'v3 记录必须有 defaultEnvironmentId');
+    const env = saved.tables.environments[rec.defaultEnvironmentId];
+    assert.ok(env, 'defaultEnvironmentId 必须指向一条 environment 记录');
+    assert.equal(env.resources[0].kind, 'dir');
+    assert.equal(env.resources[0].path, live);
+    assert.equal(saved.unit.version, 3);
+    const rescan = await doc.doctorScan({ dshHome: home });
+    assert.equal(rescan.summary.health, 'ok', '重建后应恢复能用：' + JSON.stringify(rescan.findings));
+  });
+
+  await okAsync('K4 v3 relocate 用 environments 路径搬目录并补登记', async () => {
+    const live = path.join(os.tmpdir(), 'doc-v3-relocate-live');
+    fs.mkdirSync(live, { recursive: true });
+    const dead = path.join(os.tmpdir(), 'doc-v3-relocate-dead');
+    const home = makeHomeV3({
+      workspaces: [{ id: 'W1', path: live, title: 'v3-live', sessionIds: [] }],
+      groups: [{ name: munge(dead), sessions: [{ id: 'session-k4', cwd: dead }] }],
+    });
+    const actionId = 'relocate:' + munge(dead);
+    const r = await doc.doctorApply({ dshHome: home, ids: [actionId], targets: { [actionId]: 'W1' }, confirm: 'REPAIR' });
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal(r.applied.length, 1, '应有一个动作成功：' + JSON.stringify(r));
+    assert.ok(fs.existsSync(path.join(home, 'sessions', munge(live), 'session-k4')), '正文目录应搬到 environments 指向的组');
+    assert.ok(!fs.existsSync(path.join(home, 'sessions', munge(dead), 'session-k4')), '源目录应已删除');
+    const saved = JSON.parse(fs.readFileSync(path.join(home, 'storages', 'workspace.json'), 'utf8'));
+    assert.ok(saved.tables.workspaces.W1.sessionIds.includes('session-k4'), '应补进登记');
+    assert.equal(saved.tables.environments['env-W1'].resources[0].path, live, 'environments 必须保留');
+  });
+
+  await okAsync('K5 index.js realWorkspaces 解析 v3 环境路径', async () => {
+    const home = process.env.DSH_HOME;
+    const wsPath = path.join(home, 'ws-v3');
+    fs.mkdirSync(wsPath, { recursive: true });
+    fs.mkdirSync(path.join(home, 'storages'), { recursive: true });
+    fs.writeFileSync(path.join(home, 'storages', 'workspace.json'), JSON.stringify({
+      unit: { name: 'workspace', version: 3 },
+      global: { initialized: true, defaultWorkspaceId: 'w-v3', workspaceIds: ['w-v3'], archivedSessionIds: [], pinnedSessionIds: [] },
+      tables: {
+        workspaces: { 'w-v3': { title: 'v3-ws', defaultEnvironmentId: 'env-v3', sessionIds: [] } },
+        environments: { 'env-v3': { resources: [{ kind: 'dir', path: wsPath }], createdAt: 'x', updatedAt: 'x' } },
+      },
+    }), 'utf8');
+    const r = await idx.__test.realWorkspaces();
+    assert.equal(r.ok, true, JSON.stringify(r));
+    assert.equal(r.workspaces.length, 1);
+    assert.equal(r.workspaces[0].path, wsPath, 'realWorkspaces 必须返回 v3 的主目录');
+    assert.equal(r.workspaces[0].pathExists, true);
+  });
+
   /* ---------------- 汇总 ---------------- */
   for (const p of PASS) console.log('  ✓ ' + p);
   for (const f of FAIL) console.log('  ✗ ' + f);

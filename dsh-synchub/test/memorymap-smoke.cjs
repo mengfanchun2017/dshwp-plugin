@@ -150,5 +150,28 @@ const stamp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'synchub-mem-'));
   assert.equal(d.workspaces[0].projectRoot, path.resolve(ghost), '无 .git 时项目根退回工作区路径');
   assert.equal(d.layers.find(l => l.id === 'project-instructions').rows.length, 0, '没有文件就没有规则行');
 
+  /* ---------------- E. workspace storage v3 (DSH 0.4+) ---------------- */
+  const v3Home = stamp();
+  const v3Agents = stamp();
+  process.env.DSH_AGENTS_HOME = v3Agents;
+  const v3Ws = path.join(v3Home, 'ws-v3');
+  fs.mkdirSync(path.join(v3Ws, 'memory'), { recursive: true });
+  fs.writeFileSync(path.join(v3Ws, 'memory', 'PROJECT.md'), '# v3\n');
+  fs.mkdirSync(path.join(v3Home, 'storages'), { recursive: true });
+  fs.writeFileSync(path.join(v3Home, 'storages', 'workspace.json'), JSON.stringify({
+    unit: { name: 'workspace', version: 3 },
+    global: { initialized: true, defaultWorkspaceId: 'w-v3', workspaceIds: ['w-v3'], archivedSessionIds: [], pinnedSessionIds: [] },
+    tables: {
+      workspaces: { 'w-v3': { title: 'v3-ws', defaultEnvironmentId: 'env-v3', sessionIds: [] } },
+      environments: { 'env-v3': { resources: [{ kind: 'dir', path: v3Ws }], createdAt: 'x', updatedAt: 'x' } },
+    },
+  }));
+  const e = await memoryMap({ dshHome: v3Home });
+  assert.equal(e.ok, true);
+  assert.equal(e.workspaces.length, 1, 'v3 工作区必须被读到（不能因为记录上没有 path 就过滤掉）');
+  assert.equal(e.workspaces[0].path, v3Ws, '路径应来自 environments 表');
+  const eMemRows = e.layers.find(l => l.id === 'memory').rows;
+  assert.ok(eMemRows.some(r => r.exists && r.label === 'v3-ws'), 'v3 工作区 memory 行应存在');
+
   console.log('memorymap-smoke: ok');
 })().catch(e => { console.error('memorymap-smoke: FAIL', e); process.exit(1); });

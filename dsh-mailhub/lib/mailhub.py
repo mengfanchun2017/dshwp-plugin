@@ -33,7 +33,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 HERE = Path(__file__).resolve().parent
 PLUGIN_ROOT = HERE.parent
 PROVIDERS_FILE = PLUGIN_ROOT / "providers.json"

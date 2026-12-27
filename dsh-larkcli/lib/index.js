@@ -253,8 +253,10 @@ function registerLarkSkill(ctx) {
   ctx.skills.registerProvider((control) => ({
     name: 'dsh-larkcli',
     list: () => Promise.resolve([candidate]),
-    get: (id) => {
-      if (id !== skillName) return Promise.reject(new Error(`unknown skill: ${id}`))
+    get: (picked) => {
+      // DSH 0.4+ passes the discovered SkillCandidate (older builds passed the name).
+      const id = typeof picked === 'string' ? picked : (picked && picked.name)
+      if (id !== skillName) return Promise.reject(new Error(`unknown skill: ${String(id)}`))
       const { rank: _r, locator: _l, ...summary } = candidate
       return Promise.resolve({ ...summary, content })
     },

@@ -34,7 +34,7 @@ const execFileAsync = promisify(execFile);
 
 const name = 'dsh-synchub';
 const inject = ['webServer'];
-const VERSION = '0.27.1';
+const VERSION = '0.28.0';
 /* 分支不能写死。远端仓库可能是 master（GitHub 旧默认）也可能是 main，
    写死一个就会在已有仓库上推出一个**平行的空历史分支**。
    优先级：config.channels[ch].branch → 远端 HEAD 指向的分支 → DEFAULT_BRANCH。 */
@@ -89,6 +89,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 import { doctorScan as sessionDoctorScan, doctorApply as sessionDoctorApply } from './sessiondoctor.js';
 import { decodeSessionLog, sessionLogSeqGaps } from './sessionlog.js';
 import { memoryMap, archivePlan, readSessionTranscript, appendMemory, writeMemoryFile, recentWorkspaceTranscript, MEMORY_DIR, USER_MEMORY_FILE } from './memory.js';
+import { workspaceRecordPath } from './workspace-store.js';
 
 /** 宿主 profile 目录：从本文件往上找 node_modules 的父目录。 */
 function resolveProfileDir() {
@@ -325,13 +326,16 @@ async function realWorkspaces() {
   try { doc = JSON.parse(await fsp.readFile(file, 'utf8')); }
   catch (e) { return { ok: false, error: `workspace.json 无法解析：${e.message}`, workspaces: [] }; }
   const wss = (doc && doc.tables && doc.tables.workspaces) || {};
-  const list = Object.entries(wss).map(([id, w]) => ({
-    id,
-    title: w.title || '',
-    path: w.path || '',
-    sessionCount: Array.isArray(w.sessionIds) ? w.sessionIds.length : 0,
-    pathExists: Boolean(w.path) && fs.existsSync(w.path),
-  }));
+  const list = Object.entries(wss).map(([id, w]) => {
+    const wsPath = workspaceRecordPath(doc, w);
+    return {
+      id,
+      title: w.title || '',
+      path: wsPath,
+      sessionCount: Array.isArray(w.sessionIds) ? w.sessionIds.length : 0,
+      pathExists: Boolean(wsPath) && fs.existsSync(wsPath),
+    };
+  });
   list.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
   // suggestions：给面板「检查并自动填写」用的纯数据（注册名 = title，位置 = 真实 path）。
   // 全部读自 workspace.json，确定性推导，不涉及任何模型推断。
@@ -2622,13 +2626,14 @@ async function sessionMigratePreview(id, toName) {
   const to = [];
   for (const [wsId, rec] of Object.entries(ws.table)) {
     if (!rec || !Array.isArray(rec.sessionIds)) continue;
-    if (rec.sessionIds.some(s => ids.has(s))) from.push({ wsId, path: rec.path, title: rec.title });
+    if (rec.sessionIds.some(s => ids.has(s))) from.push({ wsId, path: workspaceRecordPath(ws.doc, rec), title: rec.title });
   }
   for (const [wsId, rec] of Object.entries(ws.table)) {
     if (!rec) continue;
+    const recPath = workspaceRecordPath(ws.doc, rec);
     if (String(rec.title || '').toLowerCase() === String(toName || '').toLowerCase()
-      || String(rec.path || '') === String(toName || '')) {
-      to.push({ wsId, path: rec.path, title: rec.title });
+      || String(recPath || '') === String(toName || '')) {
+      to.push({ wsId, path: recPath, title: rec.title });
     }
   }
   if (to.length !== 1) {
@@ -2746,7 +2751,7 @@ async function sessionMigrateVerify(id, toWsId) {
       if (rec && Array.isArray(rec.sessionIds) && rec.sessionIds.some(s => ids.has(s))) owners.push({ wsId, title: rec.title });
     }
   }
-  const expect = ws.ok && ws.table[toWsId] ? ws.table[toWsId].path : null;
+  const expect = ws.ok && ws.table[toWsId] ? workspaceRecordPath(ws.doc, ws.table[toWsId]) : null;
   const want = expect ? path.join(DSH_HOME, 'sessions', encodeWorkspaceGroup(expect)) : null;
   const inRightGroup = Boolean(want && dirs.some(d => path.dirname(d) === path.normalize(want)));
   const onlyTarget = owners.length === 1 && owners[0].wsId === toWsId;
@@ -2881,7 +2886,7 @@ async function workspacePathForSession(id) {
   const wss = (doc && doc.tables && doc.tables.workspaces) || {};
   for (const [wid, w] of Object.entries(wss)) {
     if ((w.sessionIds || []).some(s => ids.has(s))) {
-      return { workspaceId: wid, path: w.path || '', title: w.title || '' };
+      return { workspaceId: wid, path: workspaceRecordPath(doc, w), title: w.title || '' };
     }
   }
   return { error: '该会话未登记到任何工作区（可能是未分组孤儿），无法自动确定落盘目录' };

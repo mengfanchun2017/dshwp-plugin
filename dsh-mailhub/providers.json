@@ -82,8 +82,8 @@
       "smtpHost": "smtp.office365.com",
       "smtpPort": 587,
       "smtpSecurity": "starttls",
-      "authHint": "Outlook / Microsoft 365 多数账号已禁用“密码（基本）认证”，要求 OAuth2，本插件 0.1.0 不实现 OAuth2。若你的账号仍允许应用密码/基本认证，可先用此预设尝试；否则请改用支持 OAuth2 的邮件客户端，或在自定义中填写服务商给出的其他服务器。",
-      "authHintEn": "Most Outlook / Microsoft 365 accounts have disabled password (basic) authentication and require OAuth2, which this 0.1.0 plugin does not implement. Try this preset only if your account still allows app passwords/basic auth."
+      "authHint": "Outlook / Microsoft 365 多数账号已禁用“密码（基本）认证”，要求 OAuth2，本插件不实现 OAuth2。若你的账号仍允许应用密码/基本认证，可先用此预设尝试；否则请改用支持 OAuth2 的邮件客户端，或在自定义中填写服务商给出的其他服务器。",
+      "authHintEn": "Most Outlook / Microsoft 365 accounts have disabled password (basic) authentication and require OAuth2, which this plugin does not implement. Try this preset only if your account still allows app passwords/basic auth."
     },
     {
       "id": "icloud",

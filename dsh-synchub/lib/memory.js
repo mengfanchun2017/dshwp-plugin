@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { workspaceRecordPath } from './workspace-store.js';
 
 export const MEMORY_DIR = 'memory';
 export const USER_MEMORY_FILE = path.join('memory', 'USER.md');
@@ -49,7 +50,7 @@ async function readWorkspaces(dshHome) {
     .map(([id, w]) => ({
       id,
       title: w.title || '',
-      path: w.path || '',
+      path: workspaceRecordPath(doc, w),
       sessionCount: Array.isArray(w.sessionIds) ? w.sessionIds.length : 0,
       sessionIds: Array.isArray(w.sessionIds) ? w.sessionIds.slice() : [],
     }))

@@ -36,7 +36,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
-import crypto from 'node:crypto';
+import { prepareWorkspaceStorage, workspaceRecordPath, addWorkspaceRecord } from './workspace-store.js';
 
 /** 读 zstd 文件时只取头部这么多字节。会话日志是多帧拼接，第一帧就够放 header。 */
 const HEADER_PROBE = 8192;
@@ -161,7 +161,7 @@ async function readWorkspaceDoc(dshHome) {
        这是「还没任何工作区」的合法初始态，不是错误（旧版这里当成错误，
        新机器上体检会直接失败）。ENOENT 之外才是真故障。 */
     if (e && e.code === 'ENOENT') {
-      return { ok: true, file, missing: true, doc: { unit: { name: 'workspace', version: 2 }, global: { initialized: false, defaultWorkspaceId: null, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] }, tables: { workspaces: {} } }, table: {} };
+      return { ok: true, file, missing: true, doc: { unit: { name: 'workspace', version: 3 }, global: { initialized: false, defaultWorkspaceId: null, workspaceIds: [], archivedSessionIds: [], pinnedSessionIds: [] }, tables: { workspaces: {}, environments: {} } }, table: {} };
     }
     return { ok: false, file, error: `workspace.json 无法读取：${e.message}` };
   }
@@ -170,7 +170,7 @@ async function readWorkspaceDoc(dshHome) {
   catch (e) { return { ok: false, file, error: `workspace.json 无法解析：${e.message}` }; }
   if (!doc || typeof doc !== 'object') return { ok: false, file, error: 'workspace.json 内容不是对象' };
   if (!doc.tables) doc.tables = {};
-  if (!doc.tables.workspaces) doc.tables.workspaces = {};
+  prepareWorkspaceStorage(doc);
   if (!doc.global) doc.global = {};
   if (!Array.isArray(doc.global.workspaceIds)) doc.global.workspaceIds = Object.keys(doc.tables.workspaces);
   if (!Array.isArray(doc.global.archivedSessionIds)) doc.global.archivedSessionIds = [];
@@ -194,14 +194,17 @@ export async function doctorScan(opts = {}) {
      用户会以为工作区真的全没了。下面 counts 里带出 workspaceFileMissing。 */
 
   /* ---------- 1. 工作区登记表 ---------- */
-  const workspaces = Object.entries(table).map(([id, rec]) => ({
-    id,
-    path: rec && rec.path || '',
-    title: rec && rec.title || '',
-    sessionIds: Array.isArray(rec && rec.sessionIds) ? rec.sessionIds.slice() : [],
-    pathExists: Boolean(rec && rec.path && fs.existsSync(rec.path)),
-    group: encode(rec && rec.path || ''),
-  }));
+  const workspaces = Object.entries(table).map(([id, rec]) => {
+    const wsPath = workspaceRecordPath(doc, rec);
+    return {
+      id,
+      path: wsPath,
+      title: rec && rec.title || '',
+      sessionIds: Array.isArray(rec && rec.sessionIds) ? rec.sessionIds.slice() : [],
+      pathExists: Boolean(wsPath) && fs.existsSync(wsPath),
+      group: encode(wsPath || ''),
+    };
+  });
   const byPath = new Map();
   for (const w of workspaces) if (w.path) byPath.set(path.resolve(w.path).toLowerCase(), w);
   const byGroup = new Map();
@@ -689,12 +692,13 @@ export async function doctorApply(opts = {}) {
         })();
         let keep = a.payload.wsIds.find(id => {
           const rec = table[id];
-          if (!rec || !rec.path) return false;
-          if (!fs.existsSync(rec.path)) return false;
-          return !diskGroup || encode(rec.path) === diskGroup;
+          const recPath = workspaceRecordPath(doc, rec);
+          if (!rec || !recPath) return false;
+          if (!fs.existsSync(recPath)) return false;
+          return !diskGroup || encode(recPath) === diskGroup;
         });
         if (!keep) {
-          keep = a.payload.wsIds.find(id => table[id] && fs.existsSync(table[id].path || '')) || a.payload.wsIds[0];
+          keep = a.payload.wsIds.find(id => { const p = workspaceRecordPath(doc, table[id]); return Boolean(p) && fs.existsSync(p); }) || a.payload.wsIds[0];
         }
         let dropped = 0;
         for (const id of a.payload.wsIds) {
@@ -770,7 +774,7 @@ export async function doctorApply(opts = {}) {
         const rec = targetWsId ? table[targetWsId] : null;
         const wsPath = a.kind === 'create-workspace'
           ? a.payload.wsPath
-          : (rec && rec.path ? rec.path : a.payload.wsPath);
+          : ((rec ? workspaceRecordPath(doc, rec) : '') || a.payload.wsPath);
         if (!wsPath) { result.skipped.push({ id: a.id, reason: '目标工作区路径为空' }); continue; }
         const targetGroup = encode(wsPath);
         const moved = [];
@@ -791,15 +795,8 @@ export async function doctorApply(opts = {}) {
 
         let wsId = targetWsId;
         if (!wsId) {
-          wsId = crypto.randomUUID();
           const now = new Date().toISOString();
-          table[wsId] = {
-            path: wsPath,
-            title: path.basename(wsPath) || wsPath,
-            sessionIds: [],
-            createdAt: now,
-            updatedAt: now,
-          };
+          wsId = addWorkspaceRecord(doc, table, wsPath, path.basename(wsPath) || wsPath, now);
           if (!doc.global.workspaceIds.includes(wsId)) doc.global.workspaceIds.push(wsId);
         }
         const ids = ensureIds(table[wsId]);

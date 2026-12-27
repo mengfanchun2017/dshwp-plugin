@@ -28,7 +28,7 @@ function g(cwd, args) {
 
 (async () => {
   console.log('\nA. 版本与契约');
-  ok('package 与宿主 VERSION 同为 0.27.1', pkg.version === '0.27.1' && /const VERSION = '0\.27\.1'/.test(src));
+  ok('package 与宿主 VERSION 相同', src.includes(`const VERSION = '${pkg.version}'`));
   ok('快路径非 scan 时复用最近扫描的 pending', /if \(!scan && SCAN_CACHE\.at\)/.test(src));
   ok('快速轮询不清零已知 pending，unsynced=未提交+待暂存', /states\[ch\]\.unsynced = \(states\[ch\]\.dirty \|\| 0\) \+ cached\.pending/.test(src));
   ok('面板首屏/重新检查带 scan=1', /status\?fast=1&scan=1/.test(client));
