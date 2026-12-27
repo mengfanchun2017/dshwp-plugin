@@ -46,6 +46,8 @@ dist/
 *.tar.gz
 MANIFEST.txt
 *.exe
+# 个人演示文稿一律不进仓库、不随自动提交上传
+*.pptx
 
 # 各插件的运行期私有目录（含明文凭据，dsh-larkcli 实测已挡住）
 **/_native-config/
