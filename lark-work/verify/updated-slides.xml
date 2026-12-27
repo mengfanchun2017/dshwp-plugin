@@ -1,0 +1,1874 @@
+<presentation id="JYi7sJ2tcl5pKMdzIzRcBOUanLd" xmlns="https://www.larkoffice.com/sml/2.0" width="959" height="540">
+  <title>技术管理办公室技术序列-孟繁春1.1</title>
+  <theme>
+    <textStyles>
+      <title fontColor="#000000FF"/>
+      <headline fontColor="#000000FF"/>
+      <sub-headline fontColor="#000000FF"/>
+      <body fontColor="#000000FF"/>
+      <caption fontColor="#808080FF" fontSize="14"/>
+    </textStyles>
+  </theme>
+  <slide id="pYX">
+    <style>
+      <fill id="fYX">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="777.6" height="39.6" topLeftX="39.60000000000002" topLeftY="43.2" type="text" id="bbB">
+        <content verticalAlign="top" fontSize="22" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="22" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">基本信息</span></strong></p>
+          <p><br/><br/></p>
+        </content>
+      </shape>
+      <shape width="39.6" height="3.24" topLeftX="39.60000000000001" topLeftY="83.52" presetHandlers="0" type="rect" id="bbk">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="838.08" height="1" topLeftX="82.07992125984254" topLeftY="84.6" presetHandlers="0" type="rect" id="bbN">
+        <fill>
+          <fillColor color="rgba(217, 224, 232, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="106.56" height="18" topLeftX="813.6" topLeftY="513.36" type="text" id="bbb">
+        <content verticalAlign="top" fontSize="8.5" fontFamily="Microsoft YaHei" color="rgba(154, 163, 175, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+          <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(154, 163, 175, 1)" fontSize="8.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">01 / 09</span></p>
+        </content>
+      </shape>
+      <shape width="364.5601286634887" height="396" topLeftX="39.60000000000002" topLeftY="102.24" type="text" id="bbA">
+        <content verticalAlign="top" fontSize="11" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" backgroundColor="rgba(0, 0, 0, 0)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">申报岗位：</span></strong><span fontSize="11">技术管理办公室 信息技术序列高级岗位</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">申报人：</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">孟繁春（男 · 汉族 · 籍贯北京）</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">出生年月：</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">1981.03（45岁）</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">政治面貌：</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">中共党员（2012.12 入党）</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">专业技术职称：</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">工程师</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">最高学历：</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">大学本科 · 北京工业大学 电子信息工程（1999.9-2003.7）</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">工作单位：</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">中国国际航空股份有限公司 信息管理部 运行维护中心</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">职务：</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">高级系统维护工程师（岗位级别 8A）</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">参加工作时间：</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">2003.07</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"/>
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"/>
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">专业领域：</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">信息技术（云计算与人工智能）</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">工作经验：</span></strong><span color="rgba(31, 35, 41, 1)" backgroundColor="rgba(0, 0, 0, 0)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">集中</span><span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">存储系统、IT服务、基础架构、灾备管理、数据分析、数据科学、AI算力架构及部署、大语言模型研究及选型</span></p>
+          <p><strong><span color="rgba(31, 78, 121, 1)" backgroundColor="rgba(0, 0, 0, 0)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">评审资质：</span></strong></p>
+          <ol>
+            <li index="1">
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="10">信息管理部RAC评审专家库</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="10">信息管理部运行维护中心领域评审专家库</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="10">信息管理部五小创新评审专家库</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="10">集采AI储备供应商评审成员</span></p>
+            </li>
+          </ol>
+          <p list="none" textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="483.8300267037429" height="21.6" topLeftX="436.32997329625715" topLeftY="102.24" type="text" id="bba">
+        <content verticalAlign="top" fontSize="12" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36">主要项目</p>
+        </content>
+      </shape>
+      <shape width="483.8300267037429" height="154.08" topLeftX="436.32997329625715" topLeftY="125.27999999999987" type="text" id="bbX">
+        <content verticalAlign="top" fontSize="11" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" list="number" listStyle="number-lower-alpha-lower-roman" textAlign="left" defaultTabSize="36">
+          <ol listStyle="number-lower-alpha-lower-roman">
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">国航存储系统一期项目（2003.9-2004.3）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">国航存储系统优化改造项目（2006.6-2007.2）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">国航存储系统升级扩容项目（2007.9-2007.12）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">国航存储系统数据灾备扩容项目（2008.6-2008.12）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">数据存储扩容项目（2011.6—2011.10）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">国航灾备咨询项目（2011.10—2012.4）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">国航存储应急项目（2012.10—2013.7）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">国航IT系统灾备建设咨询项目（2019.11—2020.12）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">国航枢纽运行IT建设一期项目（2022.9—2024.11）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">中航AI+平台项目（2024.9-2026.12）</span></p>
+            </li>
+          </ol>
+        </content>
+      </shape>
+      <shape width="390.96" height="21.6" topLeftX="436.32997329625715" topLeftY="310.4415080789946" type="text" id="bbt">
+        <content verticalAlign="top" fontSize="12" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="12" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">主要认证</span></strong></p>
+        </content>
+      </shape>
+      <shape width="253.06830991738724" height="93.53924596050281" topLeftX="436.32997329625715" topLeftY="332.04150807899464" type="text" id="bbR">
+        <content verticalAlign="top" fontSize="11" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" list="number" listStyle="number-lower-alpha-lower-roman" textAlign="left" defaultTabSize="36">
+          <p list="none" textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36"><span color="rgba(31, 78, 121, 1)" fontSize="11">AI与数据领域</span></p>
+          <ol>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">阿里云人工智能工程师 ACP（2022.10）</span></p>
+            </li>
+          </ol>
+          <ol listStyle="number-lower-alpha-lower-roman">
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">Udacity 数据科学家纳米学位（2020.5）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">Udacity 机器学习工程师纳米学位（2019.5）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">Udacity 数据分析进阶纳米学位（2018.5）</span></p>
+            </li>
+          </ol>
+        </content>
+      </shape>
+      <shape width="241.91501335187138" height="77.10075403949735" topLeftX="683.2449079079712" topLeftY="332.04150807899464" type="text" id="bbC">
+        <content verticalAlign="top" fontSize="11" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" list="number" listStyle="number-lower-alpha-lower-roman" textAlign="left" defaultTabSize="36">
+          <p list="none" textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36"><span color="rgba(31, 78, 121, 1)" fontSize="11">数字化治理</span></p>
+          <ol>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">TOGAF 9 企业架构认证（2014.5）</span></p>
+            </li>
+          </ol>
+          <ol listStyle="number-lower-alpha-lower-roman">
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">ITILv3 Foundation IT服务管理（2012.5）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">PMP 项目管理专家（2009.9）</span></p>
+            </li>
+          </ol>
+        </content>
+      </shape>
+      <shape width="241.91501335187138" height="77.10075403949735" topLeftX="683.2449079079712" topLeftY="421.4607540394973" type="text" id="bbj">
+        <content verticalAlign="top" fontSize="11" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" list="number" listStyle="number-lower-alpha-lower-roman" textAlign="left" defaultTabSize="36">
+          <p list="none" textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36"><span color="rgba(31, 78, 121, 1)" fontSize="11">存储与网络</span></p>
+          <ol listStyle="number-lower-alpha-lower-roman">
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">Brocade光纤交换机管理专家（2008.11）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">Brocade光纤交换机设计专家（2006.6）</span></p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" marginLeft="27" indent="-27" defaultTabSize="36"><span fontSize="11">Brocade光纤交换机管理员（2025.4）</span></p>
+            </li>
+          </ol>
+        </content>
+      </shape>
+      <shape width="253.06830991738715" height="93.53924596050283" topLeftX="436.32997329625715" topLeftY="421.4607540394973" type="text" id="bbL">
+        <content verticalAlign="top" fontSize="11" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" list="number" listStyle="number-lower-alpha-lower-roman" textAlign="left" defaultTabSize="36">
+          <p list="none" textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36"><span color="rgba(31, 78, 121, 1)">数据库与系统</span></p>
+          <ol listStyle="number-lower-alpha-lower-roman">
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" marginLeft="27" indent="-27" defaultTabSize="36">Oracle10g OCP 认证专家（2008.10）</p>
+            </li>
+            <li>
+              <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" marginLeft="27" indent="-27" defaultTabSize="36">IBMp系列服务器管理员（2007.11）</p>
+            </li>
+          </ol>
+        </content>
+      </shape>
+      <line id="bbE" startX="419.7304196588869" startY="91.22262118491922" endX="420.21515933572715" endY="523.6104129263914">
+        <border color="rgba(234, 241, 248, 1)" width="1"/>
+      </line>
+      <line id="bbx" startX="920.1599212598426" startY="298.2400000432388" endX="39.100000000000136" endY="298.2400000864777">
+        <border color="rgba(234, 241, 248, 1)" width="1"/>
+      </line>
+    </data>
+    <note id="bbc">
+      <content/>
+    </note>
+  </slide>
+  <slide id="pYQ">
+    <style>
+      <fill id="fYQ">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="777.6" height="39.6" topLeftX="39.6" topLeftY="43.2" type="text" id="bjP">
+        <content verticalAlign="top" fontSize="22" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="22" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">AI平台项目介绍　统一纳管、三措降本</span></strong></p>
+        </content>
+      </shape>
+      <shape width="39.6" height="3.24" topLeftX="39.6" topLeftY="83.52" presetHandlers="0" type="rect" id="bjH">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="838.08" height="1" topLeftX="82.07992125984254" topLeftY="84.6" presetHandlers="0" type="rect" id="bje">
+        <fill>
+          <fillColor color="rgba(217, 224, 232, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="106.56" height="18" topLeftX="813.6" topLeftY="513.36" type="text" id="bjT">
+        <content verticalAlign="top" fontSize="8.5" fontFamily="Microsoft YaHei" color="rgba(154, 163, 175, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+          <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(154, 163, 175, 1)" fontSize="8.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">02 / 09</span></p>
+        </content>
+      </shape>
+      <shape width="880.56" height="48" topLeftX="39.6" topLeftY="96" type="text" id="bjs">
+        <content verticalAlign="top" fontSize="8.6" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.4" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.4" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="8.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">项目定位｜</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="8.6" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">集团级人工智能平台，统一纳管算力、模型、数据与智能体，支撑全集团 AI 应用落地。</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.4" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="8.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">2026 三项优化｜</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="8.6" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">① 推理框架优化　② MaaS 平台接入　③ 类CUDA设备试用</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.4" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="8.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">落地节点｜</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="8.6" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">4月 dsv4 模型 MaaS 接入 → 7月 自有上线 → 9月 2台采购类CUDA算力机上线</span></p>
+        </content>
+      </shape>
+      <img id="bji" src="Uu51bFelqoo9sSx7dE7ck5q0n4e" width="640" height="239.76" topLeftX="39.6" topLeftY="150">
+        <crop type="rect" leftOffset="0.0022580645161269786" rightOffset="0.0022580645160132917" topOffset="0" bottomOffset="-2.842170943040401e-14"/>
+      </img>
+      <shape width="226" height="74" topLeftX="694" topLeftY="150" presetHandlers="7.8408" type="round-rect" id="bXb">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="226" height="3.6" topLeftX="694" topLeftY="150" presetHandlers="0" type="rect" id="bjz">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="210" height="64" topLeftX="702" topLeftY="155" type="text" id="bjV">
+        <content verticalAlign="top" fontSize="8.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="21" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">563.1</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="8.5" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">万元</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="8.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">2026 表内累计节约</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">降幅 49%（表内口径）</span></p>
+        </content>
+      </shape>
+      <shape width="226" height="74" topLeftX="694" topLeftY="231" presetHandlers="7.8408" type="round-rect" id="bjf">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="226" height="3.6" topLeftX="694" topLeftY="231" presetHandlers="0" type="rect" id="bjJ">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="210" height="64" topLeftX="702" topLeftY="236" type="text" id="bjQ">
+        <content verticalAlign="top" fontSize="8.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="21" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">615.6</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="8.5" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">万元</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="8.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">实际发生</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">原计划 1,207.6 万元 · 实际为原计划 51%</span></p>
+        </content>
+      </shape>
+      <shape width="226" height="74" topLeftX="694" topLeftY="312" presetHandlers="7.8408" type="round-rect" id="bjd">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="226" height="3.6" topLeftX="694" topLeftY="312" presetHandlers="0" type="rect" id="bjr">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="210" height="64" topLeftX="702" topLeftY="317" type="text" id="bju">
+        <content verticalAlign="top" fontSize="8.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="21" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">9</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="8.5" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">台</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="8.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">12月实际算力主机</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">原计划 34 台 · 三项优化持续压降</span></p>
+        </content>
+      </shape>
+      <shape width="204" height="82" topLeftX="39.6" topLeftY="404" presetHandlers="7.8408" type="round-rect" id="bjh">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="204" height="3.6" topLeftX="39.6" topLeftY="404" presetHandlers="0" type="rect" id="bjI">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="188" height="72" topLeftX="47.6" topLeftY="409" type="text" id="bjn">
+        <content verticalAlign="top" fontSize="7.5" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.35" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">① 推理框架优化</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.35" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">提速降本：同等负载用更少算力，实际主机数由原计划 34 台压到 9 台（12月）。</span></p>
+        </content>
+      </shape>
+      <shape width="204" height="82" topLeftX="257.5" topLeftY="404" presetHandlers="7.8408" type="round-rect" id="bjD">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="204" height="3.6" topLeftX="257.5" topLeftY="404" presetHandlers="0" type="rect" id="bjY">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="188" height="72" topLeftX="265.5" topLeftY="409" type="text" id="bjo">
+        <content verticalAlign="top" fontSize="7.5" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.35" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">② MaaS 平台接入</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.35" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">按量付费、削峰填谷：2026 年 MaaS 接入费用 5.8 万元，用多少付多少。</span></p>
+        </content>
+      </shape>
+      <shape width="204" height="82" topLeftX="475.40000000000003" topLeftY="404" presetHandlers="7.8408" type="round-rect" id="bjm">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="204" height="3.6" topLeftX="475.40000000000003" topLeftY="404" presetHandlers="0" type="rect" id="bjF">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="188" height="72" topLeftX="483.40000000000003" topLeftY="409" type="text" id="bjy">
+        <content verticalAlign="top" fontSize="7.5" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.35" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">③ 类CUDA设备试用</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.35" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">验证新路线：9月 2 台类CUDA算力机上线，为后续自建补齐技术路线。</span></p>
+        </content>
+      </shape>
+      <shape width="880.56" height="12" topLeftX="39.6" topLeftY="490" type="text" id="bXc">
+        <content verticalAlign="top" fontSize="6.3" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.4" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.4" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.3" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">数据：《持续更新 AI平台费用优化统计》2026 页（2026-12-27 口径）；已剔除单价表；按原表数据重绘，无系统水印。</span></p>
+        </content>
+      </shape>
+    </data>
+    <note id="bcA">
+      <content/>
+    </note>
+  </slide>
+  <slide id="pYc">
+    <style>
+      <fill id="fYc">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="777.6" height="39.6" topLeftX="39.6" topLeftY="43.2" type="text" id="bjK">
+        <content verticalAlign="top" fontSize="22" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="22" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">代表性研究报告　知识管理 → 大模型平台 → AI算力规划</span></strong></p>
+        </content>
+      </shape>
+      <shape width="39.6" height="3.24" topLeftX="39.6" topLeftY="83.52" presetHandlers="0" type="rect" id="bjq">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="838.08" height="1" topLeftX="82.07992125984254" topLeftY="84.6" presetHandlers="0" type="rect" id="bjW">
+        <fill>
+          <fillColor color="rgba(217, 224, 232, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="106.56" height="18" topLeftX="813.6" topLeftY="513.36" type="text" id="bjk">
+        <content verticalAlign="top" fontSize="8.5" fontFamily="Microsoft YaHei" color="rgba(154, 163, 175, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+          <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(154, 163, 175, 1)" fontSize="8.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">03 / 09</span></p>
+        </content>
+      </shape>
+      <shape width="540" height="396" topLeftX="39.6" topLeftY="96" presetHandlers="7.8408" type="round-rect" id="bjN">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="540" height="3.6" topLeftX="39.6" topLeftY="96" presetHandlers="0" type="rect" id="bjU">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="330" height="16" topLeftX="52" topLeftY="102" type="text" id="bjO">
+        <content verticalAlign="top" fontSize="10.5" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="10.5" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">重点研究 ③《AI 算力资源规划》</span></strong></p>
+        </content>
+      </shape>
+      <shape width="228" height="14" topLeftX="340" topLeftY="103" type="text" id="bjp">
+        <content verticalAlign="top" fontSize="7.2" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+          <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7.2" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">2026.11 · 单位级 · 本人第1 · 主责制定</span></p>
+        </content>
+      </shape>
+      <shape width="516" height="24" topLeftX="52" topLeftY="119" type="text" id="bjv">
+        <content verticalAlign="top" fontSize="8.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.25" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.25" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="8.3" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">18 页 · 两方式三渠道 · 2027—2029 年 38 台 / 608 卡 · 三年运行成本约 0.9 亿元</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.25" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="8" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">结论：小规模自建锁长期成本，云租用做弹性主力，MaaS 承接长尾与削峰。</span></p>
+        </content>
+      </shape>
+      <img id="bjt" src="HXn6b1sQdojIcaxD3rxcPaMznhh" width="500" height="351.03132161955693" topLeftX="59.6" topLeftY="146">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="327.6" height="190" topLeftX="592" topLeftY="96" presetHandlers="7.8408" type="round-rect" id="bja">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="327.6" height="3.6" topLeftX="592" topLeftY="96" presetHandlers="0" type="rect" id="bjC">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="312" height="16" topLeftX="600" topLeftY="102" type="text" id="bjG">
+        <content verticalAlign="top" fontSize="9.8" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9.8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">①《知识管理系统应用研究》</span></strong></p>
+        </content>
+      </shape>
+      <shape width="312" height="13" topLeftX="600" topLeftY="117" type="text" id="bjS">
+        <content verticalAlign="top" fontSize="7" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">2026.08 · 单位级 · 本人第1 · 30 页</span></p>
+        </content>
+      </shape>
+      <shape width="176" height="148" topLeftX="600" topLeftY="133" type="text" id="bjZ">
+        <content verticalAlign="top" fontSize="7.6" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">问题：知识孤岛、信息过载、技术快速迭代。</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">框架：KMS 概念—框架—核心功能—实施策略；DIKW 价值层级与 SECI 知识转化模型。</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">落点：萃取—发布—应用三环闭环；选型看分类组织、检索、动态更新与权限。</span></p>
+        </content>
+      </shape>
+      <img id="bjL" src="LbLQbZrN7oYSj7xbOw3crKbUnwb" width="130" height="149.74402730375428" topLeftX="783" topLeftY="128">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="327.6" height="196" topLeftX="592" topLeftY="296" presetHandlers="7.8408" type="round-rect" id="bjR">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="327.6" height="3.6" topLeftX="592" topLeftY="296" presetHandlers="0" type="rect" id="bjg">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="312" height="16" topLeftX="600" topLeftY="302" type="text" id="bjw">
+        <content verticalAlign="top" fontSize="9.2" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">②《大语言模型开发平台企业部署研究》</span></strong></p>
+        </content>
+      </shape>
+      <shape width="312" height="13" topLeftX="600" topLeftY="317" type="text" id="bjl">
+        <content verticalAlign="top" fontSize="7" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">2024.10 · 单位级 · 本人第1 · 49 页</span></p>
+        </content>
+      </shape>
+      <shape width="176" height="154" topLeftX="600" topLeftY="333" type="text" id="bjM">
+        <content verticalAlign="top" fontSize="7.5" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">问题：大模型如何进企业、平台怎么选、部署怎么走。</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">框架：数据 / 用例 / 交互三要素；智能体、推理、训练、数据四类服务组件。</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">路径：初期租用公域 → 中期公域私有服务 → 长期自建私域，按敏感度与规模决策。</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">结论：需求挖掘—评估—选型—部署，给企业一条可落地的路径。</span></p>
+        </content>
+      </shape>
+      <img id="bjE" src="DfN9bVQfro2dM9xH6BbcCfwZntg" width="117.99999999999999" height="163.09018987341773" topLeftX="783" topLeftY="327">
+        <crop type="rect" leftOffset="0" rightOffset="2.842170943040401e-14" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="880.56" height="12" topLeftX="39.6" topLeftY="496" type="text" id="bjx">
+        <content verticalAlign="top" fontSize="6.3" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.4" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.4" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.3" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">图示：三份研究报告全文逐页平铺（按导出 PDF 页序）；均为单位级成果，本人排序第1。</span></p>
+        </content>
+      </shape>
+    </data>
+    <note id="bbe">
+      <content/>
+    </note>
+  </slide>
+  <slide id="pYz">
+    <style>
+      <fill id="fYz">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="777.6" height="39.6" topLeftX="39.6" topLeftY="43.2" type="text" id="bXt">
+        <content verticalAlign="top" fontSize="22" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="22" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">运维 AI 先锋队接口人　把 AI 变成团队的生产力</span></strong></p>
+        </content>
+      </shape>
+      <shape width="39.6" height="3.24" topLeftX="39.6" topLeftY="83.52" presetHandlers="0" type="rect" id="bXU">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="838.08" height="1" topLeftX="82.07992125984254" topLeftY="84.6" presetHandlers="0" type="rect" id="bXp">
+        <fill>
+          <fillColor color="rgba(217, 224, 232, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="106.56" height="18" topLeftX="813.6" topLeftY="513.36" type="text" id="bXP">
+        <content verticalAlign="top" fontSize="8.5" fontFamily="Microsoft YaHei" color="rgba(154, 163, 175, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+          <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(154, 163, 175, 1)" fontSize="8.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">04 / 09</span></p>
+        </content>
+      </shape>
+      <shape width="880.56" height="14" topLeftX="39.6" topLeftY="94" type="text" id="bXL">
+        <content verticalAlign="top" fontSize="7.8" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7.8" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">角色：需求归集 · 场景陪跑 · 培训领学 · 成果台账　｜　首批 17 名队员，覆盖一线运维、技术专业与运维管控</span></p>
+        </content>
+      </shape>
+      <img id="bXC" src="Oi9MbRO4BoyIgRxwAyccqeFanyc" width="380" height="171.14261884904087" topLeftX="39.6" topLeftY="114">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="380" height="13" topLeftX="39.6" topLeftY="288" type="text" id="bXS">
+        <content verticalAlign="top" fontSize="6.8" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.8" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">2026-10-26—27 ·《大模型智能体开发实战应用》集中培训：线下授课 + 实操演练（30 人）</span></p>
+        </content>
+      </shape>
+      <shape width="380" height="14" topLeftX="39.6" topLeftY="306" type="text" id="bXz">
+        <content verticalAlign="top" fontSize="9.6" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">怎么干的：建机制、带队伍、抓场景、出成果</span></strong></p>
+        </content>
+      </shape>
+      <shape width="380" height="38" topLeftX="39.6" topLeftY="324" type="text" id="bXB">
+        <content verticalAlign="top" fontSize="7.8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="8.4" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">01 建机制　</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="7.8" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">任务清单 / 工作记录 / 工作总结 / 知识库统计 四表联动，任务全周期留痕。</span></p>
+        </content>
+      </shape>
+      <shape width="380" height="38" topLeftX="39.6" topLeftY="366" type="text" id="bXx">
+        <content verticalAlign="top" fontSize="7.8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="8.4" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">02 带队伍　</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="7.8" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">知识层 → 数据层 → 智能体层 → 综合应用，四类工具全部上机实操。</span></p>
+        </content>
+      </shape>
+      <shape width="380" height="38" topLeftX="39.6" topLeftY="408" type="text" id="bXw">
+        <content verticalAlign="top" fontSize="7.8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="8.4" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">03 抓场景　</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="7.8" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">工单、知识库、智能体等 5 个场景在跑；2 个应用关闭收口。</span></p>
+        </content>
+      </shape>
+      <shape width="380" height="38" topLeftX="39.6" topLeftY="450" type="text" id="bXu">
+        <content verticalAlign="top" fontSize="7.8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="8.4" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">04 出成果　</span></strong><span color="rgba(31, 35, 41, 1)" fontSize="7.8" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">知识库 454 篇、累计访问 12,894 次、覆盖 405 人。</span></p>
+        </content>
+      </shape>
+      <shape width="154" height="120" topLeftX="434" topLeftY="114" presetHandlers="7.8408" type="round-rect" id="bXA">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="154" height="3.6" topLeftX="434" topLeftY="114" presetHandlers="0" type="rect" id="bXN">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="136" height="102" topLeftX="443" topLeftY="124" type="text" id="bXq">
+        <content verticalAlign="top" fontSize="8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="19" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">454</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">篇</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">知识库页面</span></strong></p>
+        </content>
+      </shape>
+      <shape width="154" height="120" topLeftX="596" topLeftY="114" presetHandlers="7.8408" type="round-rect" id="bXM">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="154" height="3.6" topLeftX="596" topLeftY="114" presetHandlers="0" type="rect" id="bXX">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="136" height="102" topLeftX="605" topLeftY="124" type="text" id="bXa">
+        <content verticalAlign="top" fontSize="8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="19" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">12,894</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">次</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">累计访问</span></strong></p>
+        </content>
+      </shape>
+      <shape width="154" height="120" topLeftX="758" topLeftY="114" presetHandlers="7.8408" type="round-rect" id="bXO">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="154" height="3.6" topLeftX="758" topLeftY="114" presetHandlers="0" type="rect" id="bXW">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="136" height="102" topLeftX="767" topLeftY="124" type="text" id="bXH">
+        <content verticalAlign="top" fontSize="8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="19" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">405</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">人</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">覆盖人数</span></strong></p>
+        </content>
+      </shape>
+      <shape width="154" height="120" topLeftX="434" topLeftY="244" presetHandlers="7.8408" type="round-rect" id="bXj">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="154" height="3.6" topLeftX="434" topLeftY="244" presetHandlers="0" type="rect" id="bXR">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="136" height="102" topLeftX="443" topLeftY="254" type="text" id="bXG">
+        <content verticalAlign="top" fontSize="8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="19" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">379.6</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">人天</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">累计投入</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.6" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">等效传统开发 870.0 人天（×2.3）</span></p>
+        </content>
+      </shape>
+      <shape width="154" height="120" topLeftX="596" topLeftY="244" presetHandlers="7.8408" type="round-rect" id="bXv">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="154" height="3.6" topLeftX="596" topLeftY="244" presetHandlers="0" type="rect" id="bXV">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="136" height="102" topLeftX="605" topLeftY="254" type="text" id="bXE">
+        <content verticalAlign="top" fontSize="8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="19" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">21</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">项</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">AI 任务</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.6" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">241 条工作记录 / 40 条总结 / 12 条统计</span></p>
+        </content>
+      </shape>
+      <shape width="154" height="120" topLeftX="758" topLeftY="244" presetHandlers="7.8408" type="round-rect" id="bXg">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="154" height="3.6" topLeftX="758" topLeftY="244" presetHandlers="0" type="rect" id="bXZ">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="136" height="102" topLeftX="767" topLeftY="254" type="text" id="bXh">
+        <content verticalAlign="top" fontSize="8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="19" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">5+2</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">场景在跑 / 应用关闭</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.6" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">5 个场景在跑 · 2 个应用关闭收口</span></p>
+        </content>
+      </shape>
+      <shape width="486" height="108" topLeftX="434" topLeftY="384" presetHandlers="7.8408" type="round-rect" id="bXk">
+        <fill>
+          <fillColor color="rgba(232, 240, 254, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="486" height="3.6" topLeftX="434" topLeftY="384" presetHandlers="0" type="rect" id="bXK">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="464" height="94" topLeftX="446" topLeftY="392" type="text" id="bXl">
+        <content verticalAlign="top" fontSize="8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.35" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="10.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">群里的 102 天，也是成绩的一部分</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.35" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="8.3" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">13 位同事主动发言 · 102 天持续推进 · 342 条群消息 · 55 张实操截图</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.35" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.8" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">Q3 完成 2 个 AI 应用，为运维增加 0.2 个绩效点；综保单身公寓知识问答、应急培训数字员工 2 个应用关闭收口。</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.35" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.8" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">方法沉淀：四层能力递进培养、四类工具上机实操、以任务台账驱动落地。</span></p>
+        </content>
+      </shape>
+      <shape width="880.56" height="12" topLeftX="39.6" topLeftY="494" type="text" id="bXY">
+        <content verticalAlign="top" fontSize="6.3" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.4" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.4" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.3" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">数据来源：《2027年重点工作计划》2026年工作回顾（知识库与投入为阶段口径）。</span></p>
+        </content>
+      </shape>
+    </data>
+    <note id="bbU">
+      <content/>
+    </note>
+  </slide>
+  <slide id="pYY">
+    <style>
+      <fill id="fYY">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="777.6" height="39.6" topLeftX="39.6" topLeftY="43.2" type="text" id="bXf">
+        <content verticalAlign="top" fontSize="22" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="22" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">AI 产出了什么　四个正在用的真实产出</span></strong></p>
+        </content>
+      </shape>
+      <shape width="39.6" height="3.24" topLeftX="39.6" topLeftY="83.52" presetHandlers="0" type="rect" id="bXQ">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="838.08" height="1" topLeftX="82.07992125984254" topLeftY="84.6" presetHandlers="0" type="rect" id="bAj">
+        <fill>
+          <fillColor color="rgba(217, 224, 232, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="106.56" height="18" topLeftX="813.6" topLeftY="513.36" type="text" id="bAR">
+        <content verticalAlign="top" fontSize="8.5" fontFamily="Microsoft YaHei" color="rgba(154, 163, 175, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+          <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(154, 163, 175, 1)" fontSize="8.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">05 / 09</span></p>
+        </content>
+      </shape>
+      <shape width="210" height="396" topLeftX="39.6" topLeftY="96" presetHandlers="7.8408" type="round-rect" id="bXe">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="210" height="3.6" topLeftX="39.6" topLeftY="96" presetHandlers="0" type="rect" id="bXs">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="192" height="13" topLeftX="48.6" topLeftY="104" type="text" id="bAX">
+        <content verticalAlign="top" fontSize="7.6" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">技能｜日常工具</span></strong></p>
+        </content>
+      </shape>
+      <shape width="192" height="18" topLeftX="48.6" topLeftY="117" type="text" id="bAa">
+        <content verticalAlign="top" fontSize="12.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="12.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">可编辑图生成</span></strong></p>
+        </content>
+      </shape>
+      <shape width="192" height="40" topLeftX="48.6" topLeftY="137" type="text" id="bAG">
+        <content verticalAlign="top" fontSize="7.1" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7.1" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">一句话生成可编辑 SVG 画板：组织架构、时间线、流程图，节点、连线、配色都能改；应用市场 333 次添加，最新 v1.0.5。</span></p>
+        </content>
+      </shape>
+      <img id="bXo" src="JJ8QbFsFRoUf0OxdZhccYFC6n2x" width="194" height="238.21395348837208" topLeftX="47.6" topLeftY="180">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="192" height="14" topLeftX="48.6" topLeftY="465" type="text" id="bXF">
+        <content verticalAlign="top" fontSize="7" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="7" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">示例：2 张可编辑画板（组织架构图 / 产品时间线）</span></strong></p>
+        </content>
+      </shape>
+      <shape width="192" height="12" topLeftX="48.6" topLeftY="479" type="text" id="bAb">
+        <content verticalAlign="top" fontSize="6.2" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.2" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">应用市场：333 次添加 · v1.0.5 · 2026.09.16 更新</span></p>
+        </content>
+      </shape>
+      <shape width="210" height="396" topLeftX="262.93" topLeftY="96" presetHandlers="7.8408" type="round-rect" id="bAk">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="210" height="3.6" topLeftX="262.93" topLeftY="96" presetHandlers="0" type="rect" id="bAO">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="192" height="13" topLeftX="271.93" topLeftY="104" type="text" id="bXI">
+        <content verticalAlign="top" fontSize="7.6" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">AI 应用｜专业工具</span></strong></p>
+        </content>
+      </shape>
+      <shape width="192" height="18" topLeftX="271.93" topLeftY="117" type="text" id="bXD">
+        <content verticalAlign="top" fontSize="12.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="12.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">数据预测工作台</span></strong></p>
+        </content>
+      </shape>
+      <shape width="192" height="40" topLeftX="271.93" topLeftY="137" type="text" id="bAc">
+        <content verticalAlign="top" fontSize="7.1" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7.1" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">读取飞书表格或上传数据，自动选择最优模型预测年底运营指标；示例：预测期末值 4、期末累积值 713，历史 113 天 / 预测 53 天。</span></p>
+        </content>
+      </shape>
+      <img id="bAE" src="VrPYb2DtIot5buxsXBgc81d2nDh" width="159" height="280.57682926829267" topLeftX="288.43" topLeftY="180">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="192" height="14" topLeftX="271.93" topLeftY="465" type="text" id="bAK">
+        <content verticalAlign="top" fontSize="7" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="7" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">示例：预测期末值 4 · 期末累积值 713</span></strong></p>
+        </content>
+      </shape>
+      <shape width="192" height="12" topLeftX="271.93" topLeftY="479" type="text" id="bXJ">
+        <content verticalAlign="top" fontSize="6.2" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.2" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">自动选择阻尼趋势（增长放缓）· 95% 置信区间</span></p>
+        </content>
+      </shape>
+      <shape width="210" height="396" topLeftX="486.26000000000005" topLeftY="96" presetHandlers="7.8408" type="round-rect" id="bXd">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="210" height="3.6" topLeftX="486.26000000000005" topLeftY="96" presetHandlers="0" type="rect" id="bAL">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="192" height="13" topLeftX="495.26000000000005" topLeftY="104" type="text" id="bAC">
+        <content verticalAlign="top" fontSize="7.6" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">AI 应用｜专项分析</span></strong></p>
+        </content>
+      </shape>
+      <shape width="192" height="18" topLeftX="495.26000000000005" topLeftY="117" type="text" id="bAg">
+        <content verticalAlign="top" fontSize="12.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="12.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">运维 AI 人天核算</span></strong></p>
+        </content>
+      </shape>
+      <shape width="192" height="40" topLeftX="495.26000000000005" topLeftY="137" type="text" id="bXT">
+        <content verticalAlign="top" fontSize="7.1" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7.1" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">四本账合计 379.6 人天，等效传统开发 870.0 人天（×2.3）；应用开发 210.7、学习实践 121.1、协同治理 33.1、平台运维 14.7。</span></p>
+        </content>
+      </shape>
+      <img id="bXr" src="BdD1biEO0ox7KIxEXa6cDKVwnqc" width="154" height="280.7682926829268" topLeftX="514.26" topLeftY="180">
+        <crop type="rect" leftOffset="0" rightOffset="0" topOffset="2.842170943040401e-14" bottomOffset="5.684341886080802e-14"/>
+      </img>
+      <shape width="192" height="14" topLeftX="495.26000000000005" topLeftY="465" type="text" id="bAt">
+        <content verticalAlign="top" fontSize="7" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="7" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">台账留痕 80.4 人天，占四本账 21%</span></strong></p>
+        </content>
+      </shape>
+      <shape width="192" height="12" topLeftX="495.26000000000005" topLeftY="479" type="text" id="bAU">
+        <content verticalAlign="top" fontSize="6.2" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.2" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">高频参与 6 人 · 60 人周 · 人均 54.2 人天</span></p>
+        </content>
+      </shape>
+      <shape width="210" height="396" topLeftX="709.59" topLeftY="96" presetHandlers="7.8408" type="round-rect" id="bXm">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="210" height="3.6" topLeftX="709.59" topLeftY="96" presetHandlers="0" type="rect" id="bXi">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="192" height="13" topLeftX="718.59" topLeftY="104" type="text" id="bAA">
+        <content verticalAlign="top" fontSize="7.6" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">AI 应用｜互动学习</span></strong></p>
+        </content>
+      </shape>
+      <shape width="192" height="18" topLeftX="718.59" topLeftY="117" type="text" id="bAN">
+        <content verticalAlign="top" fontSize="12.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="12.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">算法图解</span></strong></p>
+        </content>
+      </shape>
+      <shape width="192" height="40" topLeftX="718.59" topLeftY="137" type="text" id="bAq">
+        <content verticalAlign="top" fontSize="7.1" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7.1" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">《算法图解》互动学习课堂：13 章 · 49 个可交互实验 · 15 个书外扩展；二分查找、背包 DP 等随点随玩，还能检查掌握情况。</span></p>
+        </content>
+      </shape>
+      <img id="bXn" src="Szl0bRGOWog0p5x79pVcjloGnih" width="141" height="279.4207317073171" topLeftX="744.09" topLeftY="180">
+        <crop leftOffset="0" rightOffset="0" topOffset="0" bottomOffset="0"/>
+      </img>
+      <shape width="192" height="14" topLeftX="718.59" topLeftY="465" type="text" id="bXy">
+        <content verticalAlign="top" fontSize="7" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="7" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">13 章 · 49 个可交互实验 · 15 个书外扩展</span></strong></p>
+        </content>
+      </shape>
+      <shape width="192" height="12" topLeftX="718.59" topLeftY="479" type="text" id="bAB">
+        <content verticalAlign="top" fontSize="6.2" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.2" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">离线可用 · 0 外部依赖 · 支持掌握检查</span></p>
+        </content>
+      </shape>
+      <shape width="880.56" height="12" topLeftX="39.6" topLeftY="494" type="text" id="bAx">
+        <content verticalAlign="top" fontSize="6.3" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.4" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.4" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.3" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">四个产出均为本人参与搭建、正在使用或已上架的真实工具；长截图为多屏视图合并，界面来自本人账号实际操作。</span></p>
+        </content>
+      </shape>
+    </data>
+    <note id="bjX">
+      <content/>
+    </note>
+  </slide>
+  <slide id="pYy">
+    <style>
+      <fill id="fYy">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="777.6" height="39.6" topLeftX="39.6" topLeftY="43.2" type="text" id="bAo">
+        <content verticalAlign="top" fontSize="22" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="22" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">岗位理解　把规划与架构要求落进项目</span></strong></p>
+        </content>
+      </shape>
+      <shape width="39.6" height="3.24" topLeftX="39.6" topLeftY="83.52" presetHandlers="0" type="rect" id="bAF">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="838.08" height="1" topLeftX="82.07992125984254" topLeftY="84.6" presetHandlers="0" type="rect" id="bAy">
+        <fill>
+          <fillColor color="rgba(217, 224, 232, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="106.56" height="18" topLeftX="813.6" topLeftY="513.36" type="text" id="bAw">
+        <content verticalAlign="top" fontSize="8.5" fontFamily="Microsoft YaHei" color="rgba(154, 163, 175, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+          <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(154, 163, 175, 1)" fontSize="8.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">06 / 09</span></p>
+        </content>
+      </shape>
+      <shape width="880.56" height="13" topLeftX="39.6" topLeftY="93" type="text" id="bAu">
+        <content verticalAlign="top" fontSize="7.2" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7.2" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">依据：《信息管理部技术评审管理办法》（2026-11-30 施行）· 2027 年工作研讨会大纲 · 2026-12-23 AI 研讨纪要</span></p>
+        </content>
+      </shape>
+      <shape width="424" height="124" topLeftX="39.6" topLeftY="108" presetHandlers="7.8408" type="round-rect" id="bAI">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="424" height="3.6" topLeftX="39.6" topLeftY="108" presetHandlers="0" type="rect" id="bAD">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="400" height="18" topLeftX="50" topLeftY="115" type="text" id="bAv">
+        <content verticalAlign="top" fontSize="10.2" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">01　</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="10.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">关口｜先评审后实施，一链到底</span></strong></p>
+        </content>
+      </shape>
+      <shape width="404" height="90" topLeftX="50" topLeftY="136" type="text" id="bAV">
+        <content verticalAlign="top" fontSize="7.8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.38" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.38" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.8" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">立项、重大变更、设备需求、实施方案、试运行、终验全链评审；500万元及以上、核心及重要自研项目，评审组长由主管部领导或其指定的技术办高级经理级领导担任。领域评审前置：领域评审未通过不得提请技术办评审，技术办对领域评审有审查权、可要求补充或退回。</span></p>
+        </content>
+      </shape>
+      <shape width="424" height="124" topLeftX="39.6" topLeftY="240" presetHandlers="7.8408" type="round-rect" id="bAJ">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="424" height="3.6" topLeftX="39.6" topLeftY="240" presetHandlers="0" type="rect" id="bAW">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="400" height="18" topLeftX="50" topLeftY="247" type="text" id="bAH">
+        <content verticalAlign="top" fontSize="10.2" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">02　</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="10.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">标准｜把一次判断沉淀为可复用的尺子</span></strong></p>
+        </content>
+      </shape>
+      <shape width="404" height="90" topLeftX="50" topLeftY="268" type="text" id="bAT">
+        <content verticalAlign="top" fontSize="7.8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.38" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.38" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.8" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">结论只有三种：通过 / 不通过 / 取消。配套《技术评审作业指导书》《项目评审材料清单》作为评审依据；技术办负责技术标准、架构要求、评审要点的解释与更新。</span></p>
+        </content>
+      </shape>
+      <shape width="424" height="120" topLeftX="39.6" topLeftY="372" presetHandlers="7.8408" type="round-rect" id="bAl">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="424" height="3.6" topLeftX="39.6" topLeftY="372" presetHandlers="0" type="rect" id="bAY">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="400" height="18" topLeftX="50" topLeftY="379" type="text" id="bAm">
+        <content verticalAlign="top" fontSize="10.2" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">03　</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="10.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">闭环｜整改、重评、抽查形成回路</span></strong></p>
+        </content>
+      </shape>
+      <shape width="404" height="86" topLeftX="50" topLeftY="400" type="text" id="bAZ">
+        <content verticalAlign="top" fontSize="7.8" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.38" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.38" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.8" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">整改原则上 5 个工作日内完成并复核；重大变更重评；年度抽查以重大偏离为线索，可责令整改或停工。退回要给理由，结论要可追溯。</span></p>
+        </content>
+      </shape>
+      <shape width="434" height="16" topLeftX="479" topLeftY="108" type="text" id="bAh">
+        <content verticalAlign="top" fontSize="10.4" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="10.4" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">2027 三个落点：衔接 · 准入 · 持续</span></strong></p>
+        </content>
+      </shape>
+      <shape width="441.5" height="116" topLeftX="479" topLeftY="126" presetHandlers="7.8408" type="round-rect" id="bAn">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="441.5" height="3.6" topLeftX="479" topLeftY="126" presetHandlers="0" type="rect" id="bAd">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="420" height="16" topLeftX="490" topLeftY="133" type="text" id="bAS">
+        <content verticalAlign="top" fontSize="9.6" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">衔接｜一季度完成在建项目需求与能力供给梳理</span></strong></p>
+        </content>
+      </shape>
+      <shape width="420" height="83" topLeftX="490" topLeftY="153" type="text" id="bAz">
+        <content verticalAlign="top" fontSize="7.7" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.36" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.36" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">技术办协调规划与架构要求；项目负责人对项目效果负责，公共团队对承诺提供的能力负责。我的抓手：需求预审清单加一列「可复用公共能力与资产」，把重复建设挡在评审前。</span></p>
+        </content>
+      </shape>
+      <shape width="441.5" height="120" topLeftX="479" topLeftY="250" presetHandlers="7.8408" type="round-rect" id="bAf">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="441.5" height="3.6" topLeftX="479" topLeftY="250" presetHandlers="0" type="rect" id="bAQ">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="420" height="16" topLeftX="490" topLeftY="257" type="text" id="bAr">
+        <content verticalAlign="top" fontSize="9.6" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">准入｜AI 应用与资产统一登记、分类分级</span></strong></p>
+        </content>
+      </shape>
+      <shape width="420" height="87" topLeftX="490" topLeftY="277" type="text" id="bAp">
+        <content verticalAlign="top" fontSize="7.7" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.36" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.36" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">1,029 个 AI 场景需要收敛；妙搭应用、智能体、模型、工具统一登记和关联管理。按业务影响、数据敏感程度、执行权限分级；接入生产核实条件、发布前过安全测评，上线审核「三件合一」。</span></p>
+        </content>
+      </shape>
+      <shape width="441.5" height="114" topLeftX="479" topLeftY="378" presetHandlers="7.8408" type="round-rect" id="bAP">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="441.5" height="3.6" topLeftX="479" topLeftY="378" presetHandlers="0" type="rect" id="bAe">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="420" height="16" topLeftX="490" topLeftY="385" type="text" id="bAs">
+        <content verticalAlign="top" fontSize="9.6" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">持续｜架构遵从性检查 + 运营评价与退出</span></strong></p>
+        </content>
+      </shape>
+      <shape width="420" height="81" topLeftX="490" topLeftY="405" type="text" id="bAi">
+        <content verticalAlign="top" fontSize="7.7" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.36" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.36" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">架构指导与遵从性检查嵌入需求、方案、建设、运行全过程；平台、模型、知识、工具与智能体定期复核，决定继续投入 / 优化 / 合并 / 退出。算力与 Token 运营——12月23日 AI 研讨会本人领回待办。</span></p>
+        </content>
+      </shape>
+    </data>
+    <note id="bAM">
+      <content/>
+    </note>
+  </slide>
+  <slide id="pYo">
+    <style>
+      <fill id="fYo">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="777.6" height="39.6" topLeftX="39.6" topLeftY="43.2" type="text" id="bBL">
+        <content verticalAlign="top" fontSize="22" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="22" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">本人匹配　从「能干活」到「能签字」</span></strong></p>
+        </content>
+      </shape>
+      <shape width="39.6" height="3.24" topLeftX="39.6" topLeftY="83.52" presetHandlers="0" type="rect" id="bBC">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="838.08" height="1" topLeftX="82.07992125984254" topLeftY="84.6" presetHandlers="0" type="rect" id="bBS">
+        <fill>
+          <fillColor color="rgba(217, 224, 232, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="106.56" height="18" topLeftX="813.6" topLeftY="513.36" type="text" id="bBz">
+        <content verticalAlign="top" fontSize="8.5" fontFamily="Microsoft YaHei" color="rgba(154, 163, 175, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+          <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(154, 163, 175, 1)" fontSize="8.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">07 / 09</span></p>
+        </content>
+      </shape>
+      <shape width="880.56" height="13" topLeftX="39.6" topLeftY="93" type="text" id="bBB">
+        <content verticalAlign="top" fontSize="7.4" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7.4" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">盖洛普 CliftonStrengths 前五（2020-07）＋ 23 年信息技术条线实战 ＋ 评审两侧的经历</span></p>
+        </content>
+      </shape>
+      <shape width="405" height="16" topLeftX="39.6" topLeftY="108" type="text" id="bBx">
+        <content verticalAlign="top" fontSize="10.4" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="10.4" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">盖洛普前五 → 岗位用法</span></strong></p>
+        </content>
+      </shape>
+      <shape width="405" height="58" topLeftX="39.6" topLeftY="126" presetHandlers="7.8408" type="round-rect" id="bBw">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="34" height="34" topLeftX="48" topLeftY="132" type="text" id="bBu">
+        <content verticalAlign="top" fontSize="15" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="15" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">01</span></strong></p>
+        </content>
+      </shape>
+      <shape width="348" height="50" topLeftX="86" topLeftY="131" type="text" id="bBA">
+        <content verticalAlign="top" fontSize="7.9" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.25" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.15" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="11.5" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">学习</span></strong><span color="rgba(91, 100, 112, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">　战略思维</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.25" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">快速吃透办法、作业指导书与各领域框架；标准随技术演进持续更新。</span></p>
+        </content>
+      </shape>
+      <shape width="405" height="58" topLeftX="39.6" topLeftY="192" presetHandlers="7.8408" type="round-rect" id="bBN">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="34" height="34" topLeftX="48" topLeftY="198" type="text" id="bBq">
+        <content verticalAlign="top" fontSize="15" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="15" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">02</span></strong></p>
+        </content>
+      </shape>
+      <shape width="348" height="50" topLeftX="86" topLeftY="197" type="text" id="bBW">
+        <content verticalAlign="top" fontSize="7.9" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.25" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.15" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="11.5" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">分析</span></strong><span color="rgba(91, 100, 112, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">　战略思维</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.25" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">以事实、数据、条款为依据；评审先问「依据是什么、边界在哪里」。</span></p>
+        </content>
+      </shape>
+      <shape width="405" height="58" topLeftX="39.6" topLeftY="258" presetHandlers="7.8408" type="round-rect" id="bBM">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="34" height="34" topLeftX="48" topLeftY="264" type="text" id="bBX">
+        <content verticalAlign="top" fontSize="15" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="15" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">03</span></strong></p>
+        </content>
+      </shape>
+      <shape width="348" height="50" topLeftX="86" topLeftY="263" type="text" id="bBa">
+        <content verticalAlign="top" fontSize="7.9" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.25" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.15" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="11.5" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">交往</span></strong><span color="rgba(91, 100, 112, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">　关系建立</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.25" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">跨部门沟通，把技术语言翻译成业务语言，和领域专家建立信任。</span></p>
+        </content>
+      </shape>
+      <shape width="405" height="58" topLeftX="39.6" topLeftY="324" presetHandlers="7.8408" type="round-rect" id="bBO">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="34" height="34" topLeftX="48" topLeftY="330" type="text" id="bBv">
+        <content verticalAlign="top" fontSize="15" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="15" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">04</span></strong></p>
+        </content>
+      </shape>
+      <shape width="348" height="50" topLeftX="86" topLeftY="329" type="text" id="bBj">
+        <content verticalAlign="top" fontSize="7.9" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.25" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.15" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="11.5" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">责任</span></strong><span color="rgba(91, 100, 112, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">　执行力</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.25" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">言而有信，整改、复核、抽查一盯到底，闭环留痕。</span></p>
+        </content>
+      </shape>
+      <shape width="405" height="58" topLeftX="39.6" topLeftY="390" presetHandlers="7.8408" type="round-rect" id="bBR">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="34" height="34" topLeftX="48" topLeftY="396" type="text" id="bBG">
+        <content verticalAlign="top" fontSize="15" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="15" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">05</span></strong></p>
+        </content>
+      </shape>
+      <shape width="348" height="50" topLeftX="86" topLeftY="395" type="text" id="bBZ">
+        <content verticalAlign="top" fontSize="7.9" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.25" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.15" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="11.5" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">自信</span></strong><span color="rgba(91, 100, 112, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">　影响力</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.25" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">评审桌上敢下结论、敢签字、敢承担。</span></p>
+        </content>
+      </shape>
+      <shape width="405" height="12" topLeftX="39.6" topLeftY="468" type="text" id="bBV">
+        <content verticalAlign="top" fontSize="6.2" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.2" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">来源：Meng-Fanchun-SF_TOP_5.pdf（CliftonStrengths 评估报告，2020-07-30）。</span></p>
+        </content>
+      </shape>
+      <shape width="462" height="16" topLeftX="458" topLeftY="108" type="text" id="bBc">
+        <content verticalAlign="top" fontSize="10.4" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="10.4" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">硬证据：项目 · 研究 · 评审 · 认证</span></strong></p>
+        </content>
+      </shape>
+      <shape width="226" height="94" topLeftX="458" topLeftY="124" presetHandlers="7.8408" type="round-rect" id="bBE">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="210" height="86" topLeftX="466" topLeftY="129" type="text" id="bBg">
+        <content verticalAlign="top" fontSize="7" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">评审身份</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">运维领域技术评审评委 / RAC 评审委员 / 部五小创新评委 / 集采 AI 储备供应商评审成员；评审桌的两边我都坐过。</span></p>
+        </content>
+      </shape>
+      <shape width="226" height="94" topLeftX="696" topLeftY="124" presetHandlers="7.8408" type="round-rect" id="bBl">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="210" height="86" topLeftX="704" topLeftY="129" type="text" id="bBh">
+        <content verticalAlign="top" fontSize="7" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">项目与业绩</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">23 年条线；枢纽运行 IT 一期 2,725 万元、45 人、排序第2；数据存储扩容 / 存储应急项目经理；灾备咨询、IT 灾备建设咨询；中航 AI+ 平台。</span></p>
+        </content>
+      </shape>
+      <shape width="226" height="94" topLeftX="458" topLeftY="226" presetHandlers="7.8408" type="round-rect" id="bBb">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="210" height="86" topLeftX="466" topLeftY="231" type="text" id="bBk">
+        <content verticalAlign="top" fontSize="7" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">研究与认证</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">4 份单位级研究（灾备指引、KMS、LLM 平台部署、AI 算力规划）；PMP、TOGAF 9、ITIL v3、Oracle OCP、阿里云 ACP、Udacity 数据 / ML / 数据科学 3 门。</span></p>
+        </content>
+      </shape>
+      <shape width="226" height="94" topLeftX="696" topLeftY="226" presetHandlers="7.8408" type="round-rect" id="bBK">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="210" height="86" topLeftX="704" topLeftY="231" type="text" id="bBY">
+        <content verticalAlign="top" fontSize="7" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">资质与绩效</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">2023 年通过资深级专业技术岗位资质评审；近三年绩效连续 A（2023—2025）；2026 年算力费用实际 615.6 万元、表内节约 563.1 万元。</span></p>
+        </content>
+      </shape>
+      <shape width="462" height="152" topLeftX="458" topLeftY="338" presetHandlers="7.8408" type="round-rect" id="bBt">
+        <fill>
+          <fillColor color="rgba(232, 240, 254, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="462" height="3.6" topLeftX="458" topLeftY="338" presetHandlers="0" type="rect" id="bBU">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="438" height="142" topLeftX="470" topLeftY="344" type="text" id="bBp">
+        <content verticalAlign="top" fontSize="7.4" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="9.8" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">短板与补法（不回避）</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">不在管控部门任职 → </span></strong><span color="rgba(31, 35, 41, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">用 1 个季度适应口径、文书与流程，先把《作业指导书》《材料清单》吃透。</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">视角偏生产侧 → </span></strong><span color="rgba(31, 35, 41, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">用机制约束自己：预审五问、架构遵从检查表，避免只从实现角度看方案。</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">体系化撰写不足 → </span></strong><span color="rgba(31, 35, 41, 1)" fontSize="7.6" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">把实践总结沉淀为要点库、检查表、案例集，接受评审与复用检验。</span></p>
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7.1" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">SFIA 能力自评：安全、信任与治理 2.25→3.75；生态协作与客户互动 2.50→4.00；产品思维与价值交付 2.80→4.20（《2027 年工作思路》）。</span></p>
+        </content>
+      </shape>
+    </data>
+    <note id="bBP">
+      <content/>
+    </note>
+  </slide>
+  <slide id="pYG">
+    <style>
+      <fill id="fYG">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="777.6" height="39.6" topLeftX="39.6" topLeftY="43.2" type="text" id="bLU">
+        <content verticalAlign="top" fontSize="22" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="22" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">工作思路　学—沉—萃—落：把个人经验变成组织能力</span></strong></p>
+        </content>
+      </shape>
+      <shape width="39.6" height="3.24" topLeftX="39.6" topLeftY="83.52" presetHandlers="0" type="rect" id="bLp">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="838.08" height="1" topLeftX="82.07992125984254" topLeftY="84.6" presetHandlers="0" type="rect" id="bBm">
+        <fill>
+          <fillColor color="rgba(217, 224, 232, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="106.56" height="18" topLeftX="813.6" topLeftY="513.36" type="text" id="bBi">
+        <content verticalAlign="top" fontSize="8.5" fontFamily="Microsoft YaHei" color="rgba(154, 163, 175, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+          <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(154, 163, 175, 1)" fontSize="8.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">08 / 09</span></p>
+        </content>
+      </shape>
+      <shape width="880.56" height="13" topLeftX="39.6" topLeftY="93" type="text" id="bLA">
+        <content verticalAlign="top" fontSize="7.4" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7.4" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">方法：学框架 → 沉案例 → AI 萃取 → 嵌流程　｜　四象限：横轴 当期价值，纵轴 沉淀潜力</span></p>
+        </content>
+      </shape>
+      <shape width="430" height="88" topLeftX="39.6" topLeftY="108" presetHandlers="7.8408" type="round-rect" id="bLt">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="430" height="3.6" topLeftX="39.6" topLeftY="108" presetHandlers="0" type="rect" id="bLE">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="408" height="18" topLeftX="50" topLeftY="114" type="text" id="bLS">
+        <content verticalAlign="top" fontSize="10.2" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">01　</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="10.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">学框架 · 对标准</span></strong></p>
+        </content>
+      </shape>
+      <shape width="410" height="38" topLeftX="50" topLeftY="133" type="text" id="bBH">
+        <content verticalAlign="top" fontSize="7.4" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.4" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">深入请教学习各领域框架及规范知识：TOGAF、ITIL 4、DAMA-DMBOK、数据安全与 AI 治理规范；向领域专家请教，建立《领域框架与规范知识地图》。</span></p>
+        </content>
+      </shape>
+      <shape width="410" height="14" topLeftX="50" topLeftY="171" type="text" id="bBT">
+        <content verticalAlign="top" fontSize="6.9" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">第一年：3 个领域知识地图 · 5 位专家访谈 · 1 套现行规范清单</span></p>
+        </content>
+      </shape>
+      <shape width="430" height="88" topLeftX="39.6" topLeftY="205" presetHandlers="7.8408" type="round-rect" id="bBr">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="430" height="3.6" topLeftX="39.6" topLeftY="205" presetHandlers="0" type="rect" id="bLk">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="408" height="18" topLeftX="50" topLeftY="211" type="text" id="bLg">
+        <content verticalAlign="top" fontSize="10.2" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">02　</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="10.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">沉案例 · 出隐性</span></strong></p>
+        </content>
+      </shape>
+      <shape width="410" height="38" topLeftX="50" topLeftY="230" type="text" id="bLZ">
+        <content verticalAlign="top" fontSize="7.4" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.4" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">积累深化输出隐性知识：把评审判断、故障经验、关键决策写成「情境—判断—证据—边界」；评审复盘、案例集、要点库。</span></p>
+        </content>
+      </shape>
+      <shape width="410" height="14" topLeftX="50" topLeftY="268" type="text" id="bBJ">
+        <content verticalAlign="top" fontSize="6.9" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">第一年：每月 2 篇评审复盘 · 每季 1 册案例集 · 100 张评审要点卡</span></p>
+        </content>
+      </shape>
+      <shape width="430" height="88" topLeftX="39.6" topLeftY="302" presetHandlers="7.8408" type="round-rect" id="bBd">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="430" height="3.6" topLeftX="39.6" topLeftY="302" presetHandlers="0" type="rect" id="bLL">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="408" height="18" topLeftX="50" topLeftY="308" type="text" id="bLa">
+        <content verticalAlign="top" fontSize="10.2" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">03　</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="10.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">AI 萃取 · 建资产</span></strong></p>
+        </content>
+      </shape>
+      <shape width="410" height="38" topLeftX="50" topLeftY="327" type="text" id="bLK">
+        <content verticalAlign="top" fontSize="7.4" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.4" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">AI 加速推动领域知识萃取：访谈转写 → 要点抽取 → 归类入框架 → 生成知识卡片；用 RAG 把规范、案例变成可查询的问答。</span></p>
+        </content>
+      </shape>
+      <shape width="410" height="14" topLeftX="50" topLeftY="365" type="text" id="bLl">
+        <content verticalAlign="top" fontSize="6.9" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">第一年：1 个 AI 萃取试点 · 100 张知识卡片 · 引用可追溯到条款</span></p>
+        </content>
+      </shape>
+      <shape width="430" height="88" topLeftX="39.6" topLeftY="399" presetHandlers="7.8408" type="round-rect" id="bBI">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="430" height="3.6" topLeftX="39.6" topLeftY="399" presetHandlers="0" type="rect" id="bBD">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="408" height="18" topLeftX="50" topLeftY="405" type="text" id="bLc">
+        <content verticalAlign="top" fontSize="10.2" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">04　</span></strong><strong><span color="rgba(31, 78, 121, 1)" fontSize="10.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">嵌流程 · 提效率</span></strong></p>
+        </content>
+      </shape>
+      <shape width="410" height="38" topLeftX="50" topLeftY="424" type="text" id="bLR">
+        <content verticalAlign="top" fontSize="7.4" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.3" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.3" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="7.4" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">规范实施落地效率：把规范转成预审五问、三件合一、架构遵从检查表；嵌入评审流程，让规范可执行、可检查、可复核。</span></p>
+        </content>
+      </shape>
+      <shape width="410" height="14" topLeftX="50" topLeftY="462" type="text" id="bLO">
+        <content verticalAlign="top" fontSize="6.9" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">第一年：五问预审覆盖 100% · 三件合一上线 · 重复问题率下降</span></p>
+        </content>
+      </shape>
+      <shape width="434" height="352" topLeftX="486" topLeftY="112" presetHandlers="7.8408" type="round-rect" id="bLW">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="217" height="176" topLeftX="703" topLeftY="112" presetHandlers="0" type="rect" id="bBo">
+        <fill>
+          <fillColor color="rgba(232, 240, 254, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <line id="bBF" startX="703" startY="120" endX="703" endY="456.00148809194286">
+        <border color="rgba(180, 193, 208, 1)" width="0.8"/>
+      </line>
+      <line id="bLb" startX="494" startY="288" endX="912.0011961705372" endY="288">
+        <border color="rgba(180, 193, 208, 1)" width="0.8"/>
+      </line>
+      <shape width="300" height="12" topLeftX="496" topLeftY="116" type="text" id="bLG">
+        <content verticalAlign="top" fontSize="7" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">↑ 沉淀潜力（跨年可复用）</span></p>
+        </content>
+      </shape>
+      <shape width="380" height="13" topLeftX="526" topLeftY="446" type="text" id="bLv">
+        <content verticalAlign="top" fontSize="7" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+          <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="7" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">当期部门价值（今年能兑现）→</span></p>
+        </content>
+      </shape>
+      <shape width="18" height="18" topLeftX="526" topLeftY="371" presetHandlers="0" type="ellipse" id="bBe">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="18" height="14" topLeftX="526" topLeftY="372.8" type="text" id="bBs">
+        <content verticalAlign="top" fontSize="7.2" fontFamily="Microsoft YaHei" color="rgba(255, 255, 255, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(255, 255, 255, 1)" fontSize="7.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">01</span></strong></p>
+        </content>
+      </shape>
+      <shape width="130" height="30" topLeftX="549" topLeftY="368" type="text" id="bLX">
+        <content verticalAlign="top" fontSize="9.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.15" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.15" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="9.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">学框架·对标准</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">3 个领域知识地图</span></p>
+        </content>
+      </shape>
+      <shape width="18" height="18" topLeftX="539" topLeftY="186" presetHandlers="0" type="ellipse" id="bLx">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="18" height="14" topLeftX="539" topLeftY="187.8" type="text" id="bLw">
+        <content verticalAlign="top" fontSize="7.2" fontFamily="Microsoft YaHei" color="rgba(255, 255, 255, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(255, 255, 255, 1)" fontSize="7.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">02</span></strong></p>
+        </content>
+      </shape>
+      <shape width="130" height="30" topLeftX="562" topLeftY="183" type="text" id="bBf">
+        <content verticalAlign="top" fontSize="9.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.15" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.15" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="9.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">沉案例·出隐性</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">案例集 · 要点卡</span></p>
+        </content>
+      </shape>
+      <shape width="18" height="18" topLeftX="776" topLeftY="153" presetHandlers="0" type="ellipse" id="bBQ">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="18" height="14" topLeftX="776" topLeftY="154.8" type="text" id="bLj">
+        <content verticalAlign="top" fontSize="7.2" fontFamily="Microsoft YaHei" color="rgba(255, 255, 255, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(255, 255, 255, 1)" fontSize="7.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">03</span></strong></p>
+        </content>
+      </shape>
+      <shape width="130" height="30" topLeftX="799" topLeftY="150" type="text" id="bLN">
+        <content verticalAlign="top" fontSize="9.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.15" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.15" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="9.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">AI 萃取·建资产</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">AI 试点 · 知识卡片</span></p>
+        </content>
+      </shape>
+      <shape width="18" height="18" topLeftX="751" topLeftY="383" presetHandlers="0" type="ellipse" id="bLq">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="18" height="14" topLeftX="751" topLeftY="384.8" type="text" id="bLM">
+        <content verticalAlign="top" fontSize="7.2" fontFamily="Microsoft YaHei" color="rgba(255, 255, 255, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1" defaultTabSize="36"><strong><span color="rgba(255, 255, 255, 1)" fontSize="7.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">04</span></strong></p>
+        </content>
+      </shape>
+      <shape width="130" height="30" topLeftX="774" topLeftY="380" type="text" id="bBn">
+        <content verticalAlign="top" fontSize="9.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.15" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.15" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="9.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">嵌流程·提效率</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="6.9" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">五问预审 · 三件合一</span></p>
+        </content>
+      </shape>
+      <shape width="140" height="12" topLeftX="766" topLeftY="122" type="text" id="bBy">
+        <content verticalAlign="top" fontSize="7.2" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+          <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="7.2" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">优先杠杆</span></strong></p>
+        </content>
+      </shape>
+      <shape width="880.56" height="14" topLeftX="39.6" topLeftY="490" type="text" id="bLB">
+        <content verticalAlign="top" fontSize="8.4" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="8.4" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">先「落」出成效、再「沉」成资产：第一年把五问预审、三件合一、案例卡、AI 萃取试点做成惯例。</span></strong></p>
+        </content>
+      </shape>
+    </data>
+    <note id="bLC">
+      <content/>
+    </note>
+  </slide>
+  <slide id="pYP">
+    <style>
+      <fill id="fYP">
+        <fillColor color="rgba(255, 255, 255, 1)"/>
+      </fill>
+    </style>
+    <data>
+      <shape width="777.6" height="39.6" topLeftX="39.6" topLeftY="43.2" type="text" id="bLn">
+        <content verticalAlign="top" fontSize="22" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="22" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">结语　把判断前移，把标准留下</span></strong></p>
+        </content>
+      </shape>
+      <shape width="39.6" height="3.24" topLeftX="39.6" topLeftY="83.52" presetHandlers="0" type="rect" id="bLz">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="838.08" height="1" topLeftX="82.07992125984254" topLeftY="84.6" presetHandlers="0" type="rect" id="bLV">
+        <fill>
+          <fillColor color="rgba(217, 224, 232, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="106.56" height="18" topLeftX="813.6" topLeftY="513.36" type="text" id="bLI">
+        <content verticalAlign="top" fontSize="8.5" fontFamily="Microsoft YaHei" color="rgba(154, 163, 175, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+          <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(154, 163, 175, 1)" fontSize="8.5" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">09 / 09</span></p>
+        </content>
+      </shape>
+      <shape width="660" height="50" topLeftX="150" topLeftY="125" type="text" id="bLm">
+        <content verticalAlign="top" fontSize="33" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="33" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">行远自迩　登高自卑</span></strong></p>
+        </content>
+      </shape>
+      <shape width="660" height="16" topLeftX="150" topLeftY="180" type="text" id="bLF">
+        <content verticalAlign="top" fontSize="9.4" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="9.4" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">——《礼记·中庸》第十五章　行远必自迩，登高必自卑</span></p>
+        </content>
+      </shape>
+      <shape width="370" height="150" topLeftX="89.6" topLeftY="222" presetHandlers="7.8408" type="round-rect" id="bLu">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="370" height="3.6" topLeftX="89.6" topLeftY="222" presetHandlers="0" type="rect" id="bLh">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="348" height="136" topLeftX="101" topLeftY="230" type="text" id="bLT">
+        <content verticalAlign="top" fontSize="9.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.4" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="12.5" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">2026｜把地基打稳</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.4" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="9.2" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">算力铺底、台账留痕、知识库与工具链成型；从存储运维到 AI 平台，解决「有没有」。</span></p>
+        </content>
+      </shape>
+      <shape width="370" height="150" topLeftX="499.6" topLeftY="222" presetHandlers="7.8408" type="round-rect" id="bLY">
+        <fill>
+          <fillColor color="rgba(247, 249, 252, 1)"/>
+        </fill>
+        <border color="rgba(217, 224, 232, 1)" width="1" lineJoin="miter" miterLimit="10"/>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="370" height="3.6" topLeftX="499.6" topLeftY="222" presetHandlers="0" type="rect" id="bLo">
+        <fill>
+          <fillColor color="rgba(31, 78, 121, 1)"/>
+        </fill>
+        <content paddingTop="3.6" paddingBottom="3.6" paddingLeft="7.2" paddingRight="7.2" fontSize="16" fontFamily="思源黑体" color="rgba(31, 35, 41, 1)" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"/>
+        </content>
+      </shape>
+      <shape width="348" height="136" topLeftX="511" topLeftY="230" type="text" id="bLe">
+        <content verticalAlign="top" fontSize="9.2" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.4" textAlign="left" defaultTabSize="36">
+          <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="12.5" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">2027｜把路走远</span></strong></p>
+          <p textAlign="left" lineSpacing="multiple:1.4" defaultTabSize="36"><span color="rgba(31, 35, 41, 1)" fontSize="9.2" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">评审守关口、标准立尺子、知识沉下来；把规划与架构要求落进项目，回答「用得好不好」。</span></p>
+        </content>
+      </shape>
+      <shape width="660" height="34" topLeftX="150" topLeftY="390" type="text" id="bLJ">
+        <content verticalAlign="top" fontSize="20" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 78, 121, 1)" fontSize="20" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">学得深　沉得下　萃得快　落得实</span></strong></p>
+        </content>
+      </shape>
+      <shape width="660" height="16" topLeftX="150" topLeftY="432" type="text" id="bLP">
+        <content verticalAlign="top" fontSize="10.2" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="10.2" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">把一个人的经验，变成组织可复用的标准。</span></p>
+        </content>
+      </shape>
+      <shape width="360" height="28" topLeftX="300" topLeftY="466" type="text" id="bLH">
+        <content verticalAlign="top" fontSize="8.4" fontFamily="Microsoft YaHei" color="rgba(91, 100, 112, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="center" defaultTabSize="36">
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(91, 100, 112, 1)" fontSize="8.4" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">技术管理办公室 信息技术序列高级岗位</span></p>
+          <p textAlign="center" lineSpacing="multiple:1.2" defaultTabSize="36"><strong><span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">孟繁春　2026.12</span></strong></p>
+        </content>
+      </shape>
+    </data>
+    <note id="bLf">
+      <content/>
+    </note>
+  </slide>
+</presentation>
