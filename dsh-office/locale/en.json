@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Moffice",
+    "description": "办公交付物一站式：Markdown → 本地 md/html/docx/pptx 与线上飞书 Slides / 云文档 / 云盘 / 妙搭 HTML；含 Slides SML 构建与版式 lint、7 主题/3 档字号、PPTX 质检与 PowerPoint/WPS 兼容字体归一化、图片加工、OfficeCLI 桥。个人产物默认输出 C:\\vibefiles。"
+  }
+}

@@ -78,15 +78,15 @@
       "note": "0.2.7（2026-12-27）：DSH 0.4.0-rc.1 兼容。engines.dsh → >=0.4.0-rc.1 <0.5.0-0；技能 provider 的 get() 接受 SkillCandidate（旧实现把参数当字符串比较，技能加载失败），新增回归断言；test:all 九套全部通过，技能目录已出现 larkcli。\n\n0.2.0（2026-11-21）：安装/身份/权限/读文档四件事补全。① 一键装升级 lib/install.js——查 npmmirror 最新版→下载→对官方 SHA256（拿不到就拒装，不静默降级）→解压探活--version→原子替换（旧 exe 改名 .old-<ts> 保留可回滚）→同步 README/CHANGELOG/LICENSE；实测 1.0.99→1.0.100 成功。原 scripts/fetch-lark-cli.ps1 把版本与哈希写死，每版都要改代码，已退休到 docs/legacy/。② 身份展示 lark_identity + /identity：应用名/描述/头像/owner/activateStatus/bot open_id/已开通权限数 + 用户名；按需拉取（opt-in），不拖慢首帧。③ 权限清单 lark_scopes + /scopes：read=21/standard=123/full=145 三档，默认只读；应用侧给预填好的 scope-apply 链接（打开即勾好，只点确认），用户侧给可直接复制的 lark_login_start 命令；应用缺与用户缺分开算（混算会让 userMissing 虚高约 2 倍）。④ lark_read_doc + resolver：给链接就自动识别 docx/wiki/sheets/base/slides 并从认证池依次试，可用性判 identities.user.available 而非 tokenStatus，区分可重试与不可重试（3380002 立刻停）。工具 9→13，路由 5→10。设置面板加「lark-cli 本体」安装卡、账户卡身份块与「权限清单」折叠区；配色全部 --dsw-alias-*（--dsh-* 里没有任何颜色）。测试 141 断言全绿（run 38 / tools 27 / client / smoke / v2 76），smoke 断言 10 条路由真的注册（原先 register(){} 空壳会让漏接保持绿）。注意：改的是 lib/index.js，必须完全重启 DSH，只刷页面新路由会 404（面板已把 404 翻译成「重启 DSH」提示）。 ⑤ 设备流零点击收口：新增 /plugins/larkcli/qrcode（回 PNG，实测 871B）与 /login-finish（面板「我已完成授权」直接兑换 token，不必回会话）；面板加「打开授权页」一键跳转、「验证 token」（走 auth status --verify，这是唯一能区分「token 存在」与「真的有效」的方式，不验就只敢写「存在」）、缺权限时列具体 scope 并给「打开开放平台权限页」。踩到并修掉两个真 bug：二维码原写进账户目录 = CLI 配置目录，被 denylist 永久拒绝（改用 mkdtemp + cwd 覆盖）；loginFinish 原等 180s，面板点一下卡三分钟（改 30s 并透出 timedOut）。两处都加了回归测试守着。"
     },
     {
-      "name": "dsh-pptx",
-      "dir": "dsh-pptx",
-      "version": "0.1.0",
-      "description": "PPT/演示文稿生产工具链：飞书 Slides SML 构建与版式 lint、7 套配色主题与 3 档字号阶梯、本地 PPTX 质检与 PowerPoint/WPS 字体归一化、图片加工（HEIC/拼长图/HTML 表格截图）、lark-cli 与 WSL OfficeCLI 桥接。",
+      "name": "dsh-office",
+      "dir": "dsh-office",
+      "version": "0.2.0",
+      "description": "办公交付物一站式（Moffice）：一份 Markdown → 本地 .md/.html/.docx/.pptx（office_build）→ 线上飞书 Slides / 飞书云文档 / 云盘 .md / 妙搭 HTML（office_publish）；含飞书 Slides SML 构建与版式 lint、7 套主题与 3 档字号、PPTX 质检与 PowerPoint/WPS 兼容字体归一化、图片加工（HEIC/拼长图/HTML 表格截图）、lark-cli 与 WSL OfficeCLI 桥。随插件注册 dsh-office 技能；个人产物默认落 C:\\\\vibefiles。",
       "installedOn": [
         "REDMIPRO"
       ],
       "status": "active",
-      "note": "0.1.0（2026-12-28）：首版。从竞聘 PPT 实战沉淀：8 个宿主工具（pptx_doctor / pptx_style_list / pptx_lint_sml / pptx_layout_report / pptx_normalize_fonts / pptx_image / pptx_feishu_slides / pptx_officecli）；lib/sml.js（SML 构建助手 + 字号缩放）、lib/style.js（7 主题/3 字号档/lint 规则）、py/pptx_qa.py（python-pptx 质检与 a:latin/ea/cs 字体归一）、py/imgkit.py（HEIC/trim/crop/resize/stack/html2png）；个人产物默认落 C:\\dsh-file，插件目录只放通用代码；7/7 smoke 通过。"
+      "note": "0.2.0（2026-12-28）：由 dsh-pptx 0.1.0 更名扩围。10 个 office_* 工具（新增 office_build / office_publish）；随插件注册 SKILL.md；默认 outputDir=C:\\\\vibefiles。实测：office_build 生成 md/html/docx/pptx 四件套；office_publish html→妙搭 https://hv5zjf4j8yb.feishu.cn/page/UKEomB8v0dTwfRao9MacaGw7n3b （app_17mv5x0q4fm）、pptx→Slides、docx/md→云文档均成功；妙搭创意应用授权需在后台设（CLI 40002）。测试 8/8。"
     }
   ]
 }

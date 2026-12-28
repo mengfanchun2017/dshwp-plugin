@@ -1,6 +1,0 @@
-{
-  "meta": {
-    "title": "Mpptx",
-    "description": "PPT 与演示文稿生产工具链：飞书 Slides SML 构建与版式检查、7 套配色主题与 3 档字号阶梯、本地 PPTX 质检与 PowerPoint/WPS 兼容字体归一化、图片加工（HEIC/拼长图/HTML 截图）、lark-cli 与 WSL OfficeCLI 桥接。个人产物默认输出到 C:\\dsh-file。"
-  }
-}

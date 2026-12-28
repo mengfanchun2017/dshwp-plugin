@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-dsh-pptx · imgkit.py
+dsh-office · imgkit.py
 
 轻量图片加工（Pillow）。从竞聘 PPT 的素材处理沉淀：
   - info       读取尺寸
@@ -160,7 +160,7 @@ def op_html2png(spec):
     if html and os.path.isfile(html):
         url = "file:///" + os.path.abspath(html).replace("\\", "/")
     elif html and ("<" in html and ">" in html):
-        d = tempfile.mkdtemp(prefix="dsh-pptx-html-")
+        d = tempfile.mkdtemp(prefix="dsh-office-html-")
         hp = os.path.join(d, "page.html")
         open(hp, "w", encoding="utf-8").write(html)
         url = "file:///" + hp.replace("\\", "/")
@@ -178,7 +178,7 @@ def op_html2png(spec):
     if os.path.exists(out_path): os.remove(out_path)
     width = int(spec.get("width", 1700)); height = int(spec.get("height", 800))
     scale = spec.get("scale", 1)
-    prof = tempfile.mkdtemp(prefix="dsh-pptx-edge-")
+    prof = tempfile.mkdtemp(prefix="dsh-office-edge-")
     try:
         cmd = [edge, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
                "--user-data-dir=" + prof, "--hide-scrollbars", "--force-device-scale-factor=%s" % scale,

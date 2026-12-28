@@ -1,4 +1,4 @@
-// dsh-pptx smoke tests — node --test test/plugin.test.mjs
+// dsh-office smoke tests — node --test test/plugin.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -70,21 +70,21 @@ test('style: 主题与字号阶梯完整', () => {
   for (const t of Object.values(STYLE.THEMES)) assert.ok(t.primary && t.ink && t.panel)
 })
 
-test('host: 注册 8 个工具，style_list/lint_sml 可执行', async () => {
+test('host: 注册 10 个工具，style_list/lint_sml 可执行', async () => {
   const tools = []
   const ctx = { effect(fn) { return fn() }, tools: { register(def) { tools.push(def); return () => {} } } }
   apply(ctx, {})
-  assert.equal(name, 'dsh-pptx')
-  assert.deepEqual(inject, ['tools'])
+  assert.equal(name, 'dsh-office')
+  assert.deepEqual(inject, ['tools', 'skills'])
   const names = tools.map(t => t.name).sort()
-  assert.deepEqual(names, ['pptx_doctor', 'pptx_feishu_slides', 'pptx_image', 'pptx_layout_report', 'pptx_lint_sml', 'pptx_normalize_fonts', 'pptx_officecli', 'pptx_style_list'])
-  const styleTool = tools.find(t => t.name === 'pptx_style_list')
+  assert.deepEqual(names, ['office_build', 'office_doctor', 'office_feishu_slides', 'office_image', 'office_layout_report', 'office_lint_sml', 'office_normalize_fonts', 'office_officecli', 'office_publish', 'office_style_list'])
+  const styleTool = tools.find(t => t.name === 'office_style_list')
   const st = JSON.parse(await styleTool.execute({ include: 'themes' }))
   assert.ok(st.themes.some(t => t.id === 'navy'))
-  const lintTool = tools.find(t => t.name === 'pptx_lint_sml')
+  const lintTool = tools.find(t => t.name === 'office_lint_sml')
   const lt = JSON.parse(await lintTool.execute({ xml: makeSlide() }))
   assert.equal(lt.ok, true)
-  const doc = tools.find(t => t.name === 'pptx_doctor')
+  const doc = tools.find(t => t.name === 'office_doctor')
   assert.equal(typeof doc.description, 'string')
 })
 
@@ -132,6 +132,26 @@ Image.new('RGB',(40,20),(200,220,240)).save(r'${path.join(tmp, 'b.png').replace(
   assert.equal(st.ok, true)
   assert.equal(st.size[0], 200)
   assert.equal(st.size[1], 210)
+})
+
+
+test('python: office_build 从 Markdown 生成 md/html/docx/pptx 四件套', { skip: !findPython() }, () => {
+  const py = findPython()
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-office-build-'))
+  const md = ['# 测试报告', '', '## 一、概览', '- 第一条 **要点**', '- 第二条 `code`', '', '## 二、数据', '', '| 指标 | 数值 |', '| --- | --- |', '| 收入 | 100 |', '| 成本 | 60 |', ''].join('\n')
+  const spec = { markdown: md, title: '测试报告', out_dir: tmp, slug: 'demo', theme: 'navy', formats: ['md', 'html', 'docx', 'pptx'] }
+  const r = spawnSync(py, [path.join(ROOT, 'py', 'office_build.py')], { input: JSON.stringify(spec), encoding: 'utf8' })
+  assert.equal(r.status, 0, r.stderr)
+  const res = JSON.parse(r.stdout)
+  assert.equal(res.ok, true, r.stdout)
+  for (const k of ['md', 'html', 'docx', 'pptx']) assert.ok(fs.existsSync(res.files[k]), k + ' missing: ' + res.files[k])
+  assert.ok(res.files.html.endsWith('.html') && res.files.pptx.endsWith('.pptx'))
+  const htmlText = fs.readFileSync(res.files.html, 'utf8')
+  assert.ok(htmlText.includes('<table>') && htmlText.includes('测试报告'))
+  const rep = spawnSync(py, [path.join(ROOT, 'py', 'pptx_qa.py'), 'inspect', res.files.pptx], { encoding: 'utf8' })
+  const q = JSON.parse(rep.stdout)
+  assert.equal(q.ok, true, rep.stdout)
+  assert.ok(q.slides >= 2, 'slides=' + q.slides)
 })
 
 function findPython() {

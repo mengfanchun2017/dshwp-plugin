@@ -1,5 +1,5 @@
 /**
- * dsh-pptx · style.js
+ * dsh-office · style.js
  *
  * 样式与排版规则：主题预设、字号阶梯、SML 静态检查（lint）。
  * 纯函数，无副作用，可被测试直接 import。

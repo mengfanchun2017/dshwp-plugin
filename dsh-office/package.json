@@ -1,19 +1,23 @@
 {
-  "name": "dsh-pptx",
-  "version": "0.1.0",
+  "name": "dsh-office",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "PPT/演示文稿生产工具链：飞书 Slides SML 构建与版式 lint、7 套主题与 3 档字号阶梯、本地 PPTX 质检与 PowerPoint/WPS 字体归一化、图片加工（HEIC/拼长图/HTML 表格截图）、飞书 Slides（lark-cli）与本地 OfficeCLI 桥接。",
+  "description": "办公交付物一站式（Moffice）：一份 Markdown → 本地 .md/.html/.docx/.pptx（office_build）→ 线上飞书 Slides / 飞书云文档 / 云盘 .md / 妙搭 HTML（office_publish）；含飞书 Slides SML 构建与版式 lint、7 套主题与 3 档字号、PPTX 质检与 PowerPoint/WPS 兼容字体归一化、图片加工（HEIC/拼长图/HTML 截图）、lark-cli 与 WSL OfficeCLI 桥。个人产物默认落 C:\\vibefiles。",
   "keywords": [
     "dsh",
     "dsh-plugin",
+    "office",
     "pptx",
+    "docx",
+    "markdown",
+    "html",
     "slides",
     "feishu",
-    "lark",
-    "officecli",
+    "miaoda",
     "wps",
-    "powerpoint"
+    "powerpoint",
+    "officecli"
   ],
   "license": "MIT",
   "engines": {
@@ -35,6 +39,8 @@
     "lib/style.js",
     "py/pptx_qa.py",
     "py/imgkit.py",
+    "py/office_build.py",
+    "skills/dsh-office/SKILL.md",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",

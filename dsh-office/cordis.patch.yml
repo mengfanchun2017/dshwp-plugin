@@ -1,7 +1,7 @@
-# dsh-pptx bundle patch
+# dsh-office bundle patch
 # Host half: SML 构建/校验、样式预设、PPTX 质检与字体归一化、图片加工、飞书 Slides 与 OfficeCLI 桥。
 # 无浏览器半：所有能力通过工具调用使用；个人产物默认落在 C:\dsh-file（config.outputDir 可改）。
 - insert:
-    - id: dsh-pptx
-      name: 'dsh-pptx'
+    - id: dsh-office
+      name: 'dsh-office'
       config: {}

@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
-dsh-pptx · pptx_qa.py
+dsh-office · pptx_qa.py
 
 本地 .pptx 质检与兼容字体归一化（PowerPoint / WPS 通用）。
 依赖：python-pptx（必须）；无需 Office/WPS 本体。

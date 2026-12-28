@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updatedAt": "2026-12-28T06:00:40.896Z",
+  "updatedAt": "2026-12-28T06:01:28.841Z",
   "repo": "mengfanchun2017/dshwp-plugin",
   "branch": "master",
   "task": {
@@ -8,11 +8,11 @@
     "schedule": "每天 12:01（Asia/Shanghai）"
   },
   "offline": false,
-  "fetchOk": true,
-  "fetchError": "",
+  "fetchOk": false,
+  "fetchError": "Command failed: C:\\Users\\franc\\AppData\\Local\\Programs\\MinGit\\cmd\\git.exe fetch --quiet origin master",
   "netDown": false,
-  "localHead": "81979f773f2d1477384ce9b8f88b7fa0864d4767",
-  "remoteHead": "81979f773f2d1477384ce9b8f88b7fa0864d4767",
+  "localHead": "39f0533c64d6f3e0ce28c2cdea746393ed9a9c53",
+  "remoteHead": "39f0533c64d6f3e0ce28c2cdea746393ed9a9c53",
   "remoteHeadStale": false,
   "ahead": 0,
   "behind": 0,
@@ -748,6 +748,18 @@
       "at": "2026-12-28T06:00:40.896Z",
       "localHead": "81979f7",
       "remoteHead": "81979f7",
+      "ahead": 0,
+      "behind": 0,
+      "marketListed": 6,
+      "total": 7,
+      "openPrs": [
+        27419
+      ]
+    },
+    {
+      "at": "2026-12-28T06:01:28.841Z",
+      "localHead": "39f0533",
+      "remoteHead": "39f0533",
       "ahead": 0,
       "behind": 0,
       "marketListed": 6,

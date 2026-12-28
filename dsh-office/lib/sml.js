@@ -1,5 +1,5 @@
 /**
- * dsh-pptx · sml.js
+ * dsh-office · sml.js
  *
  * 飞书 Slides SML 2.0 的轻量构建助手（从本次竞聘 PPT 实战中沉淀）。
  * 约定：

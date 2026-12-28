@@ -1,14 +1,15 @@
 # DSH 插件发布状态
 
 > 由 `tools/release-status.mjs` 纯脚本生成，不调用模型、不消耗 token。计划任务：**DSH-Plugin-Release-Status**，每天 12:01（Asia/Shanghai）。
-> 上次运行：**2026/12/28 14:00**（Asia/Shanghai）  
+> 上次运行：**2026/12/28 14:01**（Asia/Shanghai）  
 > 手动立即刷新：`powershell -NoProfile -ExecutionPolicy Bypass -File C:\dsh\dw-plugin\tools\release-status-task.ps1`
 
 ## 结论
 
-- GitHub master = `81979f7`；本地 HEAD = `81979f7`（0 领先 / 0 落后）。
+- GitHub master = `39f0533`；本地 HEAD = `39f0533`（0 领先 / 0 落后）。
 - 插件 7 个：已收录 DSH 市场 6 个，未收录 1 个（dsh-office）。
 - 待合并市场 PR：[#27419](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/27419) Update Mgitok and Msynchub descriptions (official DSH division)（mergeable=clean，检查 2 项通过）
+- git fetch 失败（已改用 GitHub API 读取 master，远端版本仍按最新读取）：Command failed: C:\Users\franc\AppData\Local\Programs\MinGit\cmd\git.exe fetch --quiet origin master
 
 **读法（重要）**：awesome-dsh-plugin 条目只写 `url / name / category / description`，**不锁定版本**；dshmarket 打开卡片/检查更新时读的是 **GitHub master 上该插件的 `package.json`**。所以「市场当前可见」= 已收录时的 GitHub master 版本；条目 PR 的「提交/合并时版本」记录的是当时插件版本，只用于对照「条目是哪一版时收录/改描述的」。
 
@@ -37,6 +38,7 @@
 
 | 时间 | 本地 HEAD | master | 领先/落后 | 市场已收录/总插件 | 待审 PR |
 |---|---|---|---|---|---|
+| 2026/12/28 14:01 | `39f0533` | `39f0533` | 0/0 | 6/7 | #27419 |
 | 2026/12/28 14:00 | `81979f7` | `81979f7` | 0/0 | 6/7 | #27419 |
 | 2026/12/28 13:59 | `81979f7` | `81979f7` | 0/0 | 6/7 | #27419 |
 | 2026/12/28 13:58 | `81979f7` | `81979f7` | 0/0 | 6/7 | #27419 |
