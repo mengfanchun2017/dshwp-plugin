@@ -5,7 +5,7 @@
 
 ## 插件一览（2026-12-27）
 
-当前 **6 个 active 插件**（另有一个已归档的 dsh-pixel 在 archive/）：
+当前 **7 个 active 插件**（另有一个已归档的 dsh-pixel 在 archive/）：
 
 | 插件（界面显示名） | 版本 | 做什么 | 备注 |
 |---|---|---|---|
@@ -15,6 +15,7 @@
 | `dsh-larkcli`（Mlarkcli） | 0.2.7 | 飞书/Lark 原生驱动：lark-cli 安装升级、多账户、权限、读文档、15 个工具 | Windows only |
 | `dsh-schedule`（Mschedule） | 0.2.4 | 输入框选时间，点发送只排期；到点把原文作为普通用户消息送入当前对话 | 快捷项：1 分钟/10 分钟/今天 12:01/今天 18:01；过期会主动提示并保留草稿 |
 | `dsh-mailhub`（Mmailhub） | 0.1.1 | 多邮箱本地收发：任意 IMAP/SMTP 预设+自定义、多账号、Windows 凭据管理器、设置统计面板 | Windows + Python 3；前身 dsh-mail163 |
+| `dsh-pptx`（Mpptx） | 0.1.0 | PPT/演示文稿生产工具链：SML 构建与版式 lint、7 主题 + 3 档字号、本地 PPTX 质检、PowerPoint/WPS 字体归一、图片加工、lark-cli/OfficeCLI 桥；产物默认 `C:\dsh-file` | 无面板，8 个工具 |
 
 ## 别人怎么安装（公开仓库 / 插件市场）
 
@@ -28,6 +29,7 @@
 | dsh-larkcli | `github:mengfanchun2017/dshwp-plugin#path:/dsh-larkcli` | Mlarkcli / 飞书 |
 | dsh-schedule | `github:mengfanchun2017/dshwp-plugin#path:/dsh-schedule` | Mschedule / 定时发送 |
 | dsh-mailhub | `github:mengfanchun2017/dshwp-plugin#path:/dsh-mailhub` | Mmailhub / 多邮箱本地收发 |
+| dsh-pptx | `github:mengfanchun2017/dshwp-plugin#path:/dsh-pptx` | Mpptx / PPT 工具链 |
 
 - **界面**：DSH 的「插件 → 添加插件」填上面的 spec → 安装 → **完全退出 DSH 再打开一次**（首次新增 bundle）。
 - **命令行（dsh web / 非桌面 profile）**：`dsh plugin --profile web add 'github:mengfanchun2017/dshwp-plugin#path:/dsh-schedule'`。桌面 profile 的插件由应用自己的插件管理器管，不要用 `--profile web` 的命令指望出现在桌面端。

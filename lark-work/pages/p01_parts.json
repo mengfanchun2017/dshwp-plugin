@@ -1,7 +1,0 @@
-[
- {
-  "action": "block_replace",
-  "block_id": "bbb",
-  "replacement": "<shape width=\"106.56\" height=\"18\" topLeftX=\"813.6\" topLeftY=\"513.36\" type=\"text\"><content verticalAlign=\"top\" fontSize=\"8.5\" fontFamily=\"Microsoft YaHei\" color=\"rgba(154, 163, 175, 1)\" bold=\"false\" italic=\"false\" underline=\"false\" strikethrough=\"false\" lineSpacing=\"multiple:1.2\" textAlign=\"right\" defaultTabSize=\"36\"><p textAlign=\"right\" lineSpacing=\"multiple:1.2\" defaultTabSize=\"36\"><span color=\"rgba(154, 163, 175, 1)\" fontSize=\"8.5\" fontFamily=\"Microsoft YaHei\" bold=\"false\" italic=\"false\" strikethrough=\"false\" underline=\"false\">01 / 09</span></p></content></shape>"
- }
-]

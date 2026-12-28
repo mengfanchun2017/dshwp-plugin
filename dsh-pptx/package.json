@@ -1,0 +1,55 @@
+{
+  "name": "dsh-pptx",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "PPT/演示文稿生产工具链：飞书 Slides SML 构建与版式 lint、7 套主题与 3 档字号阶梯、本地 PPTX 质检与 PowerPoint/WPS 字体归一化、图片加工（HEIC/拼长图/HTML 表格截图）、飞书 Slides（lark-cli）与本地 OfficeCLI 桥接。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "pptx",
+    "slides",
+    "feishu",
+    "lark",
+    "officecli",
+    "wps",
+    "powerpoint"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": ">=0.4.0-rc.1 <0.5.0-0"
+  },
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./sml": "./lib/sml.js",
+    "./style": "./lib/style.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/sml.js",
+    "lib/style.js",
+    "py/pptx_qa.py",
+    "py/imgkit.py",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "docs/*.md",
+    "README.md",
+    "BOOTSTRAP.md",
+    "ADR.md",
+    "test/*"
+  ],
+  "scripts": {
+    "test": "node --test test/plugin.test.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}
