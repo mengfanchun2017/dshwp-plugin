@@ -1,0 +1,760 @@
+{
+  "schema": 1,
+  "updatedAt": "2026-12-28T06:00:40.896Z",
+  "repo": "mengfanchun2017/dshwp-plugin",
+  "branch": "master",
+  "task": {
+    "name": "DSH-Plugin-Release-Status",
+    "schedule": "每天 12:01（Asia/Shanghai）"
+  },
+  "offline": false,
+  "fetchOk": true,
+  "fetchError": "",
+  "netDown": false,
+  "localHead": "81979f773f2d1477384ce9b8f88b7fa0864d4767",
+  "remoteHead": "81979f773f2d1477384ce9b8f88b7fa0864d4767",
+  "remoteHeadStale": false,
+  "ahead": 0,
+  "behind": 0,
+  "summary": {
+    "totalPlugins": 7,
+    "listedActive": 7,
+    "marketListed": 6,
+    "missingMarket": [
+      "dsh-office"
+    ],
+    "pendingPrs": [
+      {
+        "number": 27419,
+        "title": "Update Mgitok and Msynchub descriptions (official DSH division)",
+        "mergeableState": "clean",
+        "checks": "2 项通过"
+      }
+    ],
+    "versionMismatch": [],
+    "missingLocal": [],
+    "unlisted": []
+  },
+  "prs": [
+    {
+      "number": 27419,
+      "title": "Update Mgitok and Msynchub descriptions (official DSH division)",
+      "state": "open",
+      "createdAt": "2026-12-28T04:49:02Z",
+      "updatedAt": "2026-12-28T04:49:02Z",
+      "mergedAt": null,
+      "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/27419",
+      "dirs": [
+        "dsh-gitok",
+        "dsh-synchub"
+      ],
+      "mergeableState": "clean",
+      "checks": {
+        "state": "success",
+        "text": "2 项通过",
+        "names": [
+          "Submission gate",
+          "check"
+        ]
+      },
+      "versionAtCreate": {
+        "dsh-gitok": "0.4.7",
+        "dsh-synchub": "0.29.0"
+      },
+      "versionAtMerge": {}
+    },
+    {
+      "number": 26047,
+      "title": "Add mengfanchun2017/dshwp-plugin entries: larkcli and mailhub",
+      "state": "closed",
+      "createdAt": "2026-12-24T04:34:09Z",
+      "updatedAt": "2026-12-24T16:38:46Z",
+      "mergedAt": "2026-12-24T16:33:29Z",
+      "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26047",
+      "dirs": [
+        "dsh-larkcli",
+        "dsh-mailhub"
+      ],
+      "mergeableState": null,
+      "checks": null,
+      "versionAtCreate": {
+        "dsh-larkcli": "0.2.6",
+        "dsh-mailhub": "0.1.0"
+      },
+      "versionAtMerge": {
+        "dsh-larkcli": "0.2.6",
+        "dsh-mailhub": "0.1.0"
+      }
+    },
+    {
+      "number": 26046,
+      "title": "Add three mengfanchun2017/dshwp-plugin entries (gitok, synchub, getbrain)",
+      "state": "closed",
+      "createdAt": "2026-12-24T04:33:41Z",
+      "updatedAt": "2026-12-24T16:38:44Z",
+      "mergedAt": "2026-12-24T16:33:25Z",
+      "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26046",
+      "dirs": [
+        "dsh-getbrain",
+        "dsh-gitok",
+        "dsh-synchub"
+      ],
+      "mergeableState": null,
+      "checks": null,
+      "versionAtCreate": {
+        "dsh-getbrain": "2.24.1",
+        "dsh-gitok": "0.4.5",
+        "dsh-synchub": "0.27.0"
+      },
+      "versionAtMerge": {
+        "dsh-getbrain": "2.24.1",
+        "dsh-gitok": "0.4.5",
+        "dsh-synchub": "0.27.1"
+      }
+    },
+    {
+      "number": 25973,
+      "title": "Add mengfanchun2017/dshwp-plugin#dsh-schedule (scheduled-send composer plugin)",
+      "state": "closed",
+      "createdAt": "2026-12-24T01:43:57Z",
+      "updatedAt": "2026-12-24T16:29:33Z",
+      "mergedAt": "2026-12-24T16:29:33Z",
+      "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25973",
+      "dirs": [
+        "dsh-schedule"
+      ],
+      "mergeableState": null,
+      "checks": null,
+      "versionAtCreate": {
+        "dsh-schedule": "0.2.0"
+      },
+      "versionAtMerge": {
+        "dsh-schedule": "0.2.3"
+      }
+    }
+  ],
+  "prError": null,
+  "prStale": false,
+  "plugins": [
+    {
+      "name": "dsh-getbrain",
+      "dir": "dsh-getbrain",
+      "listed": true,
+      "listedVersion": "2.24.2",
+      "dirMissing": false,
+      "localVersion": "2.24.2",
+      "pkgError": "",
+      "dirtyCount": 0,
+      "remoteVersion": "2.24.2",
+      "remoteStale": false,
+      "remoteError": "",
+      "marketEntry": true,
+      "marketStale": false,
+      "marketError": "",
+      "openPr": null,
+      "openPrs": [],
+      "mergedPrs": [
+        {
+          "number": 26046,
+          "title": "Add three mengfanchun2017/dshwp-plugin entries (gitok, synchub, getbrain)",
+          "state": "closed",
+          "createdAt": "2026-12-24T04:33:41Z",
+          "updatedAt": "2026-12-24T16:38:44Z",
+          "mergedAt": "2026-12-24T16:33:25Z",
+          "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26046",
+          "dirs": [
+            "dsh-getbrain",
+            "dsh-gitok",
+            "dsh-synchub"
+          ],
+          "mergeableState": null,
+          "checks": null,
+          "versionAtCreate": {
+            "dsh-getbrain": "2.24.1",
+            "dsh-gitok": "0.4.5",
+            "dsh-synchub": "0.27.0"
+          },
+          "versionAtMerge": {
+            "dsh-getbrain": "2.24.1",
+            "dsh-gitok": "0.4.5",
+            "dsh-synchub": "0.27.1"
+          }
+        }
+      ],
+      "latestMerged": {
+        "number": 26046,
+        "title": "Add three mengfanchun2017/dshwp-plugin entries (gitok, synchub, getbrain)",
+        "state": "closed",
+        "createdAt": "2026-12-24T04:33:41Z",
+        "updatedAt": "2026-12-24T16:38:44Z",
+        "mergedAt": "2026-12-24T16:33:25Z",
+        "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26046",
+        "dirs": [
+          "dsh-getbrain",
+          "dsh-gitok",
+          "dsh-synchub"
+        ],
+        "mergeableState": null,
+        "checks": null,
+        "versionAtCreate": {
+          "dsh-getbrain": "2.24.1",
+          "dsh-gitok": "0.4.5",
+          "dsh-synchub": "0.27.0"
+        },
+        "versionAtMerge": {
+          "dsh-getbrain": "2.24.1",
+          "dsh-gitok": "0.4.5",
+          "dsh-synchub": "0.27.1"
+        }
+      },
+      "submittedVersion": null,
+      "issues": []
+    },
+    {
+      "name": "dsh-gitok",
+      "dir": "dsh-gitok",
+      "listed": true,
+      "listedVersion": "0.4.7",
+      "dirMissing": false,
+      "localVersion": "0.4.7",
+      "pkgError": "",
+      "dirtyCount": 0,
+      "remoteVersion": "0.4.7",
+      "remoteStale": false,
+      "remoteError": "",
+      "marketEntry": true,
+      "marketStale": false,
+      "marketError": "",
+      "openPr": {
+        "number": 27419,
+        "title": "Update Mgitok and Msynchub descriptions (official DSH division)",
+        "state": "open",
+        "createdAt": "2026-12-28T04:49:02Z",
+        "updatedAt": "2026-12-28T04:49:02Z",
+        "mergedAt": null,
+        "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/27419",
+        "dirs": [
+          "dsh-gitok",
+          "dsh-synchub"
+        ],
+        "mergeableState": "clean",
+        "checks": {
+          "state": "success",
+          "text": "2 项通过",
+          "names": [
+            "Submission gate",
+            "check"
+          ]
+        },
+        "versionAtCreate": {
+          "dsh-gitok": "0.4.7",
+          "dsh-synchub": "0.29.0"
+        },
+        "versionAtMerge": {}
+      },
+      "openPrs": [
+        {
+          "number": 27419,
+          "title": "Update Mgitok and Msynchub descriptions (official DSH division)",
+          "state": "open",
+          "createdAt": "2026-12-28T04:49:02Z",
+          "updatedAt": "2026-12-28T04:49:02Z",
+          "mergedAt": null,
+          "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/27419",
+          "dirs": [
+            "dsh-gitok",
+            "dsh-synchub"
+          ],
+          "mergeableState": "clean",
+          "checks": {
+            "state": "success",
+            "text": "2 项通过",
+            "names": [
+              "Submission gate",
+              "check"
+            ]
+          },
+          "versionAtCreate": {
+            "dsh-gitok": "0.4.7",
+            "dsh-synchub": "0.29.0"
+          },
+          "versionAtMerge": {}
+        }
+      ],
+      "mergedPrs": [
+        {
+          "number": 26046,
+          "title": "Add three mengfanchun2017/dshwp-plugin entries (gitok, synchub, getbrain)",
+          "state": "closed",
+          "createdAt": "2026-12-24T04:33:41Z",
+          "updatedAt": "2026-12-24T16:38:44Z",
+          "mergedAt": "2026-12-24T16:33:25Z",
+          "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26046",
+          "dirs": [
+            "dsh-getbrain",
+            "dsh-gitok",
+            "dsh-synchub"
+          ],
+          "mergeableState": null,
+          "checks": null,
+          "versionAtCreate": {
+            "dsh-getbrain": "2.24.1",
+            "dsh-gitok": "0.4.5",
+            "dsh-synchub": "0.27.0"
+          },
+          "versionAtMerge": {
+            "dsh-getbrain": "2.24.1",
+            "dsh-gitok": "0.4.5",
+            "dsh-synchub": "0.27.1"
+          }
+        }
+      ],
+      "latestMerged": {
+        "number": 26046,
+        "title": "Add three mengfanchun2017/dshwp-plugin entries (gitok, synchub, getbrain)",
+        "state": "closed",
+        "createdAt": "2026-12-24T04:33:41Z",
+        "updatedAt": "2026-12-24T16:38:44Z",
+        "mergedAt": "2026-12-24T16:33:25Z",
+        "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26046",
+        "dirs": [
+          "dsh-getbrain",
+          "dsh-gitok",
+          "dsh-synchub"
+        ],
+        "mergeableState": null,
+        "checks": null,
+        "versionAtCreate": {
+          "dsh-getbrain": "2.24.1",
+          "dsh-gitok": "0.4.5",
+          "dsh-synchub": "0.27.0"
+        },
+        "versionAtMerge": {
+          "dsh-getbrain": "2.24.1",
+          "dsh-gitok": "0.4.5",
+          "dsh-synchub": "0.27.1"
+        }
+      },
+      "submittedVersion": "0.4.7",
+      "issues": [
+        "市场 PR #27419 待合并（clean）"
+      ]
+    },
+    {
+      "name": "dsh-larkcli",
+      "dir": "dsh-larkcli",
+      "listed": true,
+      "listedVersion": "0.2.7",
+      "dirMissing": false,
+      "localVersion": "0.2.7",
+      "pkgError": "",
+      "dirtyCount": 0,
+      "remoteVersion": "0.2.7",
+      "remoteStale": false,
+      "remoteError": "",
+      "marketEntry": true,
+      "marketStale": false,
+      "marketError": "",
+      "openPr": null,
+      "openPrs": [],
+      "mergedPrs": [
+        {
+          "number": 26047,
+          "title": "Add mengfanchun2017/dshwp-plugin entries: larkcli and mailhub",
+          "state": "closed",
+          "createdAt": "2026-12-24T04:34:09Z",
+          "updatedAt": "2026-12-24T16:38:46Z",
+          "mergedAt": "2026-12-24T16:33:29Z",
+          "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26047",
+          "dirs": [
+            "dsh-larkcli",
+            "dsh-mailhub"
+          ],
+          "mergeableState": null,
+          "checks": null,
+          "versionAtCreate": {
+            "dsh-larkcli": "0.2.6",
+            "dsh-mailhub": "0.1.0"
+          },
+          "versionAtMerge": {
+            "dsh-larkcli": "0.2.6",
+            "dsh-mailhub": "0.1.0"
+          }
+        }
+      ],
+      "latestMerged": {
+        "number": 26047,
+        "title": "Add mengfanchun2017/dshwp-plugin entries: larkcli and mailhub",
+        "state": "closed",
+        "createdAt": "2026-12-24T04:34:09Z",
+        "updatedAt": "2026-12-24T16:38:46Z",
+        "mergedAt": "2026-12-24T16:33:29Z",
+        "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26047",
+        "dirs": [
+          "dsh-larkcli",
+          "dsh-mailhub"
+        ],
+        "mergeableState": null,
+        "checks": null,
+        "versionAtCreate": {
+          "dsh-larkcli": "0.2.6",
+          "dsh-mailhub": "0.1.0"
+        },
+        "versionAtMerge": {
+          "dsh-larkcli": "0.2.6",
+          "dsh-mailhub": "0.1.0"
+        }
+      },
+      "submittedVersion": null,
+      "issues": []
+    },
+    {
+      "name": "dsh-mailhub",
+      "dir": "dsh-mailhub",
+      "listed": true,
+      "listedVersion": "0.1.2",
+      "dirMissing": false,
+      "localVersion": "0.1.2",
+      "pkgError": "",
+      "dirtyCount": 0,
+      "remoteVersion": "0.1.2",
+      "remoteStale": false,
+      "remoteError": "",
+      "marketEntry": true,
+      "marketStale": false,
+      "marketError": "",
+      "openPr": null,
+      "openPrs": [],
+      "mergedPrs": [
+        {
+          "number": 26047,
+          "title": "Add mengfanchun2017/dshwp-plugin entries: larkcli and mailhub",
+          "state": "closed",
+          "createdAt": "2026-12-24T04:34:09Z",
+          "updatedAt": "2026-12-24T16:38:46Z",
+          "mergedAt": "2026-12-24T16:33:29Z",
+          "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26047",
+          "dirs": [
+            "dsh-larkcli",
+            "dsh-mailhub"
+          ],
+          "mergeableState": null,
+          "checks": null,
+          "versionAtCreate": {
+            "dsh-larkcli": "0.2.6",
+            "dsh-mailhub": "0.1.0"
+          },
+          "versionAtMerge": {
+            "dsh-larkcli": "0.2.6",
+            "dsh-mailhub": "0.1.0"
+          }
+        }
+      ],
+      "latestMerged": {
+        "number": 26047,
+        "title": "Add mengfanchun2017/dshwp-plugin entries: larkcli and mailhub",
+        "state": "closed",
+        "createdAt": "2026-12-24T04:34:09Z",
+        "updatedAt": "2026-12-24T16:38:46Z",
+        "mergedAt": "2026-12-24T16:33:29Z",
+        "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26047",
+        "dirs": [
+          "dsh-larkcli",
+          "dsh-mailhub"
+        ],
+        "mergeableState": null,
+        "checks": null,
+        "versionAtCreate": {
+          "dsh-larkcli": "0.2.6",
+          "dsh-mailhub": "0.1.0"
+        },
+        "versionAtMerge": {
+          "dsh-larkcli": "0.2.6",
+          "dsh-mailhub": "0.1.0"
+        }
+      },
+      "submittedVersion": null,
+      "issues": []
+    },
+    {
+      "name": "dsh-office",
+      "dir": "dsh-office",
+      "listed": true,
+      "listedVersion": "0.2.0",
+      "dirMissing": false,
+      "localVersion": "0.2.0",
+      "pkgError": "",
+      "dirtyCount": 1,
+      "remoteVersion": null,
+      "remoteStale": false,
+      "remoteError": "",
+      "marketEntry": false,
+      "marketStale": false,
+      "marketError": "",
+      "openPr": null,
+      "openPrs": [],
+      "mergedPrs": [],
+      "latestMerged": null,
+      "submittedVersion": null,
+      "issues": [
+        "工作区有 1 处未提交改动",
+        "GitHub master 上还没有这个插件（未推送）",
+        "尚未收录到 DSH 市场（awesome-dsh-plugin 无条目）"
+      ]
+    },
+    {
+      "name": "dsh-schedule",
+      "dir": "dsh-schedule",
+      "listed": true,
+      "listedVersion": "0.2.4",
+      "dirMissing": false,
+      "localVersion": "0.2.4",
+      "pkgError": "",
+      "dirtyCount": 0,
+      "remoteVersion": "0.2.4",
+      "remoteStale": false,
+      "remoteError": "",
+      "marketEntry": true,
+      "marketStale": false,
+      "marketError": "",
+      "openPr": null,
+      "openPrs": [],
+      "mergedPrs": [
+        {
+          "number": 25973,
+          "title": "Add mengfanchun2017/dshwp-plugin#dsh-schedule (scheduled-send composer plugin)",
+          "state": "closed",
+          "createdAt": "2026-12-24T01:43:57Z",
+          "updatedAt": "2026-12-24T16:29:33Z",
+          "mergedAt": "2026-12-24T16:29:33Z",
+          "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25973",
+          "dirs": [
+            "dsh-schedule"
+          ],
+          "mergeableState": null,
+          "checks": null,
+          "versionAtCreate": {
+            "dsh-schedule": "0.2.0"
+          },
+          "versionAtMerge": {
+            "dsh-schedule": "0.2.3"
+          }
+        }
+      ],
+      "latestMerged": {
+        "number": 25973,
+        "title": "Add mengfanchun2017/dshwp-plugin#dsh-schedule (scheduled-send composer plugin)",
+        "state": "closed",
+        "createdAt": "2026-12-24T01:43:57Z",
+        "updatedAt": "2026-12-24T16:29:33Z",
+        "mergedAt": "2026-12-24T16:29:33Z",
+        "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25973",
+        "dirs": [
+          "dsh-schedule"
+        ],
+        "mergeableState": null,
+        "checks": null,
+        "versionAtCreate": {
+          "dsh-schedule": "0.2.0"
+        },
+        "versionAtMerge": {
+          "dsh-schedule": "0.2.3"
+        }
+      },
+      "submittedVersion": null,
+      "issues": []
+    },
+    {
+      "name": "dsh-synchub",
+      "dir": "dsh-synchub",
+      "listed": true,
+      "listedVersion": "0.29.0",
+      "dirMissing": false,
+      "localVersion": "0.29.0",
+      "pkgError": "",
+      "dirtyCount": 0,
+      "remoteVersion": "0.29.0",
+      "remoteStale": false,
+      "remoteError": "",
+      "marketEntry": true,
+      "marketStale": false,
+      "marketError": "",
+      "openPr": {
+        "number": 27419,
+        "title": "Update Mgitok and Msynchub descriptions (official DSH division)",
+        "state": "open",
+        "createdAt": "2026-12-28T04:49:02Z",
+        "updatedAt": "2026-12-28T04:49:02Z",
+        "mergedAt": null,
+        "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/27419",
+        "dirs": [
+          "dsh-gitok",
+          "dsh-synchub"
+        ],
+        "mergeableState": "clean",
+        "checks": {
+          "state": "success",
+          "text": "2 项通过",
+          "names": [
+            "Submission gate",
+            "check"
+          ]
+        },
+        "versionAtCreate": {
+          "dsh-gitok": "0.4.7",
+          "dsh-synchub": "0.29.0"
+        },
+        "versionAtMerge": {}
+      },
+      "openPrs": [
+        {
+          "number": 27419,
+          "title": "Update Mgitok and Msynchub descriptions (official DSH division)",
+          "state": "open",
+          "createdAt": "2026-12-28T04:49:02Z",
+          "updatedAt": "2026-12-28T04:49:02Z",
+          "mergedAt": null,
+          "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/27419",
+          "dirs": [
+            "dsh-gitok",
+            "dsh-synchub"
+          ],
+          "mergeableState": "clean",
+          "checks": {
+            "state": "success",
+            "text": "2 项通过",
+            "names": [
+              "Submission gate",
+              "check"
+            ]
+          },
+          "versionAtCreate": {
+            "dsh-gitok": "0.4.7",
+            "dsh-synchub": "0.29.0"
+          },
+          "versionAtMerge": {}
+        }
+      ],
+      "mergedPrs": [
+        {
+          "number": 26046,
+          "title": "Add three mengfanchun2017/dshwp-plugin entries (gitok, synchub, getbrain)",
+          "state": "closed",
+          "createdAt": "2026-12-24T04:33:41Z",
+          "updatedAt": "2026-12-24T16:38:44Z",
+          "mergedAt": "2026-12-24T16:33:25Z",
+          "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26046",
+          "dirs": [
+            "dsh-getbrain",
+            "dsh-gitok",
+            "dsh-synchub"
+          ],
+          "mergeableState": null,
+          "checks": null,
+          "versionAtCreate": {
+            "dsh-getbrain": "2.24.1",
+            "dsh-gitok": "0.4.5",
+            "dsh-synchub": "0.27.0"
+          },
+          "versionAtMerge": {
+            "dsh-getbrain": "2.24.1",
+            "dsh-gitok": "0.4.5",
+            "dsh-synchub": "0.27.1"
+          }
+        }
+      ],
+      "latestMerged": {
+        "number": 26046,
+        "title": "Add three mengfanchun2017/dshwp-plugin entries (gitok, synchub, getbrain)",
+        "state": "closed",
+        "createdAt": "2026-12-24T04:33:41Z",
+        "updatedAt": "2026-12-24T16:38:44Z",
+        "mergedAt": "2026-12-24T16:33:25Z",
+        "htmlUrl": "https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26046",
+        "dirs": [
+          "dsh-getbrain",
+          "dsh-gitok",
+          "dsh-synchub"
+        ],
+        "mergeableState": null,
+        "checks": null,
+        "versionAtCreate": {
+          "dsh-getbrain": "2.24.1",
+          "dsh-gitok": "0.4.5",
+          "dsh-synchub": "0.27.0"
+        },
+        "versionAtMerge": {
+          "dsh-getbrain": "2.24.1",
+          "dsh-gitok": "0.4.5",
+          "dsh-synchub": "0.27.1"
+        }
+      },
+      "submittedVersion": "0.29.0",
+      "issues": [
+        "市场 PR #27419 待合并（clean）"
+      ]
+    }
+  ],
+  "history": [
+    {
+      "at": "2026-12-28T05:56:56.720Z",
+      "localHead": "81979f7",
+      "remoteHead": "81979f7",
+      "ahead": 0,
+      "behind": 0,
+      "marketListed": 6,
+      "total": 7,
+      "openPrs": [
+        27419
+      ]
+    },
+    {
+      "at": "2026-12-28T05:58:06.705Z",
+      "localHead": "81979f7",
+      "remoteHead": "81979f7",
+      "ahead": 0,
+      "behind": 0,
+      "marketListed": 6,
+      "total": 7,
+      "openPrs": [
+        27419
+      ]
+    },
+    {
+      "at": "2026-12-28T05:58:07.972Z",
+      "localHead": "81979f7",
+      "remoteHead": "81979f7",
+      "ahead": 0,
+      "behind": 0,
+      "marketListed": 6,
+      "total": 7,
+      "openPrs": [
+        27419
+      ]
+    },
+    {
+      "at": "2026-12-28T05:59:03.560Z",
+      "localHead": "81979f7",
+      "remoteHead": "81979f7",
+      "ahead": 0,
+      "behind": 0,
+      "marketListed": 6,
+      "total": 7,
+      "openPrs": [
+        27419
+      ]
+    },
+    {
+      "at": "2026-12-28T06:00:40.896Z",
+      "localHead": "81979f7",
+      "remoteHead": "81979f7",
+      "ahead": 0,
+      "behind": 0,
+      "marketListed": 6,
+      "total": 7,
+      "openPrs": [
+        27419
+      ]
+    }
+  ]
+}
