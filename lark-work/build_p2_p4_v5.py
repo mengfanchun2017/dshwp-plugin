@@ -5,6 +5,7 @@ spec=importlib.util.spec_from_file_location('bs', os.path.join(BASE,'build_slide
 mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
 header, shape_text, card, rect, wrap_slide, para = mod.header, mod.shape_text, mod.card, mod.rect, mod.wrap_slide, mod.para
 BLUE, BODY, MUTED, LIGHT, BORDER, LIGHTBLUE = mod.BLUE, mod.BODY, mod.MUTED, mod.LIGHT, mod.BORDER, mod.LIGHTBLUE
+LIGHTER='rgba(240, 246, 253, 1)'
 def img2(x,y,w,h,key):
     return f'<img src="@./lark-work/final-assets/{key}" width="{w}" height="{h}" topLeftX="{x}" topLeftY="{y}"/>'
 def tag(text, fs=9):
@@ -21,21 +22,17 @@ s += shape_text(39.6, 96, 880.56, 48, [
     para([('落地节点｜', {'color':BLUE,'bold':True}), ('4月dsv4模型MaaS接入→7月自有上线→类CUDA算力机上线', {})], fs=8.6),
 ], fs=8.6, line=1.35)
 s += img2(39.6, 150, 640, 239.76, 'p2_table.png')
-s += card(694, 150, 226, 116, fill=LIGHTBLUE, border=None)
-s += shape_text(704, 158, 208, 100, [
-    para('2026年原计划', fs=9.4, bold=True, color=BLUE, line=1.2),
-    para([('1208',{'fs':30,'bold':True,'color':BLUE}), ('万元',{'fs':11,'bold':True,'color':BLUE})], fs=30, bold=True, color=BLUE, line=1.05),
-], fs=9.4, line=1.2, valign='middle')
-s += card(694, 274, 226, 116, fill=LIGHTBLUE, border=None)
-s += shape_text(704, 282, 208, 100, [
-    para('三项措施完成后', fs=9.4, bold=True, color=BLUE, line=1.2),
-    para([('616',{'fs':30,'bold':True,'color':BLUE}), ('万元',{'fs':11,'bold':True,'color':BLUE}), ('　节约49%',{'fs':8.0,'bold':True,'color':BLUE})], fs=30, bold=True, color=BLUE, line=1.05),
-], fs=9.4, line=1.2, valign='middle')
-s += card(694, 400, 226, 84, fill=LIGHTBLUE, border=None)
+s += card(694, 150, 226, 116, fill=LIGHTER, border=None)
+s += shape_text(704, 169, 208, 16, [para('2026年原计划', fs=9.4, bold=True, color=BLUE, line=1.2)], fs=9.4, bold=True, color=BLUE, line=1.2)
+s += shape_text(704, 196, 208, 40, [para([('1208',{'fs':30,'bold':True,'color':BLUE}), ('万元',{'fs':11,'bold':True,'color':BLUE})], fs=30, bold=True, color=BLUE, line=1.0)], fs=30, bold=True, color=BLUE, line=1.0)
+s += card(694, 274, 226, 116, fill=LIGHTER, border=None)
+s += shape_text(704, 293, 208, 16, [para('三项措施完成后', fs=9.4, bold=True, color=BLUE, line=1.2)], fs=9.4, bold=True, color=BLUE, line=1.2)
+s += shape_text(704, 320, 222, 40, [para([('616',{'fs':30,'bold':True,'color':BLUE}), ('万元',{'fs':11,'bold':True,'color':BLUE}), ('，节约',{'fs':11,'bold':True,'color':BLUE}), ('49',{'fs':30,'bold':True,'color':BLUE}), ('%',{'fs':11,'bold':True,'color':BLUE})], fs=30, bold=True, color=BLUE, line=1.0)], fs=30, bold=True, color=BLUE, line=1.0)
+s += card(694, 400, 226, 84, fill=LIGHTER, border=None)
 s += shape_text(704, 403, 208, 80, [
-    para([('算力规模未变，产出增至3倍',{'bold':True,'color':BLUE})], fs=8.2, line=1.2),
-    para('9台租用+2台自建=11台算力机，全年总量未变；可提供的日均Token算力由年初10亿提升至30亿。', fs=7.4, color=BODY, line=1.3),
-], fs=7.6, line=1.3)
+    para([('算力规模未变，产出增至',{'fs':8.8,'bold':True,'color':BLUE}),('3',{'fs':20,'bold':True,'color':BLUE}),('倍',{'fs':8.8,'bold':True,'color':BLUE})], fs=9.0, bold=True, color=BLUE, line=1.1),
+    para('9台租用+2台自建=11台算力机，全年总量未变；可提供的日均Token算力由年初10亿提升至30亿。', fs=7.9, color=BODY, line=1.3),
+], fs=7.9, line=1.3)
 mini = [
     ('①推理框架优化', '优化大模型推理框架与底层资源配置（批处理、KV缓存、算子融合、量化等），提升单机吞吐与响应速度——同等算力下承载更多请求。'),
     ('②MaaS平台接入', 'MaaS（Model as a Service，模型即服务）通过API按量调用外部大模型服务；适合非敏感、长尾与波峰需求，按用付费、弹性伸缩。'),

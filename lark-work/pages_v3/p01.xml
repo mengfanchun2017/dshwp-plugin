@@ -1,10 +1,16 @@
-<slide id="pYX">
-  <style>
+<slide id="pYX"><style>
     <fill id="fYX">
       <fillColor color="rgba(255, 255, 255, 1)" />
     </fill>
   </style>
   <data>
+    <shape width="102.96" height="16" topLeftX="817.2" topLeftY="47" type="text">
+      <content verticalAlign="top" fontSize="10" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36">
+        <p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36">
+          <span color="rgba(31, 78, 121, 1)" fontSize="10" fontFamily="Microsoft YaHei" bold="true" italic="false" strikethrough="false" underline="false">01基本信息</span>
+        </p>
+      </content>
+    </shape>
     <shape width="777.6" height="39.6" topLeftX="39.60000000000002" topLeftY="43.2" type="text" id="bbB">
       <content verticalAlign="top" fontSize="22" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
         <p textAlign="left" lineSpacing="multiple:1.2" defaultTabSize="36">
@@ -65,7 +71,7 @@
           <strong>
             <span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">政治面貌：</span>
           </strong>
-          <span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">中共党员（2012.12入党）</span>
+          <span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">中共党员（2012.12 入党）</span>
         </p>
         <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36">
           <strong>
@@ -89,7 +95,7 @@
           <strong>
             <span color="rgba(31, 78, 121, 1)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">职务：</span>
           </strong>
-          <span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">高级系统维护工程师（岗位级别8A）</span>
+          <span color="rgba(31, 35, 41, 1)" fontSize="11" fontFamily="Microsoft YaHei" bold="false" italic="false" strikethrough="false" underline="false">高级系统维护工程师（岗位级别 8A）</span>
         </p>
         <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36">
           <strong>
@@ -117,20 +123,20 @@
             <span color="rgba(31, 78, 121, 1)" backgroundColor="rgba(0, 0, 0, 0)" fontSize="11" fontFamily="Microsoft YaHei" italic="false" strikethrough="false" underline="false">评审资质：</span>
           </strong>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="10">1. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="10">01. </span>
           <span fontSize="10">信息管理部RAC评审专家库</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="10">2. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="10">02. </span>
           <span fontSize="10">信息管理部运行维护中心领域评审专家库</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="10">3. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="10">03. </span>
           <span fontSize="10">信息管理部五小创新评审专家库</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="10">4. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="10">04. </span>
           <span fontSize="10">集采AI储备供应商评审成员</span>
         </p>
         <p list="none" textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:6" defaultTabSize="36" />
@@ -143,43 +149,43 @@
     </shape>
     <shape width="483.8300267037429" height="154.08" topLeftX="436.32997329625715" topLeftY="125.27999999999987" type="text" id="bbX">
       <content verticalAlign="top" fontSize="11" fontFamily="Microsoft YaHei" color="rgba(31, 35, 41, 1)" bold="false" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="left" defaultTabSize="36">
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">1. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">01. </span>
           <span fontSize="11">国航存储系统一期项目（2003.9-2004.3）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">2. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">02. </span>
           <span fontSize="11">国航存储系统优化改造项目（2006.6-2007.2）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">3. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">03. </span>
           <span fontSize="11">国航存储系统升级扩容项目（2007.9-2007.12）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">4. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">04. </span>
           <span fontSize="11">国航存储系统数据灾备扩容项目（2008.6-2008.12）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">5. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">05. </span>
           <span fontSize="11">数据存储扩容项目（2011.6—2011.10）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">6. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">06. </span>
           <span fontSize="11">国航灾备咨询项目（2011.10—2012.4）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">7. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">07. </span>
           <span fontSize="11">国航存储应急项目（2012.10—2013.7）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">8. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">08. </span>
           <span fontSize="11">国航IT系统灾备建设咨询项目（2019.11—2020.12）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">9. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">09. </span>
           <span fontSize="11">国航枢纽运行IT建设一期项目（2022.9—2024.11）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="18" indent="-18">
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.5" defaultTabSize="36" marginLeft="20" indent="-20">
           <span fontSize="11">10. </span>
           <span fontSize="11">中航AI+平台项目（2024.9-2026.12）</span>
         </p>
@@ -199,21 +205,21 @@
         <p list="none" textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36">
           <span color="rgba(31, 78, 121, 1)" fontSize="11">AI与数据领域</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">1. </span>
-          <span fontSize="11">阿里云人工智能工程师ACP（2022.10）</span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">01. </span>
+          <span fontSize="11">阿里云人工智能工程师 ACP（2022.10）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">2. </span>
-          <span fontSize="11">Udacity数据科学家纳米学位（2020.5）</span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">02. </span>
+          <span fontSize="11">Udacity 数据科学家纳米学位（2020.5）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">3. </span>
-          <span fontSize="11">Udacity机器学习工程师纳米学位（2019.5）</span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">03. </span>
+          <span fontSize="11">Udacity 机器学习工程师纳米学位（2019.5）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">4. </span>
-          <span fontSize="11">Udacity数据分析进阶纳米学位（2018.5）</span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">04. </span>
+          <span fontSize="11">Udacity 数据分析进阶纳米学位（2018.5）</span>
         </p>
       </content>
     </shape>
@@ -222,17 +228,17 @@
         <p list="none" textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36">
           <span color="rgba(31, 78, 121, 1)" fontSize="11">数字化治理</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">1. </span>
-          <span fontSize="11">TOGAF 9企业架构认证（2014.5）</span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">01. </span>
+          <span fontSize="11">TOGAF 9 企业架构认证（2014.5）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">2. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">02. </span>
           <span fontSize="11">ITILv3 Foundation IT服务管理（2012.5）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">3. </span>
-          <span fontSize="11">PMP项目管理专家（2009.9）</span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">03. </span>
+          <span fontSize="11">PMP 项目管理专家（2009.9）</span>
         </p>
       </content>
     </shape>
@@ -241,16 +247,16 @@
         <p list="none" textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36">
           <span color="rgba(31, 78, 121, 1)" fontSize="11">存储与网络</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">1. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">01. </span>
           <span fontSize="11">Brocade光纤交换机管理专家（2008.11）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">2. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">02. </span>
           <span fontSize="11">Brocade光纤交换机设计专家（2006.6）</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="18" indent="-18">
-          <span fontSize="11">3. </span>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="20" indent="-20">
+          <span fontSize="11">03. </span>
           <span fontSize="11">Brocade光纤交换机管理员（2025.4）</span>
         </p>
       </content>
@@ -260,8 +266,8 @@
         <p list="none" textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36">
           <span color="rgba(31, 78, 121, 1)">数据库与系统</span>
         </p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="18" indent="-18">1. Oracle10g OCP认证专家（2008.10）</p>
-        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="18" indent="-18">2. IBMp系列服务器管理员（2007.11）</p>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="20" indent="-20">01. Oracle10g OCP 认证专家（2008.10）</p>
+        <p textAlign="left" lineSpacing="multiple:1.2" afterLineSpacing="fixed:3.2" defaultTabSize="36" marginLeft="20" indent="-20">02. IBMp系列服务器管理员（2007.11）</p>
       </content>
     </shape>
     <line id="bbE" startX="419.7304196588869" startY="91.22262118491922" endX="420.21515933572715" endY="523.6104129263914">
@@ -270,7 +276,6 @@
     <line id="bbx" startX="920.1599212598426" startY="298.2400000432388" endX="39.100000000000136" endY="298.2400000864777">
       <border color="rgba(234, 241, 248, 1)" width="1" />
     </line>
-    <shape width="102.96" height="16" topLeftX="817.2" topLeftY="47" type="text"><content verticalAlign="top" fontSize="10.5" fontFamily="Microsoft YaHei" color="rgba(31, 78, 121, 1)" bold="true" italic="false" underline="false" strikethrough="false" lineSpacing="multiple:1.2" textAlign="right" defaultTabSize="36"><p textAlign="right" lineSpacing="multiple:1.2" defaultTabSize="36"><span color="rgba(31, 78, 121, 1)" fontSize="10.5" fontFamily="Microsoft YaHei" bold="true" italic="false" strikethrough="false" underline="false">01</span></p></content></shape>
   </data>
   <note id="bbc">
     <content />
