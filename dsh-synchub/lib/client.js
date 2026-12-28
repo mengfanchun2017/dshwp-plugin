@@ -94,6 +94,9 @@ window.__ModuleLoader__.load({
       /* 自动同步开着且最近一次没失败：欠账会被自动任务接手，不是「需要你处理」。
          红黄点只留给自动同步管不了的事（关闭 / 失败 / 落后分叉 / 读不到）。 */
       const chAutoHealthy = auto.enabled === true && !(auto.lastResult && auto.lastResult.ok === false);
+      /* 手动备份模式（autoPush=false）：DSH 状态欠账只作中性说明，不再把侧栏点成黄/红；
+         工作区仓库的自动同步仍按自己的开关和欠账正常告警。 */
+      const chManual = auto.enabled === false;
       const labelOf = s => (s && s.label) || (s && s.channel === 'config' ? '配置通道' : s && s.channel === 'sessions' ? '会话通道' : '通道');
       const maxOf = fn => chList.reduce((m, s) => Math.max(m, fn(s) || 0), 0);
       const sumOf = fn => chList.reduce((n, s) => n + (fn(s) || 0), 0);
@@ -124,18 +127,22 @@ window.__ModuleLoader__.load({
       if (behind > 0 && ahead === 0) a.push({ kind: 'behind', level: 'red', text: `落后远端 ${behind} 个提交，先拉取再改本机（否则会分叉）` });
       if (ahead > 0) {
         a.push({
-          kind: 'ahead', level: chAutoHealthy ? 'info' : 'red',
+          kind: 'ahead', level: (chAutoHealthy || chManual) ? 'info' : 'red',
           text: chAutoHealthy
             ? `${ahead} 个提交待推送：空闲自动同步已开启，会自动处理，无需手动`
-            : `${ahead} 个提交没推上去：点「提交并推送」`,
+            : chManual
+              ? `DSH 状态有 ${ahead} 个提交待备份：手动模式，需要时点「立即同步」`
+              : `${ahead} 个提交没推上去：点「提交并推送」`,
         });
       }
       if (unsynced > 0) {
         a.push({
-          kind: 'dirty', level: chAutoHealthy ? 'info' : 'warn',
+          kind: 'dirty', level: (chAutoHealthy || chManual) ? 'info' : 'warn',
           text: chAutoHealthy
             ? `还有 ${unsynced} 处本机变动待同步：空闲自动同步已开启，会自动提交，无需手动`
-            : `还有 ${unsynced} 处本机变动没同步上去：点「提交并推送」`,
+            : chManual
+              ? `DSH 状态有 ${unsynced} 处本机变动待备份：手动模式（工作区仓库的自动同步不受影响）`
+              : `还有 ${unsynced} 处本机变动没同步上去：点「提交并推送」`,
         });
       }
       /* ③b 代码仓库欠账（0.24.0）。
@@ -177,9 +184,9 @@ window.__ModuleLoader__.load({
       const pending = sumOf(s => s.pending);
       const noPayload = chList.filter(s => s.remote && s.payloadMissing && s.initialized).map(labelOf);
       if (pending > 0 && unsynced === 0) {
-        a.push({ kind: 'pending', level: 'red', text: `本机还有 ${pending} 个文件从未同步上去：点「提交并推送」` });
+        a.push({ kind: 'pending', level: chManual ? 'info' : 'red', text: chManual ? `DSH 状态还有 ${pending} 个文件待备份（手动模式，点「立即同步」）` : `本机还有 ${pending} 个文件从未同步上去：点「提交并推送」` });
       } else if (noPayload.length) {
-        a.push({ kind: 'noPayload', level: 'red', text: `${noPayload.join(' / ')}通道还没有 payload，本机文件从未同步上去：点「提交并推送」` });
+        a.push({ kind: 'noPayload', level: chManual ? 'info' : 'red', text: `${noPayload.join(' / ')}通道还没有 payload，本机文件从未备份；点「立即同步」建立备份` });
       }
       // ⑤ 空闲自动推
       /* 级别规则（2026-12-08 用户反馈：「一次没成功就永远黄点，级别不对」）：
@@ -201,7 +208,7 @@ window.__ModuleLoader__.load({
         }
       }
       if (!auto.enabled) {
-        a.push({ kind: 'autoOff', level: 'info', text: '空闲自动推送是关的：离开机器前记得手动「提交并推送」' });
+        a.push({ kind: 'autoOff', level: 'info', text: 'DSH 状态备份为手动模式：不会自动上传；工作区仓库仍按计划自动同步' });
       }
 
       // ⑥ 危险面被误开
@@ -1057,6 +1064,7 @@ function checkedAtText(atMs) {
       const repoAutoFailureCurrent = repoAutoFailure && reposDebt;
       const repoAutoHealthy = repoAutoOn && !repoAutoFailureCurrent;
       const chAutoHealthy = auto.enabled === true && !(auto.lastResult && auto.lastResult.ok === false);
+      const chManual = auto.enabled === false;
       /* 仪表盘四个数字用「合计值」：通道 + 代码仓库。
          拆账行会另行给出分项，所以合并不丢信息。 */
       const pendingTotal = pendingN + repoAgg.dirty;
@@ -1083,12 +1091,20 @@ function checkedAtText(atMs) {
       else if (divergedNow) { headline = '两台机器各自推过，普通同步会失败'; tone = 'red'; }
       else if (behindN > 0) { headline = `同步通道落后远端 ${behindN} 个提交，先拉取`; tone = 'red'; }
       else if (repoAgg.behind > 0) { headline = `代码仓库落后远端 ${repoAgg.behind} 个提交，先拉取`; tone = 'red'; }
-      else if (pendingN > 0 && !chAutoHealthy) { headline = `还有 ${pendingN} 处本机变动没同步上去`; tone = 'warn'; }
-      else if (aheadN > 0 && !chAutoHealthy) { headline = `同步通道有 ${aheadN} 个提交还没推送`; tone = 'warn'; }
+      else if (pendingN > 0 && !chAutoHealthy && !chManual) { headline = `还有 ${pendingN} 处本机变动没同步上去`; tone = 'warn'; }
+      else if (aheadN > 0 && !chAutoHealthy && !chManual) { headline = `同步通道有 ${aheadN} 个提交还没推送`; tone = 'warn'; }
       else if (repoAgg.ahead > 0 && !repoAutoHealthy) { headline = `代码仓库有 ${repoAgg.ahead} 个提交还没推送，点「立即同步」`; tone = 'warn'; }
       else if (repoAgg.bad > 0) { headline = `${repoAgg.bad} 个代码仓库读不到，展开详情看原因`; tone = 'warn'; }
       else if (repoAgg.dirty > 0 && !repoAutoHealthy) { headline = `代码仓库里有 ${repoAgg.dirty} 个文件没提交，点「立即同步」`; tone = 'warn'; }
-      else if (payloadMiss.length) { headline = `${payloadMiss.join(' / ')}通道还没同步过`; tone = 'warn'; }
+      else if (payloadMiss.length && !chManual) { headline = `${payloadMiss.join(' / ')}通道还没同步过`; tone = 'warn'; }
+      else if (chManual && (pendingN > 0 || aheadN > 0 || payloadMiss.length)) {
+        const bits = [];
+        if (pendingN > 0) bits.push(`${pendingN} 处本机变动`);
+        if (aheadN > 0) bits.push(`${aheadN} 个提交待推送`);
+        if (payloadMiss.length) bits.push(`${payloadMiss.join(' / ')} 从未备份`);
+        headline = `工作区仓库自动同步中；DSH 状态为手动备份（${bits.join(' / ')}）`;
+        tone = 'idle';
+      }
       else if (pendingTotal > 0 || aheadTotal > 0) {
         /* 到这里剩下的都是自动同步会接手的正常在途改动。
            不再刷黄/红警告，但也不谎称「全部已同步」。 */
@@ -1102,9 +1118,9 @@ function checkedAtText(atMs) {
       } else { headline = '全部已同步，不用管'; tone = 'good'; }
 
       const pendingTone = pendingTotal === 0 ? 'good'
-        : ((pendingN === 0 || chAutoHealthy) && (repoAgg.dirty === 0 || repoAutoHealthy)) ? 'muted' : 'warn';
+        : ((pendingN === 0 || chAutoHealthy || chManual) && (repoAgg.dirty === 0 || repoAutoHealthy)) ? 'muted' : 'warn';
       const aheadTone = aheadTotal === 0 ? 'good'
-        : ((aheadN === 0 || chAutoHealthy) && (repoAgg.ahead === 0 || repoAutoHealthy)) ? 'muted' : 'warn';
+        : ((aheadN === 0 || chAutoHealthy || chManual) && (repoAgg.ahead === 0 || repoAutoHealthy)) ? 'muted' : 'warn';
 
       const dashCard = e('div', { className: 'card dash' },
         e('div', { className: 'head-line ' + tone }, (tone === 'good' ? '✓ ' : tone === 'red' ? '✗ ' : tone === 'idle' ? '· ' : '! ') + headline),
@@ -1154,13 +1170,16 @@ function checkedAtText(atMs) {
         e('div', { className: 'btns' },
           e('button', { className: 'primary', disabled: Boolean(busy) || noRemote, onClick: actSyncNow },
             busy === '立即同步' ? '同步中…' : '立即同步'),
-          e('button', { disabled: Boolean(busy) || noRemote, onClick: actPush,
-            title: '只把本机改动提交并推上去（不拉取）' },
-            busy === '提交并推送' ? '推送中…' : '提交并推送'),
-          e('button', { disabled: Boolean(busy) || noRemote || behindN === 0 || divergedNow, onClick: actPull },
-            busy === '拉取并应用' ? '拉取中…' : behindN > 0 ? `拉取并应用（${behindN}）` : '拉取并应用'),
           e('button', { disabled: Boolean(busy), onClick: () => { setPre(null); setSelfCheck(null); refresh(true); } },
-            busy === '刷新' ? '检查中…' : '重新检查')),
+            busy === '刷新' ? '检查中…' : '重新检查'),
+          e('details', { style: { marginLeft: 4 } },
+            e('summary', { style: { cursor: 'pointer', fontSize: 12, opacity: 0.8 } }, '更多操作'),
+            e('div', { className: 'btns', style: { marginTop: 6 } },
+              e('button', { disabled: Boolean(busy) || noRemote, onClick: actPush,
+                title: '只把本机改动提交并推上去（不拉取）' },
+                busy === '提交并推送' ? '推送中…' : '提交并推送'),
+              e('button', { disabled: Boolean(busy) || noRemote || behindN === 0 || divergedNow, onClick: actPull },
+                busy === '拉取并应用' ? '拉取中…' : behindN > 0 ? `拉取并应用（${behindN}）` : '拉取并应用')))),
 
         /* 版本错配必须显式报出来：刷页面就会加载新版 client，
            但宿主半（index.js）要完全重启才生效。两者错配时数字来自旧字段，
@@ -1429,9 +1448,9 @@ function checkedAtText(atMs) {
       /* 空闲自动上传：完全是配置（开关/阈值），按分工应只在设置里。
          侧边栏只保留一行摘要，不提供修改，避免“两处都能配”的混乱。 */
       const autoCard = e('div', { className: 'row' },
-        e('span', { className: 'k' }, '空闲自动上传'),
+        e('span', { className: 'k' }, 'DSH 状态自动备份'),
         e('span', { className: auto.enabled ? 'good' : 'muted' },
-          auto.enabled ? `已开启 · ${auto.idlePushMinutes || 0} 分钟` : '已关闭（在设置里开启）'));
+          auto.enabled ? `已开启 · ${auto.idlePushMinutes || 0} 分钟` : '手动（关闭，需要时点「立即同步」）'));
 
       /* 旧的「② 空闲自动上传」卡已从侧边栏移除（配置归设置）。
          侧边栏只在下面用一行摘要告诉用户当前是开还是关。 */
@@ -1727,7 +1746,8 @@ function checkedAtText(atMs) {
           e('h2', null, 'Msynchub', e(Dot, { alerts })),
           e('div', { className: 'sub' },
             `本机 ${own ? own.machine : '—'} · 插件 v${own ? own.version : '—'} · ${checkedAtText(PANEL_CACHE.at || (checkedAt && checkedAt.getTime()))} `,
-            e('button', { onClick: refresh, disabled: Boolean(busy), style: { marginLeft: 6 } }, busy === '刷新' ? '刷新中…' : '刷新'))),
+            e('button', { onClick: refresh, disabled: Boolean(busy), style: { marginLeft: 6 } }, busy === '刷新' ? '刷新中…' : '刷新')),
+          e('div', { className: 'sub' }, '官方管工作区与会话；这里管仓库同步 + DSH 状态备份。')),
 
         e('div', { className: 'body' },
           /* ① 需要你处理：没有内容就整段不出现。 */
@@ -1740,7 +1760,7 @@ function checkedAtText(atMs) {
           dashCard,
           reposCard,
           e('div', { className: 'card quiet' },
-            e('h3', null, '同步仓库',
+            e('h3', null, auto.enabled ? 'DSH 状态备份（自动）' : 'DSH 状态备份（手动）',
               e('span', { className: chList.length && chList.every(c => c.ok !== false) ? 'good' : 'muted' },
                 chList.length ? (chList.every(c => c.ok !== false) ? '● 正常' : '● 有异常') : '● 未配置')),
             chList.map((c, i) => chRow(c.label || labelOf(c) || '通道', c)),
@@ -1761,15 +1781,17 @@ function checkedAtText(atMs) {
           groupHead('maint', '详情与维护'),
           e('details', { className: 'card quiet' },
             e('summary', { style: { cursor: 'pointer', fontSize: 13, fontWeight: 600 } },
-              '展开：插件与环境 · 会话体检 · 记忆 · 目录 · 其他操作'),
+              '高级与旧版工具（日常不需要）'),
             selfCheckCard,
             devCard,
-            doctorCard,
-            memoryCard,
-            mapCard,
-            purgeCard, noteCard, installCard,
+            e('details', { style: { marginTop: 10 } },
+              e('summary', { style: { cursor: 'pointer', fontSize: 12.5, opacity: 0.85 } }, '旧版会话 / 记忆工具（DSH 0.4 官方已有会话管理，通常不用）'),
+              doctorCard,
+              memoryCard,
+              mapCard,
+              purgeCard, noteCard, installCard),
             e('div', { className: 'muted', style: { marginTop: 10 } },
-              '通道地址、工作区映射、同步面开关、空闲策略 —— 全部在 ',
+              '仓库地址、工作区仓库清单、同步面开关 —— 全部在 ',
               e('strong', null, '设置 → Msynchub'), ' 里改。')),
 
           err ? e('div', { className: 'err' }, err) : null,
@@ -2079,7 +2101,7 @@ function checkedAtText(atMs) {
               const c = status.channels[ch] || {};
               const label = c.label || (ch === 'config' ? '配置通道' : ch === 'sessions' ? '会话通道' : '同步仓库');
               return row(label, c.remote
-                ? e('span', { className: ((c.behind || 0) + (c.unsynced || 0)) > 0 ? 'red' : 'good' },
+                ? e('span', { className: (c.behind || 0) > 0 ? 'red' : ((c.unsynced || 0) > 0 ? (form && form.autoPush ? 'red' : 'muted') : 'good') },
                   `${c.behind || 0} 落后 / ${c.ahead || 0} 领先 / ${c.unsynced || 0} 未同步`)
                 : e('span', { className: 'red' }, '未配置'));
             }),
@@ -2131,12 +2153,12 @@ function checkedAtText(atMs) {
               e('input', { type: 'checkbox', checked: form?.showInSidebar !== false, onChange: ev => set('showInSidebar', ev.target.checked) }),
               e('span', null, '在侧边栏显示 Msynchub'),
               e('span', { className: 'why' }, '关掉后侧栏入口消失，仍可从「设置 → Msynchub」使用')),
-            F('idlePushMinutes', '空闲阈值（分钟）', '距上次面板操作超过这么久就算空闲；0 表示关闭自动上传（判定标准见下方）', 'number'),
+            F('idlePushMinutes', '空闲阈值（分钟）', 'DSH 状态备份距上次面板操作超过这么久就算空闲；0 表示关闭自动备份', 'number'),
             F('staleHours', '过期提醒（小时）', '超过这么久没同步会给橙点提醒', 'number'),
             e('div', { className: 'chk' },
               e('input', { type: 'checkbox', checked: Boolean(form?.autoPush), onChange: ev => set('autoPush', ev.target.checked) }),
-              e('span', null, '开启空闲自动上传'),
-              e('span', { className: 'why' }, '落后远端时它不动，只记失败原因')),
+              e('span', null, '开启 DSH 状态空闲自动备份'),
+              e('span', { className: 'why' }, '只影响 DSH 状态备份；工作区仓库用下面独立的自动同步开关')),
             e('div', { className: 'btns' },
               e('button', { disabled: Boolean(busy), onClick: () => doCheck(form) }, busy === 'check' ? '检查中…' : '检查当前表单'),
               e('button', { disabled: Boolean(busy), onClick: load }, '重新读取'),
@@ -2151,16 +2173,16 @@ function checkedAtText(atMs) {
       const wrStale = Array.isArray(wrLive.staleWorkspaces) ? wrLive.staleWorkspaces : [];
       const liveDiscovered = liveTargets.filter(t => t.discovered);
       const repoCard = e('div', { className: 'card' },
-        e('h3', null, '工作区与代码仓库（统一）'),
+        e('h3', null, '工作区仓库（自动提交 / 推送）'),
         e('div', { className: 'hint', style: { marginBottom: 8 } },
-          '一行 = 一个本地路径：DSH 会话工作区与 synchub 代码仓库同步在这里一次对齐。',
+          'DSH 官方管工作区（名称 / 目录 / 主目录）与会话；Msynchub 只读 DSH 工作区来做对应，这里决定哪些 Git 仓库纳入定时同步。',
           e('br'),
-          '名称取自 DSH 工作区；DSH 未登记的外部仓库也可单独加入。勾选「仓库同步」= 纳入定时提交/推送，仍按「保存」才生效。',
+          '勾选「仓库同步」= 按计划自动提交、拉取、推送；仍按「保存」才生效。未登记到 DSH 的外部仓库也可以单独加入。',
           e('br'),
-          '同步流程固定为「先提交 → 再 pull --rebase → 最后 push」，冲突时停下保留现场等你处理。'),
+          '同步流程：先提交 → 再 pull --rebase → 最后 push；冲突时停下保留现场。'),
         e('table', { style: { marginTop: 6 } },
           e('thead', null, e('tr', null,
-            e('th', null, '名称'), e('th', null, '本地路径'), e('th', null, 'DSH 工作区'), e('th', null, '仓库同步'), e('th', null, ''))),
+            e('th', null, '名称'), e('th', null, '本地路径'), e('th', null, 'DSH 登记'), e('th', null, '仓库同步'), e('th', null, ''))),
           e('tbody', null,
             targetUiRows.map((row) => {
               const live = row._live;
@@ -2183,7 +2205,7 @@ function checkedAtText(atMs) {
                   dshOk ? e('span', { className: 'good' }, '已登记 · ' + (live.dshSessionCount || 0) + ' 会话')
                     : (row.workspace
                       ? (wrLive.ok === true
-                        ? e('span', { className: 'warn' }, 'DSH 未登记')
+                        ? e('span', { className: 'muted' }, '不在 DSH 工作区（仍可同步）')
                         : e('span', { className: 'muted' }, (status && status.wsReportError) ? '登记状态未读到（刷新重试）' : '正在核对 DSH 登记…'))
                       : e('span', { className: 'muted' }, '—')),
                   issues.length ? e('div', { className: 'warn', style: { fontSize: 11 } }, issues.join('；')) : null,
@@ -2446,15 +2468,15 @@ function checkedAtText(atMs) {
         e('div', { className: 'sub' },
           '这里是唯一改同步设置的地方。配置只写本机 $DSH_HOME\\dsh-synchub\\config.json，不进任何同步通道。'),
         e('div', { className: 'note' },
-          e('strong', null, '和其他同步入口的分工：'),
+          e('strong', null, '和官方的分工：'),
           e('br'),
-          '· ', e('strong', null, '本页（Msynchub）'), ' — DSH 数据目录的同步：会话、工作区登记、附件、全局 AGENTS.md、用户记忆。',
+          '· ', e('strong', null, 'DSH 官方'), ' — 工作区（名称 / 多目录 / 主目录）、会话分组/归档/删除、每轮「改动文件」对比。日常都在官方侧栏里操作。',
           e('br'),
-          '· ', e('strong', null, '插件本身 → 设置 → 插件 → 添加插件'), ' — 官方入口（dsh-market / 插件管理器），支持 npm 包名、Git 仓库地址、本地目录。',
+          '· ', e('strong', null, 'Msynchub（本插件）'), ' — ① 按计划自动提交/推送你的工作区 Git 仓库；② 手动备份 DSH 状态（会话日志、workspace.json、附件、技能、全局 AGENTS.md、用户记忆）。不替代官方工作区，也不改工作区登记。',
           e('br'),
-          '· ', e('strong', null, '本插件（Msynchub）不是市场插件'), ' — 它是自研 link: 插件，负责同步 DSH 的数据；两者的活不重迭。',
+          '· ', e('strong', null, '旧版会话工具'), ' — 体检/迁移/删除/蒸馏/记忆整理仍在「诊断与维护」里，仅作兼容保留，日常不用。',
           e('br'),
-          '· ', e('strong', null, '技能 / 插件 / 其他插件的配置'), ' 不在本插件范围内：技能文件各自在本机维护，插件用 dsh-market 装，模型/端点/MCP 配置每台自己配。'),
+          '· ', e('strong', null, '插件与索引'), ' — 插件走 dshmarket（已收录进 awesome-dsh-plugin）；本页只写本机配置，不进同步。'),
 
         /* 新用户引导：内容保留（新人确实需要），但**默认折叠**。
            原因：它和侧边栏自检卡、BOOTSTRAP 三处覆盖同一件事，展开时会盖住首屏。
@@ -2467,10 +2489,9 @@ function checkedAtText(atMs) {
           e('div', { className: 'step' },
             e('strong', null, '第 0 步 · 先搞清楚你在同步什么'),
             e('div', null,
-              '这个插件只搬 ', e('strong', null, 'DSH 自己的数据'), '：会话记录、工作区登记表、附件、全局 AGENTS.md、用户记忆。',
+              'Msynchub 只管两件事：① ', e('strong', null, '自动提交/推送你的工作区 Git 仓库'), '；② ', e('strong', null, '手动备份 DSH 状态'), '（会话记录、工作区登记表、附件、技能、全局 AGENTS.md、用户记忆）。',
               e('div', { className: 'muted' },
-                '它 ' , e('strong', null, '不装插件'), '（那是 dsh-market 的事），也 ', e('strong', null, '不碰'), ' 你的代码仓库。',
-                '代码走 git 自己管，这里只负责「换台机器能接着干活」。'))),
+                '工作区与会话的日常管理在 ', e('strong', null, 'DSH 官方侧栏'), '：Msynchub 不替代它，也不装插件（插件走 dshmarket）。'))),
           e('div', { className: 'step' },
             e('strong', null, '第 1 步 · 在 GitHub 建一个空私有仓库'),
             e('div', null,
@@ -2522,17 +2543,15 @@ function checkedAtText(atMs) {
             e('br'),
             e('strong', null, '改代码后：'), '改 ', e('code', null, 'lib/client.js'), ' 刷页面即可；',
             '改 ', e('code', null, 'lib/index.js'), ' 或 ', e('code', null, 'package.json'), ' 必须完全重启 DSH。',
-            e('br'),
-            e('strong', null, '关于上架 dsh-market：'), '现在没上 —— 上架需要去掉 ', e('code', null, 'private'), '、选 npm 包名并发布，',
-            '属发布决策（见 ADR-017）。上架后 A/B 两条路径会变成“从市场一键安装 + 市场内升级”，是多机分发的终点；',
-            '在那之前，上面两条已够用。完整步骤见插件目录 ', e('code', null, 'BOOTSTRAP.md'), '。')),
+            e('strong', null, '上架状态：'), '已收录进 awesome-dsh-plugin 精选列表（dshmarket 的目录来源），',
+            'GitHub 安装地址不变；市场里的「更新」按同一仓库当前提交更新。完整步骤见 ', e('code', null, 'BOOTSTRAP.md'), '。')),
 
         /* 配置页分三组，避免 9 张卡平铺：
            ① 必做（不配好就用不了）② 可选设置（不配也能用）③ 诊断与维护（平时不看）。 */
-        e('div', { className: 'groupTitle' }, '① 必做：仓库地址'),
+        e('div', { className: 'groupTitle' }, '① 必做：DSH 状态备份仓库'),
         channelCard,
 
-        e('div', { className: 'groupTitle' }, '② 可选：本机与同步面'),
+        e('div', { className: 'groupTitle' }, '② 可选：本机、同步面与工作区仓库'),
         formCard,
         memorySettingsCard,
         surfCard,

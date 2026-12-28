@@ -200,14 +200,14 @@ targetConf.targets = [{ name: 'base', path: 'C:\\dsh\\base', workspace: true, re
 const wrStartingStatus = JSON.parse(JSON.stringify(STATUS));
 delete wrStartingStatus.workspaceReport;
 const sWr = renderTree(slots['settings.section'], [targetConf, targetConf, null, wrStartingStatus, MAP, '', { text: '', kind: '' }, null]);
-ok('登记状态未读到时不显示「DSH 未登记」', !sWr.threw && sWr.text.split('DSH 未登记').length - 1 === 1 && sWr.text.indexOf('正在核对 DSH 登记') >= 0, sWr.threw && sWr.threw.message);
+ok('登记状态未读到时不显示未登记结论', !sWr.threw && sWr.text.indexOf('正在核对 DSH 登记') >= 0 && sWr.text.indexOf('不在 DSH 工作区（仍可同步）') === -1, sWr.threw && sWr.threw.message);
 const wrErrStatus = { ...wrStartingStatus, wsReportError: 'timeout' };
 const sWrErr = renderTree(slots['settings.section'], [targetConf, targetConf, null, wrErrStatus, MAP, '', { text: '', kind: '' }, null]);
-ok('登记状态接口失败时明确说未读到', !sWrErr.threw && sWrErr.text.indexOf('登记状态未读到') >= 0 && sWrErr.text.split('DSH 未登记').length - 1 === 1, sWrErr.threw && sWrErr.threw.message);
+ok('登记状态接口失败时明确说未读到', !sWrErr.threw && sWrErr.text.indexOf('登记状态未读到') >= 0 && sWrErr.text.indexOf('不在 DSH 工作区（仍可同步）') === -1, sWrErr.threw && sWrErr.threw.message);
 const wrTrueStatus = JSON.parse(JSON.stringify(STATUS));
 wrTrueStatus.workspaceReport.ok = true;
 const sWrTrue = renderTree(slots['settings.section'], [targetConf, targetConf, null, wrTrueStatus, MAP, '', { text: '', kind: '' }, null]);
-ok('确实未登记时仍显示 DSH 未登记', !sWrTrue.threw && sWrTrue.text.split('DSH 未登记').length - 1 >= 2, sWrTrue.threw && sWrTrue.threw.message);
+ok('确实未登记时只做中性说明，不再报黄字', !sWrTrue.threw && sWrTrue.text.indexOf('不在 DSH 工作区（仍可同步）') >= 0 && sWrTrue.text.indexOf('DSH 未登记') === -1, sWrTrue.threw && sWrTrue.threw.message);
 
 // 空 workspaceMap 时，表格必须还有一行可编辑（否则「无法输入」回归）
 const emptyMapConf = JSON.parse(JSON.stringify(conf));
@@ -284,6 +284,14 @@ ok('仪表盘：一句话结论在最前',
 /* 0.6.0（ADR-029/030）：主按钮改为「立即同步」，纯推送降为次按钮；分叉时出现二选一卡，退回旧按钮布局必须被拦住。 */
 ok('仪表盘：主按钮是「立即同步」，旧的纯推送仍在',
   !p2.threw && p2.text.indexOf('立即同步') >= 0 && p2.text.indexOf('提交并推送') >= 0);
+
+/* 0.29.0：DSH 状态备份关闭（手动模式）时，首屏不再把它当告警；标题也改为「手动」。 */
+const manStatus = JSON.parse(JSON.stringify(STATUS));
+manStatus.auto = { ...(manStatus.auto || {}), enabled: false, idlePushMinutes: 20, lastResult: null, nextAt: null };
+manStatus.summary = { pending: 2, unsynced: 2, behind: 0, ahead: 2, scanned: true, payloadMissing: [] };
+manStatus.channels.config.ahead = 2; manStatus.channels.config.unsynced = 2;
+const pMan = renderTree(slots.main, [manStatus, { ok: true, checks: [] }, MAP, '', '', '', [], null, { ok: true, ready: true, headline: '可以同步' }, '', '', null, '', '', null, null]);
+ok('手动备份模式：通道欠账只作中性说明', !pMan.threw && pMan.text.indexOf('DSH 状态为手动备份') >= 0 && pMan.text.indexOf('DSH 状态备份（手动）') >= 0, pMan.threw && pMan.threw.message);
 const divStatus = JSON.parse(JSON.stringify(STATUS));
 divStatus.summary = { pending: 1, unsynced: 1, behind: 3, ahead: 2, diverged: true, scanned: true, payloadMissing: [] };
 divStatus.channels.config.behind = 3; divStatus.channels.config.ahead = 2;

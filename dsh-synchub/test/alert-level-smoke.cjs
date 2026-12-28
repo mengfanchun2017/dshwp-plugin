@@ -137,14 +137,17 @@ const dotOf = alerts => (alerts.some(a => a.level === 'red') ? 'red' : alerts.so
   ok('提醒说明会自动处理', /自动.*处理|自动提交/.test((a.find(x => x.kind === 'repoDirty') || {}).text || ''));
 }
 
-/* 10. 自动同步关闭/失败时，欠账仍然必须是可操作警告，不能因降噪而静默。 */
+/* 10. 工作区仓库自动同步关闭/失败时，仓库欠账仍必须是可操作警告；
+       DSH 状态备份关闭（手动模式）时，通道欠账只作 info，不点亮侧栏黄/红点（0.29.0）。 */
 {
   const off = JSON.parse(JSON.stringify(base));
   off.auto.enabled = false;
   off.channels.all.unsynced = 2;
   const a = derive(off, { ok: true, auto: { enabled: false, minutes: 0, lastResult: null }, repos: [{ id: 'r', enabled: true, unsynced: 2, ahead: 0, behind: 0 }] });
   ok('自动同步关闭 + 欠账 → 仍是 amber', dotOf(a) === 'amber', JSON.stringify(a));
-  ok('关闭时的通道欠账是 warn', (a.find(x => x.kind === 'dirty') || {}).level === 'warn');
+  ok('手动备份模式：通道欠账只作 info', (a.find(x => x.kind === 'dirty') || {}).level === 'info');
+  const onlyCh = derive(off);
+  ok('手动备份模式 + 只有通道欠账 → 不点亮黄/红点', dotOf(onlyCh) === 'none', JSON.stringify(onlyCh));
   ok('关闭时的仓库欠账是 warn', (a.find(x => x.kind === 'repoDirty') || {}).level === 'warn');
 
   const bad = JSON.parse(JSON.stringify(base));

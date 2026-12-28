@@ -347,10 +347,14 @@ async function realWorkspaces() {
 async function workspaceReport(cfg) {
   const real = await realWorkspaces();
   const byTitle = new Map();
+  const byPath = new Map();
   for (const w of real.workspaces) if (w.title) byTitle.set(w.title.toLowerCase(), w);
+  /* DSH 0.4 起工作区可以同名、也可以多个工作区共用主目录，标题不再是唯一键；
+     先按主目录精确匹配，匹配不到再按标题兜底。 */
+  for (const w of real.workspaces) if (w.path) byPath.set(path.resolve(w.path).toLowerCase(), w);
   const map = normalizeWorkspaceMap(cfg.workspaceMap, cfg.workspaceRoot);
   const rows = map.map(m => {
-    const hit = byTitle.get(m.name.toLowerCase());
+    const hit = byPath.get(path.resolve(m.path).toLowerCase()) || byTitle.get(m.name.toLowerCase());
     const exists = fs.existsSync(m.path);
     // 三种状态：matched（含路径一致）/ pathDiffers（登记路径与配置不同）/ unregistered
     let state = 'unregistered';
@@ -365,9 +369,9 @@ async function workspaceReport(cfg) {
     };
   });
   // 反向：DSH 里登记了、但映射表没写的（只用提示，不自动加）。
-  const configuredNames = new Set(map.map(m => m.name.toLowerCase()));
+  const configuredKeys = new Set(map.map(m => path.resolve(m.path).toLowerCase()));
   const missingInMap = real.workspaces
-    .filter(w => w.title && !configuredNames.has(w.title.toLowerCase()))
+    .filter(w => w.path && !configuredKeys.has(path.resolve(w.path).toLowerCase()))
     .map(w => ({ name: w.title, path: w.path, sessionCount: w.sessionCount, pathExists: w.pathExists }));
   /* 0.27.0 统一视图（ADR-054）：同一路径只出现一行，同时标出 DSH 登记 / 工作区映射 / 代码仓库同步。
      DSH 登记了但路径不存在的旧条目放进 staleWorkspaces，不混进可同步目标；DSH 已登记且磁盘存在的缺配置项作为 discovered 行供一键对齐。 */
@@ -392,7 +396,6 @@ async function workspaceReport(cfg) {
       if (w.title) hit.dshTitles.push(w.title);
       hit.dshSessionCount += w.sessionCount || 0;
       hit.dshPathExists = w.pathExists;
-      if (w.title && w.title.toLowerCase() !== hit.name.toLowerCase()) hit.issues.push(`DSH 名称是「${w.title}」`);
       if (!w.pathExists) hit.issues.push('DSH 登记路径不存在');
     } else if (w.pathExists) {
       targetByPath.set(key, {
@@ -406,7 +409,8 @@ async function workspaceReport(cfg) {
     }
   }
   for (const t of targetByPath.values()) {
-    if (t.workspace && !t.dshRegistered) t.issues.push('DSH 里没有登记这个路径（会话侧不会出现这个工作区）');
+    /* 是否登记到 DSH 只是提示，不是问题：DSH 官方管工作区，Msynchub 只负责按路径同步仓库。
+       以前这里会把「没在 DSH 登记」写成 issue，设置页出现一片黄字。 */
     if (!t.pathExists) t.issues.push('磁盘路径不存在');
   }
   return {
