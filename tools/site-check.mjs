@@ -59,9 +59,9 @@ test('installation instructions include official plugin command, Add Plugin flow
   }
   assert.match(html, /二进制|插件市场/)
   assert.match(html, /收录/)
-  // Honest wording about not-yet-merged catalog status (must not claim all are already listed).
+  // Catalog PRs are merged; still avoid claiming an official store listing.
   assert.ok(!/已全部上架|全部已在插件市场上架/.test(html))
-  assert.match(html, /正在逐批提交收录|合并后通常一天内|先用.*GitHub/i)
+  assert.match(html, /收录 PR 已全部合并|通常合并后一天内|先用.*GitHub/i)
 })
 
 test('all fragment links and copy targets point at existing ids; local assets exist', () => {

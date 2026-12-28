@@ -2,13 +2,14 @@
 
 dshmarket 的目录来自社区列表 [`awesome-dsh-plugin`](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)。它**不收**插件条目 PR，要收录插件得向那边提 PR：在 `data/plugins/` 下加一个 YAML 文件，文件名由 url 推出（`<owner>__<repo>--<subdir>.yml`），每个 PR 最多 3 条。
 
-这里是本仓库六个 active 插件的条目副本，文件名与上游 `data/plugins/` 里应添加的文件名一致。提交记录（2026-12-24）：
+这里是本仓库六个 active 插件的条目副本，文件名与上游 `data/plugins/` 里应添加的文件名一致。提交记录（2026-12-28 核对）：
 
 | 插件 | 分类 | 上游 PR |
 |---|---|---|
-| dsh-schedule | workflow | [#25973](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25973)（已开；2026-12-24 去掉 1 分钟档说明里的 “test/测试” 措辞后 PR check 重新跑绿，`mergeable_state: clean`，等待维护者合并） |
-| dsh-gitok / dsh-synchub / dsh-getbrain | security / workflow / memory | [#26046](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26046)（已开，检查通过） |
-| dsh-larkcli / dsh-mailhub | notify / identity | [#26047](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26047)（已开，检查通过） |
+| dsh-schedule | workflow | [#25973](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25973)（已合并） |
+| dsh-gitok / dsh-synchub / dsh-getbrain | security / workflow / memory | [#26046](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26046)（已合并） |
+| dsh-larkcli / dsh-mailhub | notify / identity | [#26047](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26047)（已合并） |
+| dsh-gitok / dsh-synchub 描述更新 | security / workflow | [#27419](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/27419)（2026-12-28 新建；写明与官方 DSH 的分工，配合 Mgitok 0.4.7 / Msynchub 0.29.0） |
 
 ## 规则速查
 
