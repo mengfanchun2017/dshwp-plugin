@@ -3,15 +3,15 @@
 一个 Git 仓库，**根目录直接放插件目录**（没有多余的 `plugins/` 层）。
 `list.json` 是注册表：新增插件加一条即可。每台机器可以只装自己需要的那几个。
 
-## 插件一览（2026-12-27）
+## 插件一览（2026-12-28）
 
 当前 **7 个 active 插件**（另有一个已归档的 dsh-pixel 在 archive/）：
 
 | 插件（界面显示名） | 版本 | 做什么 | 备注 |
 |---|---|---|---|
-| `dsh-synchub`（Msynchub） | 0.28.0 | 会话/工作区/附件/技能/全局 AGENTS.md → 私有 Git；统一工作区与代码仓库目标 | 同步中心；DSH 0.4 workspace v3 适配 |
+| `dsh-synchub`（Msynchub） | 0.29.0 | 工作区 Git 仓库自动提交/推送 + DSH 状态手动备份；不替代官方工作区 | 同步中心；官方管工作区/会话，Msynchub 只管仓库同步与备份 |
 | `dsh-getbrain`（Mgetbrain） | 2.24.2 | 得到大脑（原 Get 笔记）批量整理：只读下载、分类、FTS5 检索、计划/干跑/确认写 | 数据目录 `data-getbrain` |
-| `dsh-gitok`（Mgitok） | 0.4.6 | Git 认证一站式：检查/登录/验证/撤销；WSL 借用 Windows GCM，不落明文 | 设置面板 |
+| `dsh-gitok`（Mgitok） | 0.4.7 | Git 认证一站式：检查/登录/验证/撤销；WSL 借用 Windows GCM，不落明文 | 设置面板；官方不管 Git 凭据，由它补这一层 |
 | `dsh-larkcli`（Mlarkcli） | 0.2.7 | 飞书/Lark 原生驱动：lark-cli 安装升级、多账户、权限、读文档、15 个工具 | Windows only |
 | `dsh-schedule`（Mschedule） | 0.2.4 | 输入框选时间，点发送只排期；到点把原文作为普通用户消息送入当前对话 | 快捷项：1 分钟/10 分钟/今天 12:01/今天 18:01；过期会主动提示并保留草稿 |
 | `dsh-mailhub`（Mmailhub） | 0.1.1 | 多邮箱本地收发：任意 IMAP/SMTP 预设+自定义、多账号、Windows 凭据管理器、设置统计面板 | Windows + Python 3；前身 dsh-mail163 |
@@ -33,7 +33,7 @@
 
 - **界面**：DSH 的「插件 → 添加插件」填上面的 spec → 安装 → **完全退出 DSH 再打开一次**（首次新增 bundle）。
 - **命令行（dsh web / 非桌面 profile）**：`dsh plugin --profile web add 'github:mengfanchun2017/dshwp-plugin#path:/dsh-schedule'`。桌面 profile 的插件由应用自己的插件管理器管，不要用 `--profile web` 的命令指望出现在桌面端。
-- **插件市场（dshmarket）**：先装 `dshmarket`（插件 → 添加插件 → 输入 `dshmarket` → 安装 → 启用）。市场目录来自社区精选列表 **awesome-dsh-plugin**（本仓库插件正在逐批提交收录 PR；合并后通常一天内市场可见）。打开 **插件 → 插件市场 / 发现**，搜索上表的关键词（界面语言中文时显示名/中文描述也能搜），点卡片安装。dsh 0.2.1 起在「插件」页的「插件市场」页签；更早版本在「设置 → 插件市场」。
+- **插件市场（dshmarket）**：先装 `dshmarket`（插件 → 添加插件 → 输入 `dshmarket` → 安装 → 启用）。市场目录来自社区精选列表 **awesome-dsh-plugin**——本仓库插件的收录 PR #25973 / #26046 / #26047 已全部合并，**dshmarket 里能直接搜到**；描述更新来自上游 `data/plugins/` 条目的 PR。打开 **插件 → 插件市场 / 发现**，搜索上表的关键词（界面语言中文时显示名/中文描述也能搜），点卡片安装。dsh 0.2.1 起在「插件」页的「插件市场」页签；更早版本在「设置 → 插件市场」。
 - **收录前提**：仓库公开、有 `dsh-plugin` topic、子目录 package.json 声明 `dsh.bundle.patch`；本仓库均满足。提交的条目文件副本在 [registry/](<registry/README.md>)（见该目录 README）。
 - 装好后权限/依赖：dsh-larkcli 需要下载官方 lark-cli.exe（插件自带安装）；dsh-mailhub 需要 Windows + python（带 tkinter）；其余主要为纯 JS。DSH 版本要求见各插件 `engines.dsh`。
 
@@ -45,7 +45,7 @@
 - 自动部署：**Cloudflare Workers Builds 原生 Git 集成**监听 `master`；改动 `site/*` / `wrangler.toml` / `tools/site-check.mjs` 时 Cloudflare 自己跑 `node --test tools/site-check.mjs` → `npx --yes wrangler@4.176.0 deploy`（root `/`，previews 关）。2026-12-24 从 GitHub Actions 切到原生 Git 集成；`.github/workflows/deploy-site.yml` 已删除，不再使用 GitHub Actions / GitHub Secrets。
 - Cloudflare 账号 `5192160baada0e4c17bd481e83f09d52`，zone `aiagt.dev`（`d8959d77d460358a9851a8cc812496d3`）；Workers Builds 使用账号 build token（`dentalsys-site build token`，与 dentalsys 共用），由 Cloudflare 侧保存。
 - `site/` 内容：6 个插件的介绍 + 三种安装方式（应用内「添加插件」/ 官方插件命令 `dsh plugin --profile web add` + 插件市场搜索步骤）+ 已知边界。页面版本号与各插件 `package.json` 由 `tools/site-check.mjs` 对齐检查；改插件版本/安装地址/关键词要同批改页面。
-- 本地预览与检查：`Start-Process site\index.html`（直接浏览器打开）或 `npx wrangler@4.176.0 dev`；检查命令 `node --test tools/site-check.mjs`。站点页面是 2026-12-24 的静态内容，收录状态写的是「逐批提交中，合并后通常一天内可搜」。
+- 本地预览与检查：`Start-Process site\index.html`（直接浏览器打开）或 `npx wrangler@4.176.0 dev`；检查命令 `node --test tools/site-check.mjs`。站点页面是 2026-12-28 的静态内容；版本号与各插件 package.json 对齐（含 Msynchub 0.29.0 / Mgitok 0.4.7 的分工说明）。
 - 上线验证（2026-12-24）：push `f1f06d9` 触发 [run 51513210485](https://github.com/mengfanchun2017/dshwp-plugin/actions/runs/51513210485) 成功；Worker `dshplugin-site` Version `bcf841e3-949d-4625-b260-5884ee585c3f`，Deployment `e1d1782e-7130-47b9-b6af-277be08dd5ff`；Worker Domain `dshplugin.aiagt.dev`（id `dd39465b8f88752cac363a2f0d7644564bf25147`）已启用；线上 HTTP 200、CSP 响应头生效、`/README.md` 404、线上首页与本地 SHA-256 一致。
 
 ## 第二个介绍页：dsh.aiagt.dev（新手起步文档）

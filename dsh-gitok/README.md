@@ -6,12 +6,21 @@ Git 认证一站式管理插件：**检查 / 建议 / 配置 / 验证 / 撤销**
 （DPAPI 加密、绑定用户+本机、出机器解不开）。WSL 通过 interop 直接调用 Windows 的
 `git-credential-manager.exe`，**自己一个字节的密钥都不存**。
 
-> **版本 0.4.6 ｜ 状态 active ｜ 2026-12-27**
-> **0.4.6（2026-12-27）**：DSH 0.4.0-rc.1 兼容——`engines.dsh` 改为 `>=0.4.0-rc.1 <0.5.0-0`；复核宿主 tools/webServer 与客户端 settings.section 接口。
-> 未发布 npm，已用 `link:` 装进 `desktop` profile（宿主机 `REDMIPRO`）。
+> **版本 0.4.7 ｜ 状态 active ｜ 2026-12-28**
+> **0.4.7（2026-12-28）**：复核 DSH 0.4.0-rc.1（宿主 tools / webServer 路由默认鉴权、客户端 settings.section + locale、导出与注入清单）；把「和官方的分工」写进插件介绍、locale 与市场条目。功能不变。
+> 已用 `link:` 装进 `desktop` profile；已收录进 awesome-dsh-plugin（dshmarket 的目录来源）。
 > 这份 README 是**交接文档**：设计、机制、实测数据、踩过的坑全在里面，换机器/换工作区照着读就能接着开发。
-
 > **界面显示名：`Mgitok`**（规范：`M` + 技能名，全小写；目录与包名仍为 `dsh-gitok`）。
+
+## 和官方 DSH 的分工
+
+| 事 | 谁管 | 说明 |
+|---|---|---|
+| 工作区（名称、多目录、主目录）、会话分组/归档/删除、每轮改动文件对比 | DSH 官方 | 日常都在官方侧栏，不需要 Mgitok |
+| Git 凭据：检查、登录、撤销、WSL 借 Windows GCM | **Mgitok（本插件）** | 官方没有这一层；它补的是「推拉不动 / 换账号 / 凭据散落」 |
+| 用凭据推拉代码 | Git 本身 + 官方工具 | Mgitok 只把认证摆到位，不代你提交/推送 |
+
+把它当成「Git 认证的体检与开关」：配好一次后平时不用打开；它不写密钥、不接收 token。
 
 ---
 

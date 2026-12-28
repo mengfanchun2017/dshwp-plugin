@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Msynchub",
+    "description": "Msynchub is a repository sync and backup tool, not a replacement for official workspaces: official DSH owns workspaces (name, multiple folders, main folder), session grouping and archiving, and per-turn changed-file review. Msynchub does two things: (1) automatically commit and push your workspace Git repositories on a schedule (60 minutes by default); (2) back up DSH state (session logs, workspace.json, attachments, skills, global AGENTS.md, user memory) to a private Git repository when you ask. Its sidebar shows only Sync now and Recheck; legacy session inspection/migration/deletion tools are collapsed. It does not install plugins, handle secrets, or do three-way merges."
+  }
+}

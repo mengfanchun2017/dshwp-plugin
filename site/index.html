@@ -147,15 +147,15 @@
             <span class="plugin-icon tone-teal"><svg class="ico"><use href="#i-sync"/></svg></span>
             <div class="title-block">
               <h3>Msynchub <span class="plugin-id">dsh-synchub</span></h3>
-              <p class="plugin-meta">v0.27.1 · 工作流与自动化</p>
+              <p class="plugin-meta">v0.29.0 · 工作流与自动化</p>
             </div>
           </div>
-          <p class="plugin-desc">把会话、工作区、附件、技能与全局 <code>AGENTS.md</code> 同步到自己的私有 Git 仓库；同时管理多个代码仓库，并只修「打不开」的会话。</p>
+          <p class="plugin-desc">仓库同步与备份：自动提交 / 推送你的工作区 Git 仓库，需要时手动备份 DSH 状态。不替代官方工作区：官方管工作区、会话与每轮改动对比。</p>
           <ul class="features">
-            <li>单仓库 / 双仓库两种模式，同步面分级 + 危险目录守卫</li>
-            <li>统一「工作区与代码仓库」目标，一行一个路径</li>
-            <li>进入面板自动同步，20 分钟空闲自动推送兜底</li>
-            <li>环境切换检测、分叉处理、会话救援只做安全动作</li>
+            <li>工作区 Git 仓库默认每 60 分钟自动提交 / 推送（5 个工作区）</li>
+            <li>DSH 状态备份改为手动：会话日志、workspace.json、附件、技能、全局 AGENTS.md、用户记忆</li>
+            <li>侧栏只留「立即同步」「重新检查」；旧版会话体检 / 迁移 / 删除收进折叠区</li>
+            <li>不替代官方：不改工作区登记、不碰密钥、不做三方合并</li>
           </ul>
           <div class="card-install">
             <div class="install-head"><span>添加插件地址</span><button class="copy" type="button" data-copy="#spec-synchub"><svg class="ico"><use href="#i-copy"/></svg><span>复制</span></button></div>
@@ -173,7 +173,7 @@
             <span class="plugin-icon tone-indigo"><svg class="ico"><use href="#i-brain"/></svg></span>
             <div class="title-block">
               <h3>Mgetbrain <span class="plugin-id">dsh-getbrain</span></h3>
-              <p class="plugin-meta">v2.24.1 · 记忆与笔记</p>
+              <p class="plugin-meta">v2.24.2 · 记忆与笔记</p>
             </div>
           </div>
           <p class="plugin-desc">得到大脑（原 Get 笔记）整理工作台：把零散划线按「知识库 → 目录 → 书 → 讲」整理成完整笔记，默认只读，写操作层层确认。</p>
@@ -199,11 +199,12 @@
             <span class="plugin-icon tone-amber"><svg class="ico"><use href="#i-git"/></svg></span>
             <div class="title-block">
               <h3>Mgitok <span class="plugin-id">dsh-gitok</span></h3>
-              <p class="plugin-meta">v0.4.5 · 开发 / 安全</p>
+              <p class="plugin-meta">v0.4.7 · 开发 / 安全</p>
             </div>
           </div>
-          <p class="plugin-desc">Git 认证一站式管理：检查、登录、验证、列出、撤销。把 Windows 与各 WSL 终端的 git 凭据统一收敛到 Windows 凭据管理器。</p>
+          <p class="plugin-desc">Git 认证管理：检查、登录、验证、列出、撤销。把 Windows 与各 WSL 终端的 git 凭据统一收敛到 Windows 凭据管理器。官方 DSH 不管 Git 凭据，这一层由 Mgitok 补。</p>
           <ul class="features">
+            <li>和官方不重叠：官方管工作区 / 会话 / 改动对比，Mgitok 只管 Git 认证</li>
             <li>9 个 <code>gitok_*</code> 工具 + 设置里的 Mgitok 面板</li>
             <li>四态状态模型与六项持续监控；GCM 四层自动探测</li>
             <li>WSL 通过 interop 借用 Windows 凭据，不落盘明文 token</li>
@@ -225,7 +226,7 @@
             <span class="plugin-icon tone-sky"><svg class="ico"><use href="#i-chat"/></svg></span>
             <div class="title-block">
               <h3>Mlarkcli <span class="plugin-id">dsh-larkcli</span></h3>
-              <p class="plugin-meta">v0.2.6 · 通信 / 飞书</p>
+              <p class="plugin-meta">v0.2.7 · 通信 / 飞书</p>
             </div>
           </div>
           <p class="plugin-desc">飞书 / Lark 原生驱动：不靠 WSL，直连官方 <code>lark-cli</code>，多账户、权限清单、给链接就读文档。</p>
@@ -251,7 +252,7 @@
             <span class="plugin-icon tone-rose"><svg class="ico"><use href="#i-clock"/></svg></span>
             <div class="title-block">
               <h3>Mschedule <span class="plugin-id">dsh-schedule</span></h3>
-              <p class="plugin-meta">v0.2.3 · 工作流 / 定时发送</p>
+              <p class="plugin-meta">v0.2.4 · 工作流 / 定时发送</p>
             </div>
           </div>
           <p class="plugin-desc">在消息输入框选时间，点发送只排期；到点才把原消息作为普通用户消息送进当前对话，不提前触发模型，也不伪装成系统提醒。</p>
@@ -277,7 +278,7 @@
             <span class="plugin-icon tone-purple"><svg class="ico"><use href="#i-mail"/></svg></span>
             <div class="title-block">
               <h3>Mmailhub <span class="plugin-id">dsh-mailhub</span></h3>
-              <p class="plugin-meta">v0.1.0 · 通信 / 多邮箱</p>
+              <p class="plugin-meta">v0.1.2 · 通信 / 多邮箱</p>
             </div>
           </div>
           <p class="plugin-desc">多邮箱本地收发：任意 IMAP/SMTP 预设或自定义服务器，多账号管理；授权码 / 应用专用密码只存在 Windows 凭据管理器。前身是 163 专用版。</p>
@@ -414,7 +415,7 @@
         <aside class="market-side reveal" aria-label="市场搜索关键词">
           <div class="search-head"><svg class="ico"><use href="#i-search"/></svg><span>搜索关键词对照</span></div>
           <ul class="search-words">
-            <li><code>Msynchub</code><span>同步中心 / 会话同步</span></li>
+            <li><code>Msynchub</code><span>同步中心 / 仓库同步</span></li>
             <li><code>Mgetbrain</code><span>得到大脑 / Get 笔记</span></li>
             <li><code>Mgitok</code><span>Git 认证 / 凭据</span></li>
             <li><code>Mlarkcli</code><span>飞书 / Lark</span></li>

@@ -989,3 +989,27 @@ README/BOOTSTRAP 代码围栏配平（均偶数）；全库「必须固定」类
 `tools/render-check.mjs` 7 个用例全绿（含新增 3 个 `StatusRows` 用例）；
 源码里不再出现 `C:\Users\<名>` 或 `C:\Program Files\...exe` 之类写死路径；
 本机实测 `gcmHow = 常见安装目录`（第③层命中，探针未跑）。
+
+---
+
+## ADR-019 · 0.4.7：复核 DSH 0.4.0-rc.1 结构，并把「和官方的分工」写进插件介绍
+
+### 结论
+
+功能不改，版本升到 0.4.7：
+
+- 复核通过：`engines.dsh` 已是 `>=0.4.0-rc.1 <0.5.0-0`；宿主只用 `ctx.tools` 与 `ctx.webServer`（路由默认鉴权、来源守卫照旧）；客户端 `settings.section` + `ctx.locale` 的注入清单在 0.4.0-rc.1 全部存在；`dsh.client.inject` 的五个包均在安装目录中；locale 的 `meta.title/description` 能被插件详情读取。
+- 在 package.json、locale（zh/en）、README、registry 条目、站点卡片里写明：官方 DSH 管工作区、会话与每轮改动对比，**不管理 Git 凭据**；Mgitok 专补认证这一层，不代你推拉代码。
+
+### 理由
+
+上游市场条目和插件详情页都会展示这段介绍；用户已确认保留 Mgitok 而不是改用官方，因此介绍里必须先说清「为什么还需要它」。
+
+### 反面代价
+
+- 介绍变长，但只在插件详情/市场卡片出现，不进入每次会话的提示词。
+- 版本号 +1 会触发市场更新提示；功能无变化，更新无风险。
+
+### 已否决的替代方案
+
+- 把 Git 认证并进 Msynchub：两件事生命周期不同（认证是机器级，仓库同步是数据级），且 Synchub 正在做减法，不往里加。

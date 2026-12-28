@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Mgitok",
-    "description": "Git 认证一站式管理：检查 / 登录 / 验证 / 列出 / 撤销。把 Windows 与各 WSL 终端的 git 凭据统一收敛到 Windows 凭据管理器（DPAPI 加密、出机器不可用），WSL 通过 interop 借用而不落盘任何明文密钥。"
+    "description": "Mgitok 专管 Git 认证：检查 / 登录 / 验证 / 列出 / 撤销。把 Windows 与各 WSL 终端的 git 凭据统一收敛到 Windows 凭据管理器（DPAPI 加密、出机器不可用），WSL 通过 interop 借用而不落盘任何明文密钥。和官方 DSH 不重叠：官方管工作区、会话与每轮改动对比，不管理 Git 凭据；补的是「推拉不动 / 换账号 / 凭据散落」这一层。在 设置 → Mgitok 打开，平时不用管；不接收、不保存任何 token。"
   },
   "nav": "Mgitok"
 }

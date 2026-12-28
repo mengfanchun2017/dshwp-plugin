@@ -1,9 +1,9 @@
 {
   "name": "dsh-synchub",
-  "version": "0.28.1",
+  "version": "0.29.0",
   "private": true,
   "type": "module",
-  "description": "同步中心：把 DSH 的会话、工作区、附件、技能与配置层同步到各自的私有 Git 仓库；提供同步面分级、危险目录守卫、环境切换检测与一键同步。",
+  "description": "Msynchub：把工作区 Git 仓库按计划自动提交/推送，并可手动备份 DSH 状态（会话、workspace.json、附件、技能、全局 AGENTS.md、用户记忆）到私有 Git 仓库。不替代官方工作区：工作区（名称/多目录/主目录）、会话分组与归档、每轮改动文件对比都在 DSH 官方里；旧版会话体检/迁移/删除收在折叠区。",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -22,6 +22,7 @@
   "exports": {
     ".": "./lib/index.js",
     "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "dsh": {
