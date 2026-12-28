@@ -194,6 +194,21 @@ ok('settings.section 显示了仓库地址', s1.text.indexOf('dsh-config') >= 0 
 ok('settings.section 有工作区表按钮', s1.text.indexOf('检查并自动填写') >= 0);
 ok('settings.section 有分组标题', s1.text.indexOf('必做') >= 0 && s1.text.indexOf('诊断与维护') >= 0);
 
+/* 0.28.1：登记状态未加载/读取失败不得冒充「DSH 未登记」 */
+const targetConf = JSON.parse(JSON.stringify(conf));
+targetConf.targets = [{ name: 'base', path: 'C:\\dsh\\base', workspace: true, repo: true, enabled: true }];
+const wrStartingStatus = JSON.parse(JSON.stringify(STATUS));
+delete wrStartingStatus.workspaceReport;
+const sWr = renderTree(slots['settings.section'], [targetConf, targetConf, null, wrStartingStatus, MAP, '', { text: '', kind: '' }, null]);
+ok('登记状态未读到时不显示「DSH 未登记」', !sWr.threw && sWr.text.split('DSH 未登记').length - 1 === 1 && sWr.text.indexOf('正在核对 DSH 登记') >= 0, sWr.threw && sWr.threw.message);
+const wrErrStatus = { ...wrStartingStatus, wsReportError: 'timeout' };
+const sWrErr = renderTree(slots['settings.section'], [targetConf, targetConf, null, wrErrStatus, MAP, '', { text: '', kind: '' }, null]);
+ok('登记状态接口失败时明确说未读到', !sWrErr.threw && sWrErr.text.indexOf('登记状态未读到') >= 0 && sWrErr.text.split('DSH 未登记').length - 1 === 1, sWrErr.threw && sWrErr.threw.message);
+const wrTrueStatus = JSON.parse(JSON.stringify(STATUS));
+wrTrueStatus.workspaceReport.ok = true;
+const sWrTrue = renderTree(slots['settings.section'], [targetConf, targetConf, null, wrTrueStatus, MAP, '', { text: '', kind: '' }, null]);
+ok('确实未登记时仍显示 DSH 未登记', !sWrTrue.threw && sWrTrue.text.split('DSH 未登记').length - 1 >= 2, sWrTrue.threw && sWrTrue.threw.message);
+
 // 空 workspaceMap 时，表格必须还有一行可编辑（否则「无法输入」回归）
 const emptyMapConf = JSON.parse(JSON.stringify(conf));
 emptyMapConf.workspaceMap = [];

@@ -8,14 +8,15 @@
 | [BOOTSTRAP.md](BOOTSTRAP.md) | 安装、验证命令、更新通道、排错 | 换机器、升级、出问题时 |
 | [ADR.md](ADR.md) | 关键决策、已否决方案、反面代价 | 改代码前 |
 
-版本 **0.1.1**（2026-12-27）· Windows · DSH **0.4.0-rc.1** · `desktop` profile
+版本 **0.1.2**（2026-12-28）· Windows · DSH **0.4.0-rc.1** · `desktop` profile
 
+> 0.1.2（2026-12-28）：设置面板去掉旧 dsh-mail163 迁移卡片、迁移文案和迁移写入的默认备注（迁移后端接口/CLI 保留）；修复深色主题下「添加邮箱」主按钮白底白字（改用 DSH 官方 button-primary token）；新增「邮箱接好之后怎么用」说明卡。
 > 0.1.1（2026-12-27）：DSH 0.4.0-rc.1 兼容——`engines.dsh` 改为 `>=0.4.0-rc.1 <0.5.0-0`；复核宿主 tools/webServer 与客户端 settings.section 接口。
 
 > 前身是 `dw-base` 里的 `dsh-mail163`（只支持 163）。0.1.0 迁入 `dw-plugin` 并更名为
 > `dsh-mailhub`：目录、包名、宿主/客户端 id、工具前缀、接口路径、默认数据目录全部改为
 > `dsh-mailhub`，能力也从「163 专用」扩展为**任意 IMAP/SMTP 邮箱 + 多邮箱管理**。
-> 旧 `dsh-mail163` 的 Windows 凭据可以一键迁移（见下文「从 dsh-mail163 迁移」）。
+> 旧 `dsh-mail163` 的 Windows 凭据仍可从后端/CLI 迁移（0.1.2 起设置面板不再显示任何迁移入口）。
 
 ## 它做什么
 
@@ -24,7 +25,7 @@
 - 用 IMAP 列出文件夹 / 列邮件摘要 / 读邮件正文（只读，不标已读）；
 - 用 SMTP 发纯文本邮件（必须先生成预览，再由用户明确确认才发送）；
 - 可同时配置多个邮箱，指定默认邮箱；所有工具都可传 `account` 指定用哪一个邮箱；
-- 在「设置 → Mmailhub」里有**统计与管理面板**：看到已配置邮箱数量、已验证数量、默认邮箱、凭据存储位置，逐条查看服务商/服务器/上次验证结果，并可添加、编辑、验证登录、设为默认、删除、迁移旧凭据；
+- 在「设置 → Mmailhub」里有**统计与管理面板**：看到已配置邮箱数量、已验证数量、默认邮箱、凭据存储位置，逐条查看服务商/服务器/上次验证结果，并可添加、编辑、验证登录、设为默认、删除；面板另有「邮箱接好之后怎么用」和授权码说明；
 - 各邮箱服务商的**授权码/应用专用密码获取方式**直接写在面板的「授权码 / 应用专用密码怎么获取」折叠区里；`providers.json` 内置预设。
 
 **它不做什么**：不做网页邮箱、不收发附件、不写“已发送”文件夹、不实现 OAuth2 / Exchange 协议。Outlook / Microsoft 365 多数账号已禁用密码（基本）认证而要求 OAuth2，本插件只能用仍允许应用密码/基本认证的账号；Gmail 使用应用专用密码。
@@ -137,7 +138,7 @@ git clone https://github.com/mengfanchun2017/dshwp-plugin.git C:\dsh\dw-plugin
 - **仅纯文本**：不支持附件、富文本/HTML 正文；收件人多个用逗号分隔；主题不能含换行。
 - **SMTP 不保证自动保存到已发送**：由服务商决定；插件不写已发送文件夹。
 - **断开/失败**：连接/认证失败会保留错误信息；发信失败时草稿仍保留（过期前可重试），成功才删草稿。
-- **旧凭据迁移**：如果本机还存有旧 `dsh-mail163` 的 Windows 凭据，面板会显示黄色迁移卡片或 `/api/dsh-mailhub/migrate-legacy` 可用；点「迁移旧凭据」会读取旧目标，保存为新格式（`dsh-mailhub:<email>`），并从凭据管理器删除旧目标（不改变邮箱服务商处授权码）。也可以用 `python lib/mailhub.py migrate-legacy --remove-legacy`。
+- **旧凭据迁移（仅后端）**：0.1.2 起设置面板不再显示迁移入口，迁移写入的新账号也不带“旧 dsh-mail163 迁移”备注；后端 `/api/dsh-mailhub/migrate-legacy` 与 CLI `python lib/mailhub.py migrate-legacy --remove-legacy` 保留，用于把旧 `dsh-mail163` 的 Windows 凭据迁成 `dsh-mailhub:<email>` 并从凭据管理器删除旧目标（不改变邮箱服务商处授权码）。
 
 ## 配置与数据位置
 
@@ -158,7 +159,7 @@ git clone https://github.com/mengfanchun2017/dshwp-plugin.git C:\dsh\dw-plugin
 ## 测试与已知边界
 
 - `test/host-smoke.mjs`：4 条 Node 测试——工具注册/初始态、状态/验证/迁移/多邮箱、预览与确认闸门、删除确认、HTTP 路由与同源校验、无授权码泄漏。
-- `test/client-smoke.mjs`：6 条 Node 测试——模块加载/设置页注册、React 依赖与初始态渲染（回归：React 未 require 时设置页会被 SlotErrorBoundary 判错 abdicate 而整页空白）、字典键集与重复键检查、CSS 只用已验证的 `--dsw-alias-*` 主题变量、面板覆盖统计/管理/迁移、manifest 导出。
+- `test/client-smoke.mjs`：6 条 Node 测试——模块加载/设置页注册、React 依赖与初始态渲染（回归：React 未 require 时设置页会被 SlotErrorBoundary 判错 abdicate 而整页空白）、字典键集与重复键检查、CSS 只用已验证的 `--dsw-alias-*` 主题变量（含主按钮深色主题 token 回归断言）、面板覆盖统计/管理/用量提示、manifest 导出。
 - `test/test_mailhub.py`：11 条 Python 单测——校验/预设、IMAP UTF-7、HTML 转文字、正文与附件解析、草稿校验、fetch 解析、临时凭据读写往返、多账号切换/删除/默认、凭据缺失可见、旧凭据迁移（用唯一自测凭据目标，不碰真实账号）。
 
 **边界/限制**：Windows only（依赖 Windows 凭据管理器与 tkinter）；需要本机 Python；仅 IMAP/SMTP 密码/授权码认证，不支持 OAuth2（Outlook/Microsoft 365 多数账号不可用；Gmail/iCloud/Yahoo 用应用专用密码）；仅纯文本；不下载附件；不主动写已发送、不标已读；服务商可能因风控/地区限制拒绝客户端登录，以 `mailhub_status(verify=true)` 的 checks 原始信息为准。

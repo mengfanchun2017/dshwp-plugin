@@ -96,9 +96,11 @@
 
 ---
 
-## ADR-008 旧 `dsh-mail163` 凭据显式迁移（面板卡片 / CLI）
+## ADR-008 旧 `dsh-mail163` 凭据显式迁移（0.1.2 起仅 CLI/接口；面板入口已移除）
 
-**结论**：`status` 检测 `dsh-mail163` 目标：若存在且其邮箱尚未在新账号列表中，则返回 `legacy` 信息；面板显示黄色卡片「迁移旧凭据」；`migrate_legacy(remove_legacy=True)` 读取旧目标、写入新目标 `dsh-mailhub:<email>`、创建账号记录（163 地址识别为 `163` 预设；其他地址保留旧插件的 `imap.163.com/smtp.163.com` 为自定义）、成功后删除旧目标；同时保留 CLI `migrate-legacy --remove-legacy`。
+**结论**：`status` 检测 `dsh-mail163` 目标：若存在且其邮箱尚未在新账号列表中，则返回 `legacy` 信息；`migrate_legacy(remove_legacy=True)` 读取旧目标、写入新目标 `dsh-mailhub:<email>`、创建账号记录（163 地址识别为 `163` 预设；其他地址保留旧插件的 `imap.163.com/smtp.163.com` 为自定义）、成功后删除旧目标；同时保留 CLI `migrate-legacy --remove-legacy`。0.1.2 起设置面板不再展示该迁移入口（见下方变更）。
+
+**0.1.2（2026-12-28）变更**：设置面板不再显示黄色迁移卡片/入口与旧插件文案，迁移写入的新账号不再带“旧 dsh-mail163 迁移”备注（本机已有记录的该备注已清空）。`status` 的 `legacy` 字段、`/api/dsh-mailhub/migrate-legacy` 与 CLI `migrate-legacy` 保留，供后台/技术支持使用。
 
 **理由**：从 `dw-base` 迁入并更名，旧用户（本机就是）不应重新去 163 申请授权码；迁移是平滑升级路径；不自动删除旧凭据，只有显式动作才删，避免误伤。
 

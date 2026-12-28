@@ -1,7 +1,7 @@
 # dsh-mailhub · 安装、验证与排错
 
 > 本文回答**怎么做**。日常用法看 [README.md](README.md)，为什么这么设计看 [ADR.md](ADR.md)。
-> 验证基线：**0.1.1 / 2026-12-27 / DSH 0.4.0-rc.1 / Python 3.12.10 / Windows**。
+> 验证基线：**0.1.2 / 2026-12-28 / DSH 0.4.0-rc.1 / Python 3.12.10 / Windows**。
 
 | 文档 | 回答什么 | 什么时候看 |
 |---|---|---|
@@ -101,7 +101,7 @@ Python 测试与 host 烟测使用唯一自测凭据前缀（`dsh-mailhub-selfte
 
 ### 3.3 手工端到端
 
-1. 设置 → Mmailhub：初始显示 0 个邮箱（或检测到旧凭据的迁移提示）。
+1. 设置 → Mmailhub：初始显示 0 个邮箱（或已配置邮箱的统计）。
 2. 点「添加邮箱」→ 本机窗口：选预设/自动识别、填邮箱、填授权码 → 「保存到本机」。
 3. 面板显示 1 个邮箱、默认徽章、未验证；点「验证登录」→ 成功显示已验证 + 时间。
 4. 再添加第二个邮箱（不同服务商/地址），点「设为默认」切换；统计更新。
@@ -121,13 +121,12 @@ python -X utf8 -c "import sys; sys.path.insert(0, r'C:\dsh\dw-plugin\dsh-mailhub
 | 现象 | 先查什么 | 处理 |
 |---|---|---|
 | 设置里没有 Mmailhub | profile 是否包含 `dsh-mailhub`；live Slots 里 `id: mailhub` 是否 active；`package.json` 是否导出 `./client` | 首次新增 bundle 要完全退出再开；看 client bundle 是否加载错误 |
-| 设置里没有 Mmailhub | profile 是否包含 `dsh-mailhub`；live Slots 里 `id: mailhub` 是否 active；`package.json` 是否导出 `./client` | 首次新增 bundle 要完全退出再开；看 client bundle 是否加载错误 |
 | 设置里能看到 Mmailhub，点开后整页空白、什么都不显示 | Client Slots 里 `id: mailhub` 是否 `active: false`（渲染抛错被 SlotErrorBoundary 判错 abdicate）；`client.js` 的 factory 是否 `let React = require('react')`（只写 `let React = null` 会报 `Cannot read properties of null (reading 'useState')`） | 补上 `require('react')`；client.js 改动由 dsh-client-hmr 自动重执行，不用重启；回归测试 `test/client-smoke.mjs` 已覆盖 |
 | 点「添加邮箱」没弹窗 | Python 是否有 `pythonw`（旧安装器/精简 Python 可能只有 `python.exe`）；启动 stderr | 在插件目录手动 `python -X utf8 lib\mailhub.py setup` 看报错；或设环境变量 `DSH_MAILHUB_PYTHONW` 指向 pythonw；只影响录入窗口，不影响工具 |
 | 点保存报「无法识别服务商」 | 邮箱域名不在 `providers.json` 的 `domains` | 手动在窗口里选对应服务商，或选「自定义 IMAP/SMTP」并填服务器/端口/加密 |
 | 验证失败 / IMAP 登录被拒 | checks 里的 IMAP/SMTP 原始信息；是否填的是**授权码/应用专用密码**而不是登录密码；邮箱网页端是否开启 IMAP/SMTP；服务商是否强制 OAuth2 | 按邮箱服务商网页重新生成授权码；Outlook/Microsoft 365 多数账号需 OAuth2，本插件不支持 |
 | 某条显示「凭据缺失」 | Windows 凭据管理器里是否还有 `dsh-mailhub:<email>`（被手工删了/换机器） | 点「编辑」重新输入授权码保存；或删除后重新添加 |
-| 出现了旧黄色迁移卡片 | `dsh-mail163` 旧凭据仍存在且该邮箱不在新账号里 | 点「迁移旧凭据」；或 CLI `python -X utf8 lib\mailhub.py migrate-legacy --remove-legacy`；迁移后旧目标被删除，无需重输 |
+| 旧 dsh-mail163 凭据还没迁移 | 0.1.2 起面板不再显示迁移入口（迁移后端接口/CLI 保留） | 在插件目录运行 `python -X utf8 lib\mailhub.py migrate-legacy --remove-legacy`；或 POST `/api/dsh-mailhub/migrate-legacy`（同源）；迁移后不再自动写备注 |
 | 换了机器后面板空白 | Windows 凭据管理器默认不跨设备漫游；`accounts.json` 也不进 Git/同步 | 在新机器重新「添加邮箱」，或自行用机构方式管理凭据；不要拷贝 `accounts.json` 当作完整迁移（它不含授权码） |
 | 发信被拒 | `mailhub_send` 返回的 SMTP 原始信息；是否 `confirm: true`；草稿是否过期（默认 30 分钟） | 重新 `mailhub_prepare_send` 生成新预览并确认；检查发件邮箱 SMTP/授权码 |
 | 普通 curl 401/403 | 本插件路由要求同源 cookie/JSON + 同源 `Origin` | 正常；用设置面板操作，不要为调试关 auth |

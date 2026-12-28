@@ -61,19 +61,18 @@ window.__ModuleLoader__.load({
       verifyFail: '验证未通过：{email}。{reason}',
       defaultOk: '已将 {email} 设为默认邮箱。',
       removedOk: '已删除邮箱 {email} 及其本机授权码。',
-      legacyDetected: '检测到旧 dsh-mail163 凭据：{email}',
-      legacyHint: '它保存在旧的 Windows 凭据目标 dsh-mail163。点“迁移旧凭据”可导入 Mmailhub，无需重新输入授权码；成功后旧目标会被清理。',
-      migrateLegacy: '迁移旧凭据',
-      migrating: '正在迁移…',
-      migrateOk: '已迁移旧凭据：{email}',
-      migratedAlready: '该邮箱已在 Mmailhub 中，已补全其本机凭据。',
-      noLegacy: '没有发现可迁移的旧凭据。',
       setupStarted: '已打开本机邮箱录入窗口。请在窗口中填写并点“保存到本机”；保存后这里会自动更新。',
       setupPolling: '等待录入窗口保存…（最多 90 秒，也可以稍后点刷新）',
       accountsChanged: '邮箱配置已更新。',
       guideTitle: '授权码 / 应用专用密码怎么获取',
       guideIntro: '密码栏填的是服务商提供的授权码或应用专用密码，不是网页登录密码。授权码只在独立的本机窗口输入，不经过聊天、网页或日志。',
       securityNote: '安全说明：授权码由 Windows 凭据管理器（Generic Credential，目标 dsh-mailhub:<邮箱>）保护，只属于当前 Windows 用户与本机。accounts.json 只保存邮箱地址、服务商、服务器与验证时间，不含授权码。',
+      usageTitle: '邮箱接好之后怎么用',
+      usageIntro: '不用再点这里，直接回到对话里说：',
+      usageExample1: '「看看默认邮箱最近 5 封邮件」',
+      usageExample2: '「读一下主题是……的那封邮件」',
+      usageExample3: '「用默认邮箱给 someone@example.com 发邮件，先给我看预览」',
+      usageNote: '发信一律先出预览、经你确认才发出。定时处理、邮件整理等流程在对话里另行安排；这个插件的重点是把邮箱接好、把授权码安全存好，并提供基本收发工具。',
       loadFail: '读取邮箱配置失败：{reason}',
       requestFail: '请求失败：{reason}',
       busyGeneric: '处理中…',
@@ -127,19 +126,18 @@ window.__ModuleLoader__.load({
       verifyFail: 'Verification failed for {email}. {reason}',
       defaultOk: '{email} is now the default mailbox.',
       removedOk: 'Removed mailbox {email} and its local authorization code.',
-      legacyDetected: 'Found an old dsh-mail163 credential: {email}',
-      legacyHint: 'It is stored under the old Windows credential target dsh-mail163. “Migrate legacy credential” imports it into Mmailhub without re-entering the code, then cleans up the old target.',
-      migrateLegacy: 'Migrate legacy credential',
-      migrating: 'Migrating…',
-      migrateOk: 'Migrated the legacy credential: {email}',
-      migratedAlready: 'This mailbox is already in Mmailhub; its local credential was completed.',
-      noLegacy: 'No legacy credential found.',
       setupStarted: 'Opened the local mailbox dialog. Fill it in and click “Save to this PC”; this panel updates automatically after saving.',
       setupPolling: 'Waiting for the local dialog to save… (up to 90 seconds, or refresh later)',
       accountsChanged: 'Mailbox settings were updated.',
       guideTitle: 'How to get an authorization code / app password',
       guideIntro: 'Use the authorization code or app password supplied by your provider — not your web login password. Codes are typed only in the separate local window, never through chat, this page or logs.',
       securityNote: 'Security: authorization codes are protected by Windows Credential Manager (Generic Credential, target dsh-mailhub:<email>) for the current Windows user on this PC only. accounts.json stores addresses, providers, servers and verification times — never authorization codes.',
+      usageTitle: 'After a mailbox is connected',
+      usageIntro: 'No need to click anything here — just ask in the conversation:',
+      usageExample1: '“Show the 5 latest messages in my default mailbox”',
+      usageExample2: '“Read the message whose subject is …”',
+      usageExample3: '“Send an email from my default mailbox to someone@example.com — show me the preview first”',
+      usageNote: 'Sending always starts with a preview and waits for your confirmation. Scheduling and mail organization belong in conversations and scheduled tasks; this plugin focuses on connecting mailboxes, storing authorization codes safely and providing basic send/receive tools.',
       loadFail: 'Failed to load mailbox settings: {reason}',
       requestFail: 'Request failed: {reason}',
       busyGeneric: 'Working…',
@@ -172,7 +170,8 @@ window.__ModuleLoader__.load({
 .mh-btn:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}
 .mh-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
 .mh-btn:disabled{opacity:.55;cursor:default}
-.mh-primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-on-color)}
+.mh-primary{background:var(--dsw-alias-button-primary-fill);border-color:var(--dsw-alias-button-primary-fill);color:var(--dsw-alias-label-primary-foreground)}
+.mh-primary:hover:not(:disabled){background:var(--dsw-alias-button-primary-hover);border-color:var(--dsw-alias-button-primary-hover)}
 .mh-danger{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}
 .mh-danger:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover-danger)}
 .mh-notice{border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:12px;overflow-wrap:anywhere}
@@ -201,9 +200,6 @@ window.__ModuleLoader__.load({
 .mh-empty{padding:16px 14px}
 .mh-steps{margin:6px 0 0;padding-left:18px;color:var(--dsw-alias-label-secondary);font-size:12px}
 .mh-steps li{margin:2px 0}
-.mh-legacy{border-color:var(--dsw-alias-state-warn-primary);background:var(--dsw-alias-bg-layer-2)}
-.mh-legacy-title{font-weight:600;color:var(--dsw-alias-state-warn-primary);margin-bottom:2px;overflow-wrap:anywhere}
-.mh-legacy-text{font-size:12px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere;margin-bottom:8px}
 .mh-details{background:var(--dsw-alias-settings-card-fill);border:1px solid var(--dsw-alias-settings-card-stroke);border-radius:10px;padding:11px 14px;margin-bottom:12px}
 .mh-details summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--dsw-alias-label-primary)}
 .mh-details-intro{font-size:12px;color:var(--dsw-alias-label-secondary);margin:8px 0 9px;overflow-wrap:anywhere}
@@ -443,36 +439,6 @@ window.__ModuleLoader__.load({
         }
       }
 
-      const migrateLegacy = async () => {
-        setBusy('migrate')
-        setNotice(null)
-        try {
-          const body = await request('/migrate-legacy', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ removeLegacy: true }),
-          })
-          if (!body.ok) {
-            await load()
-            if (body.code === 'NO_LEGACY') {
-              setNotice({ kind: 'info', text: T('noLegacy') })
-              return
-            }
-            throw new Error(body.error || T('requestFail', { reason: 'migrate' }))
-          }
-          await load()
-          const email = (body.imported && body.imported.email) || (dataRef.current && dataRef.current.legacy && dataRef.current.legacy.email) || ''
-          setNotice({
-            kind: 'ok',
-            text: body.alreadyImported ? T('migratedAlready') : T('migrateOk', { email }),
-          })
-        } catch (err) {
-          setNotice({ kind: 'error', text: (err && err.message) || String(err) })
-        } finally {
-          setBusy('')
-        }
-      }
-
       const refresh = async () => {
         setBusy('refresh')
         setNotice(null)
@@ -538,13 +504,6 @@ window.__ModuleLoader__.load({
 
       const errorEl = error
         ? React.createElement('div', { className: 'mh-notice mh-notice-err', role: 'alert' }, error)
-        : null
-
-      const legacy = data.legacy && data.legacy.detected
-        ? React.createElement('div', { className: 'mh-card mh-legacy' },
-            React.createElement('div', { className: 'mh-legacy-title' }, T('legacyDetected', { email: data.legacy.email })),
-            React.createElement('div', { className: 'mh-legacy-text' }, data.legacy.hint || T('legacyHint')),
-            button(busy === 'migrate' ? T('migrating') : T('migrateLegacy'), () => { void migrateLegacy() }, { disabled: anyBusy }))
         : null
 
       const accountRows = accounts.map((a) => {
@@ -624,6 +583,15 @@ window.__ModuleLoader__.load({
           )
         : null
 
+      const usage = React.createElement('div', { className: 'mh-card' },
+        React.createElement('div', { className: 'mh-section-title' }, T('usageTitle')),
+        React.createElement('p', { className: 'mh-section-note' }, T('usageIntro')),
+        React.createElement('ul', { className: 'mh-steps' },
+          React.createElement('li', null, T('usageExample1')),
+          React.createElement('li', null, T('usageExample2')),
+          React.createElement('li', null, T('usageExample3'))),
+        React.createElement('p', { className: 'mh-security' }, T('usageNote')),
+      )
       return React.createElement('div', { className: 'mh-wrap' },
         heading,
         subtitle,
@@ -631,8 +599,8 @@ window.__ModuleLoader__.load({
         actions,
         noticeEl,
         errorEl,
-        legacy,
         accountsSection,
+        usage,
         guide,
         React.createElement('p', { className: 'mh-security' }, T('securityNote')),
       )

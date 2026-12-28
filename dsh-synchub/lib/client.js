@@ -1846,6 +1846,13 @@ function checkedAtText(atMs) {
           const r = await getJSON(`${API}/config`);
           if (r.ok) { setForm(r.config); setSaved(r.config); }
         } catch (ex) { setMsg({ text: '配置读取失败：' + String((ex && ex.message) || ex), kind: 'err' }); }
+        /* 登记状态必须走本地 /workspaces：全量 /status 会跑网络探测，超时后 status 保持 null，
+           以前就直接把每一行画成「DSH 未登记」——用户看到的是假告警。 */
+        try {
+          const wr = await getJSON(`${API}/workspaces`);
+          if (wr && wr.ok) setStatus(s => ({ ...(s || {}), workspaceReport: wr }));
+          else setStatus(s => ({ ...(s || {}), wsReportError: (wr && wr.error) || '读取失败' }));
+        } catch (ex) { setStatus(s => ({ ...(s || {}), wsReportError: String((ex && ex.message) || ex) })); }
         try { const s = await getJSON(`${API}/status`); if (s.ok) setStatus(s); } catch { /* 可选 */ }
         try { const m = await getJSON(`${API}/map`); if (m.ok) setMap(m); } catch { /* 可选 */ }
         try { const mm = await getJSON(`${API}/memory-map`); if (mm.ok) setMemoryMap(mm); } catch { /* 可选 */ }
@@ -2174,7 +2181,11 @@ function checkedAtText(atMs) {
                 })),
                 e('td', null,
                   dshOk ? e('span', { className: 'good' }, '已登记 · ' + (live.dshSessionCount || 0) + ' 会话')
-                    : (row.workspace ? e('span', { className: 'warn' }, 'DSH 未登记') : e('span', { className: 'muted' }, '—')),
+                    : (row.workspace
+                      ? (wrLive.ok === true
+                        ? e('span', { className: 'warn' }, 'DSH 未登记')
+                        : e('span', { className: 'muted' }, (status && status.wsReportError) ? '登记状态未读到（刷新重试）' : '正在核对 DSH 登记…'))
+                      : e('span', { className: 'muted' }, '—')),
                   issues.length ? e('div', { className: 'warn', style: { fontSize: 11 } }, issues.join('；')) : null,
                   row.discovered ? e('div', { className: 'muted', style: { fontSize: 11 } }, '发现于 DSH，尚未保存') : null),
                 e('td', null,

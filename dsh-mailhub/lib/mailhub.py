@@ -33,7 +33,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.1.1"
+VERSION = "0.1.2"
 HERE = Path(__file__).resolve().parent
 PLUGIN_ROOT = HERE.parent
 PROVIDERS_FILE = PLUGIN_ROOT / "providers.json"
@@ -627,7 +627,7 @@ def migrate_legacy(remove_legacy: bool = False) -> dict[str, Any]:
         return {"ok": True, "alreadyImported": True, "email": email_addr, "legacyRemoved": removed}
     pid = guess_provider(email_addr)
     if pid in ("163", "126", "yeah", "qq"):
-        raw = {"email": email_addr, "provider": pid, "label": "旧 dsh-mail163 迁移"}
+        raw = {"email": email_addr, "provider": pid, "label": ""}
     else:
         # The old plugin was hard-wired to NetEase servers; preserve that for non-NetEase addresses.
         pid = "custom"
@@ -640,7 +640,7 @@ def migrate_legacy(remove_legacy: bool = False) -> dict[str, Any]:
             "smtpHost": "smtp.163.com",
             "smtpPort": 465,
             "smtpSecurity": "ssl",
-            "label": "旧 dsh-mail163 迁移",
+            "label": "",
         }
     cfg = build_account_config(raw)
     store["accounts"].append({**cfg, "createdAt": now_iso(), "updatedAt": now_iso()})

@@ -149,13 +149,15 @@ test('zh/en locale sets match, have no duplicated source keys, and cover the sta
   for (const key of [
     'statTotal', 'statVerified', 'statDefault', 'statStorage', 'accountsTitle', 'emptyTitle',
     'actionVerify', 'actionDefault', 'actionEdit', 'actionRemove', 'confirmDelete',
-    'add', 'refresh', 'migrateLegacy', 'guideTitle', 'securityNote', 'verifyOk', 'verifyFail',
+    'add', 'refresh', 'usageTitle', 'usageNote', 'guideTitle', 'securityNote', 'verifyOk', 'verifyFail',
   ]) {
     assert.ok(key in zh, `missing zh key ${key}`)
     assert.ok(key in en, `missing en key ${key}`)
   }
   // No old mail163-only labels should remain in the new panel UI text.
   assert.ok(!JSON.stringify(zh).includes('163 邮箱本地'))
+  assert.ok(!JSON.stringify(zh).includes('dsh-mail163'), 'legacy plugin wording must not appear in the settings panel')
+  assert.ok(!JSON.stringify(en).includes('dsh-mail163'), 'legacy plugin wording must not appear in the English panel')
 })
 
 test('CSS uses only verified --dsw-alias-* color tokens (no --dsh-* colors, no fallback masking)', () => {
@@ -166,8 +168,9 @@ test('CSS uses only verified --dsw-alias-* color tokens (no --dsh-* colors, no f
   const allowed = new Set([
     '--dsw-alias-bg-base', '--dsw-alias-bg-layer-1', '--dsw-alias-bg-layer-2',
     '--dsw-alias-border-l1', '--dsw-alias-border-l2', '--dsw-alias-brand-primary',
+    '--dsw-alias-button-primary-fill', '--dsw-alias-button-primary-hover',
     '--dsw-alias-interactive-bg-hover', '--dsw-alias-interactive-bg-hover-danger',
-    '--dsw-alias-link', '--dsw-alias-label-on-color', '--dsw-alias-label-primary',
+    '--dsw-alias-link', '--dsw-alias-label-primary-foreground', '--dsw-alias-label-primary',
     '--dsw-alias-label-secondary', '--dsw-alias-label-tertiary',
     '--dsw-alias-settings-card-fill', '--dsw-alias-settings-card-stroke',
     '--dsw-alias-state-error-primary', '--dsw-alias-state-success-primary', '--dsw-alias-state-warn-primary',
@@ -178,14 +181,19 @@ test('CSS uses only verified --dsw-alias-* color tokens (no --dsh-* colors, no f
   }
   assert.ok(!css.includes('--dsh-'))
   assert.ok(!/var\(--dsw-alias-[^)]*,/.test(css), 'color tokens must not use fallbacks that hide typos')
+  assert.ok(!css.includes('.mh-legacy'), 'legacy migration card styles must stay out of the settings panel')
+  assert.match(css, /\.mh-primary\{[^}]*background:var\(--dsw-alias-button-primary-fill\)/, 'primary button must use the DSH button fill token')
+  assert.match(css, /\.mh-primary:hover:not\(:disabled\)\{[^}]*--dsw-alias-button-primary-hover/, 'primary button hover must use the DSH button hover token')
 })
 
-test('panel text and routes cover stats, multi-account actions, authorization guidance and migration', () => {
+test('panel text and routes cover stats, multi-account actions, authorization guidance and in-conversation usage hints', () => {
   const { source } = loadClient('zh')
-  for (const route of ['/status', '/setup', '/verify', '/default', '/remove', '/migrate-legacy']) {
+  for (const route of ['/status', '/setup', '/verify', '/default', '/remove']) {
     assert.ok(source.includes(`'${route}'`), `missing API route ${route}`)
   }
-  for (const phrase of ['Windows 凭据管理器', '授权码', '迁移旧凭据', '已配置邮箱', '默认邮箱', '验证', '设为默认', '编辑', '删除']) {
+  assert.ok(!source.includes('/migrate-legacy'), 'legacy migration UI must not be rendered in the settings panel')
+  assert.ok(!source.includes('dsh-mail163'), 'legacy plugin wording must not be rendered in the settings panel')
+  for (const phrase of ['Windows 凭据管理器', '授权码', '邮箱接好之后怎么用', '已配置邮箱', '默认邮箱', '验证', '设为默认', '编辑', '删除']) {
     assert.ok(source.includes(phrase), `missing panel text ${phrase}`)
   }
 })
