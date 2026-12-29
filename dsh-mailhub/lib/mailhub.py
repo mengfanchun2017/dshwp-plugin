@@ -33,7 +33,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.1.2"
+VERSION = "0.1.3"
 HERE = Path(__file__).resolve().parent
 PLUGIN_ROOT = HERE.parent
 PROVIDERS_FILE = PLUGIN_ROOT / "providers.json"
@@ -959,12 +959,12 @@ def _imap_login(cfg: dict[str, Any], code: str) -> imaplib.IMAP4_SSL | imaplib.I
     return imap
 
 
-def _select_folder(imap: imaplib.IMAP4, folder: str) -> tuple[int, bytes]:
+def _select_folder(imap: imaplib.IMAP4, folder: str, readonly: bool = True) -> tuple[int, bytes]:
     if not folder or "\r" in folder or "\n" in folder:
         raise UserError("文件夹名称不合法。", "BAD_FOLDER")
     encoded = imap_utf7_encode(folder)
     try:
-        typ, data = imap.select(encoded, readonly=True)
+        typ, data = imap.select(encoded, readonly=readonly)
     except imaplib.IMAP4.error as exc:
         msg = str(exc)
         if "Unsafe Login" in msg:
@@ -1332,6 +1332,129 @@ def read_message(uid: int, folder: str = "INBOX", max_chars: int = 12000, accoun
             pass
 
 
+def parse_uids(raw: Any) -> list[int]:
+    """Validate and normalize a UID list (1..500 positive integers, deduplicated)."""
+    if isinstance(raw, int) and not isinstance(raw, bool):
+        items: list[Any] = [raw]
+    elif isinstance(raw, str):
+        items = [p.strip() for p in raw.split(",") if p.strip()]
+    elif isinstance(raw, (list, tuple)):
+        items = list(raw)
+    else:
+        raise UserError("uids 必须是正整数列表。", "BAD_ARGUMENT")
+    out: list[int] = []
+    seen: set[int] = set()
+    for item in items:
+        try:
+            num = int(str(item).strip())
+        except (TypeError, ValueError):
+            raise UserError("uids 必须是正整数列表。", "BAD_ARGUMENT") from None
+        if num < 1 or num > 2_147_483_647:
+            raise UserError("uids 必须是正整数。", "BAD_ARGUMENT")
+        if num not in seen:
+            seen.add(num)
+            out.append(num)
+    if not out or len(out) > 500:
+        raise UserError("uids 至少需要 1 个、最多 500 个。", "BAD_ARGUMENT")
+    return sorted(out)
+
+
+def delete_messages(
+    folder: str = "INBOX",
+    uids: Any = (),
+    dry_run: bool = True,
+    confirm: bool = False,
+    account: str | None = None,
+) -> dict[str, Any]:
+    """Preview or permanently delete messages by UID (requires UIDPLUS / UID EXPUNGE).
+
+    Two gates: dry_run=True never mutates; confirm must be explicitly True.
+    Authorization codes come only from Windows Credential Manager in process memory.
+    """
+    uid_list = parse_uids(uids)
+    store = load_store()
+    cfg = resolve_account(store, account)
+    code = get_code(cfg)
+    imap = _imap_login(cfg, code)
+    try:
+        _, _ = _select_folder(imap, folder, readonly=True)
+        typ, data = imap.uid(
+            "fetch",
+            ",".join(map(str, uid_list)),
+            "(BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT DATE)] FLAGS)",
+        )
+        if typ != "OK":
+            raise UserError("读取待删邮件摘要失败。", "IMAP_FETCH_FAILED")
+        preview: list[dict[str, Any]] = []
+        for part in data or []:
+            if not isinstance(part, tuple) or not isinstance(part[1], bytes):
+                continue
+            meta_bytes = part[0] if isinstance(part[0], bytes) else str(part[0]).encode("utf-8", "replace")
+            meta_s = meta_bytes.decode("ascii", "replace")
+            match = re.search(r"UID (\d+)", meta_s)
+            if not match:
+                continue
+            raw_header, flags, _ = _parse_fetch_headers([part])
+            msg = BytesParser(policy=email_policy.default).parsebytes(raw_header)
+            preview.append({
+                "uid": int(match.group(1)),
+                "from": _decode_header(msg.get("From")),
+                "to": _decode_header(msg.get("To")),
+                "subject": _decode_header(msg.get("Subject")) or "(无主题)",
+                "date": _format_date(msg.get("Date")),
+                "unread": "\\Seen" not in flags,
+            })
+        preview.sort(key=lambda row: row["uid"])
+        if dry_run or not confirm:
+            return {
+                "ok": True,
+                "dry_run": True,
+                "account": mask_email(cfg["email"]),
+                "folder": folder,
+                "matched": len(preview),
+                "messages": preview,
+                "note": "仅预览，未删除。确认后需以 dry_run=false 且 confirm=true 才会执行永久删除。",
+            }
+        caps = [str(c).upper() if isinstance(c, str) else c.decode("ascii", "replace").upper() for c in (imap.capabilities or [])]
+        if "UIDPLUS" not in caps:
+            raise UserError("服务器不支持 UIDPLUS / UID EXPUNGE，无法按 UID 精准删除。", "IMAP_UIDPLUS_REQUIRED")
+        _, _ = _select_folder(imap, folder, readonly=False)
+        typ, data = imap.uid("search", None, "ALL")
+        if typ != "OK":
+            raise UserError("删除前核对 UID 失败。", "IMAP_SEARCH_FAILED")
+        existing = set(_parse_uid_list(data))
+        targets = sorted(set(uid_list) & existing)
+        already_gone = len(set(uid_list) - existing)
+        deleted = 0
+        for i in range(0, len(targets), 100):
+            chunk = targets[i : i + 100]
+            csv = ",".join(map(str, chunk))
+            typ, _ = imap.uid("store", csv, "+FLAGS", r"(\Deleted)")
+            if typ != "OK":
+                raise UserError(f"标记删除失败（UID {chunk[0]}…）。", "IMAP_STORE_FAILED")
+            typ, _ = imap.uid("expunge", csv)
+            if typ != "OK":
+                raise UserError(f"执行 UID EXPUNGE 失败（UID {chunk[0]}…）。", "IMAP_EXPUNGE_FAILED")
+            deleted += len(chunk)
+        typ, data = imap.uid("search", None, "ALL")
+        remaining = len(_parse_uid_list(data)) if typ == "OK" else None
+        return {
+            "ok": True,
+            "dry_run": False,
+            "account": mask_email(cfg["email"]),
+            "folder": folder,
+            "deleted": deleted,
+            "already_gone": already_gone,
+            "remaining": remaining,
+            "note": "已按 UID 永久删除（UID EXPUNGE，不经过已删除文件夹）。",
+        }
+    finally:
+        try:
+            imap.logout()
+        except Exception:
+            pass
+
+
 # ---------------------------------------------------------------------------
 # Status verification
 # ---------------------------------------------------------------------------
@@ -1551,6 +1674,13 @@ def main(argv: list[str] | None = None) -> int:
     p_read.add_argument("--max-chars", type=int, default=12000)
     p_read.add_argument("--account", default="")
 
+    p_delete = sub.add_parser("delete")
+    p_delete.add_argument("--folder", default="INBOX")
+    p_delete.add_argument("--uids", required=True, help="comma-separated positive UIDs, max 500")
+    p_delete.add_argument("--dry-run", action="store_true")
+    p_delete.add_argument("--confirm", action="store_true")
+    p_delete.add_argument("--account", default="")
+
     p_send = sub.add_parser("send")
     p_send.add_argument("--draft", required=True)
 
@@ -1585,6 +1715,16 @@ def main(argv: list[str] | None = None) -> int:
             _print_json(list_messages(args.folder, args.limit, args.unread, args.query, args.account or None))
         elif args.cmd == "read":
             _print_json(read_message(args.uid, args.folder, args.max_chars, args.account or None))
+        elif args.cmd == "delete":
+            _print_json(
+                delete_messages(
+                    args.folder,
+                    args.uids,
+                    dry_run=args.dry_run,
+                    confirm=args.confirm,
+                    account=args.account or None,
+                )
+            )
         elif args.cmd == "send":
             draft_path = Path(args.draft)
             draft = json.loads(draft_path.read_text(encoding="utf-8"))

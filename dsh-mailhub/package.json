@@ -1,9 +1,9 @@
 {
   "name": "dsh-mailhub",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "private": true,
   "type": "module",
-  "description": "多邮箱本地收发（Windows）：适配任意 IMAP/SMTP 邮箱，客户端授权码/应用专用密码只保存到当前 Windows 用户的凭据管理器；设置面板统计并管理多个邮箱，发信须先生成预览并由用户确认。",
+  "description": "多邮箱本地收发（Windows）：适配任意 IMAP/SMTP 邮箱，客户端授权码/应用专用密码只保存到当前 Windows 用户的凭据管理器；设置面板统计并管理多个邮箱，发信与按 UID 删除均须先生成预览并由用户确认。",
   "keywords": [
     "dsh",
     "dsh-plugin",

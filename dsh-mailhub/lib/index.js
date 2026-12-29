@@ -478,6 +478,58 @@ export function apply(ctx, config) {
 
   register(
     {
+      name: 'mailhub_delete',
+      description:
+        '按 UID 永久删除邮件（两步闸门：先 dry_run 预览待删邮件摘要，再由用户明确同意后以 dry_run=false + confirm=true 执行）。按 UID 精准删除，依赖服务器 UIDPLUS/UID EXPUNGE，不经「已删除」文件夹，不可撤回。单次最多 500 个 UID。不传 account 用默认邮箱。',
+      parameters: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['uids'],
+        properties: {
+          account: { type: 'string', description: '可选：邮箱地址；留空 = 默认邮箱。' },
+          folder: { type: 'string', description: '文件夹名，默认 INBOX。可先调用 mailhub_folders 查看。' },
+          uids: {
+            type: 'array',
+            items: { type: 'integer', minimum: 1, maximum: 2147483647 },
+            minItems: 1,
+            maxItems: 500,
+            description: '来自 mailhub_list 的 UID 列表（仅在该文件夹内有效），1–500 个正整数。',
+          },
+          dry_run: { type: 'boolean', description: '默认 true：只返回待删邮件摘要，不删除。' },
+          confirm: { type: 'boolean', description: '必须显式 true，且 dry_run=false，才会执行永久删除。' },
+        },
+      },
+      output: textOutput(),
+      timeoutMs: 180_000,
+      async execute(args) {
+        try {
+          const folder = String(args?.folder ?? 'INBOX').trim() || 'INBOX'
+          if (/[\r\n]/.test(folder)) throw new Error('folder 不能包含换行。')
+          const uids = args?.uids
+          if (
+            !Array.isArray(uids) ||
+            uids.length < 1 ||
+            uids.length > 500 ||
+            !uids.every((u) => Number.isInteger(u) && u >= 1 && u <= 2147483647)
+          ) {
+            throw new Error('uids 必须是 1–500 个正整数组成的数组。')
+          }
+          const cmd = ['delete', '--folder', folder, '--uids', uids.join(',')]
+          if (args?.confirm === true && args?.dry_run !== true) cmd.push('--confirm')
+          else cmd.push('--dry-run')
+          if (args?.account) cmd.push('--account', String(args.account).trim())
+          return await callPython(config, cmd, { timeoutMs: 170_000 })
+        } catch (err) {
+          return jsonText({ ok: false, error: err.message })
+        }
+      },
+      isConcurrencySafe: () => false,
+    },
+    'delete',
+  )
+
+  register(
+    {
       name: 'mailhub_prepare_send',
       description:
         '准备一封待发邮件草稿，不发送。返回 draft_id、过期时间、准确的发件邮箱、收件人（含密送数量或地址）/主题/正文预览。不传 account 用默认邮箱；可用其它已配置邮箱发信。工作流：先 prepare_send → 把预览给用户，等用户明确回复同意 → 才能调用 mailhub_send(confirm=true)。收件人用纯邮箱地址，多个用逗号分隔；仅纯文本、不带附件。',

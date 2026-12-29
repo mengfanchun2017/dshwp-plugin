@@ -276,6 +276,14 @@ class MailhubUnitTests(unittest.TestCase):
         self.assertFalse(again["ok"])
         self.assertEqual(again["code"], "NO_LEGACY")
 
+    def test_parse_uids_validation(self):
+        self.assertEqual(mailhub.parse_uids("3,1,2,2"), [1, 2, 3])
+        self.assertEqual(mailhub.parse_uids([5, 5, 1]), [1, 5])
+        self.assertEqual(mailhub.parse_uids(42), [42])
+        for bad in ("", "0", "-1", "abc", [], [0], list(range(501))):
+            with self.assertRaises(mailhub.UserError):
+                mailhub.parse_uids(bad)
+
 
 if __name__ == "__main__":
     try:

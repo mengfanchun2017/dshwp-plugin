@@ -155,10 +155,10 @@ after(() => {
   try { fs.rmSync(tempDir, { recursive: true, force: true }); } catch { /* ignore */ }
 });
 
-test('registers 9 mailhub_* tools with string output and a valid input schema', () => {
+test('registers 10 mailhub_* tools with string output and a valid input schema', () => {
   const expected = [
     'mailhub_setup', 'mailhub_status', 'mailhub_folders', 'mailhub_list', 'mailhub_read',
-    'mailhub_prepare_send', 'mailhub_send', 'mailhub_set_default', 'mailhub_remove_account',
+    'mailhub_delete', 'mailhub_prepare_send', 'mailhub_send', 'mailhub_set_default', 'mailhub_remove_account',
   ];
   assert.deepEqual([...tools.keys()], expected);
   for (const [name, def] of tools) {
@@ -173,6 +173,7 @@ test('registers 9 mailhub_* tools with string output and a valid input schema', 
   assert.deepEqual(tools.get('mailhub_send').parameters.required, ['draft_id', 'confirm']);
   assert.deepEqual(tools.get('mailhub_set_default').parameters.required, ['account']);
   assert.deepEqual(tools.get('mailhub_remove_account').parameters.required, ['account', 'confirm']);
+  assert.deepEqual(tools.get('mailhub_delete').parameters.required, ['uids']);
   assert.ok(tools.get('mailhub_list').parameters.properties.account);
   assert.ok(tools.get('mailhub_read').parameters.properties.account);
   assert.ok(tools.get('mailhub_prepare_send').parameters.properties.account);
@@ -246,6 +247,10 @@ test('multi-account tools: status, prepare preview, default switch, remove confi
   assert.equal((await callTool('mailhub_list', { limit: 99 })).ok, false);
   assert.equal((await callTool('mailhub_read', { uid: 0 })).ok, false);
   assert.equal((await callTool('mailhub_read', { uid: 1, max_chars: 10 })).ok, false);
+  assert.equal((await callTool('mailhub_delete', { uids: [] })).ok, false);
+  assert.equal((await callTool('mailhub_delete', { uids: [0] })).ok, false);
+  assert.equal((await callTool('mailhub_delete', { uids: [1], folder: 'INBOX\r\nX' })).ok, false);
+  assert.equal((await callTool('mailhub_delete', { uids: Array.from({ length: 501 }, (_, i) => i + 1) })).ok, false);
 
   // Confirm gate: missing/false confirm must not send or delete the draft.
   const noConfirm = await callTool('mailhub_send', { draft_id: prepared.draft_id });

@@ -1,7 +1,7 @@
 # dsh-mailhub · 安装、验证与排错
 
 > 本文回答**怎么做**。日常用法看 [README.md](README.md)，为什么这么设计看 [ADR.md](ADR.md)。
-> 验证基线：**0.1.2 / 2026-12-28 / DSH 0.4.0-rc.1 / Python 3.12.10 / Windows**。
+> 验证基线：**0.1.3 / 2026-12-29 / DSH 0.4.0-rc.1 / Python 3.12.10 / Windows**。
 
 | 文档 | 回答什么 | 什么时候看 |
 |---|---|---|
@@ -55,7 +55,7 @@ dsh plugin --profile web add 'github:mengfanchun2017/dshwp-plugin#path:/dsh-mail
 |---|---|
 | `package.json` | 包名 `dsh-mailhub`；`dsh.bundle.patch` + `dsh.client`；exports `.`/`./client`/`./locale/*.json`/`./icon` |
 | `cordis.patch.yml` | 插入宿主行 `id: dsh-mailhub` / `name: dsh-mailhub` |
-| `lib/index.js` | 宿主：9 个 `mailhub_*` 工具 + 6 条 `/api/dsh-mailhub/*` 同源路由 |
+| `lib/index.js` | 宿主：10 个 `mailhub_*` 工具 + 6 条 `/api/dsh-mailhub/*` 同源路由 |
 | `lib/client.js` | 浏览器：在 `settings.section` 注册 `Mmailhub` 面板（id `mailhub`, order 204）；无侧边栏入口（刻意，不在侧栏重复） |
 | `lib/mailhub.py` | 本地邮箱助手：Windows 凭据管理器、IMAP/SMTP、账号元数据、tkinter 录入窗口、迁移 |
 | `providers.json` | 10 个服务商预设（163/126/Yeah/QQ/Gmail/Outlook/iCloud/Yahoo/阿里企业邮箱/自定义），含授权说明 |
@@ -95,7 +95,7 @@ Python 测试与 host 烟测使用唯一自测凭据前缀（`dsh-mailhub-selfte
 ### 3.2 运行时（无需重启即可看 live 注册；本次 2026-12-24 实测）
 
 - Host `Config.listConfigs(name: "dsh-mailhub")` → 条目 `include:dsh-mailhub`（`status: absent` 表示无 Config schema，正常；条目在即宿主已加载）。
-- Host `Tool.listTools` → 出现 `mailhub_setup/status/folders/list/read/prepare_send/send/set_default/remove_account` 9 个工具。
+- Host `Tool.listTools` → 出现 `mailhub_setup/status/folders/list/read/delete/prepare_send/send/set_default/remove_account` 10 个工具。
 - Client `Slots.listSubTree(root: "settings.section")` → occupants 含 `{registrant: "dsh-mailhub", id: "mailhub", order: 204, active: true}`。
 - 本次实测：`dsh-mailhub` 安装后无需重启宿主即出现在 live 树（bundle reconcile）；已通过 CLI 把旧 `dsh-mail163` 真实凭据迁移到 `C:\dsh\data-mailhub`，`status --verify` 对 163 的 **IMAP 与 SMTP 均登录成功**；旧凭据目标已按迁移参数清理。
 

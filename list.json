@@ -1,18 +1,18 @@
 {
   "schema": 1,
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "note": "本机自研插件清单。install.ps1 按此表决定装哪些；plugpush.ps1 按此表决定推哪些。新增插件时加一条即可。",
   "plugins": [
     {
       "name": "dsh-mailhub",
       "dir": "dsh-mailhub",
-      "version": "0.1.2",
-      "description": "多邮箱本地收发（Windows）：适配任意 IMAP/SMTP 邮箱，授权码或应用专用密码只保存在当前 Windows 用户的 Windows 凭据管理器；设置面板统计和管理多个邮箱（添加、验证、设为默认、编辑、删除），并展示各服务商的授权说明；发信须先生成预览并由用户确认。",
+      "version": "0.1.3",
+      "description": "多邮箱本地收发（Windows）：适配任意 IMAP/SMTP 邮箱，授权码或应用专用密码只保存在当前 Windows 用户的 Windows 凭据管理器；设置面板统计和管理多个邮箱（添加、验证、设为默认、编辑、删除），并展示各服务商的授权说明；发信与按 UID 删除均须先生成预览并由用户确认。",
       "installedOn": [
         "REDMIPRO"
       ],
       "status": "active",
-      "note": "0.1.2（2026-12-28）：设置面板去掉旧 dsh-mail163 迁移卡片/文案与迁移默认备注（后端接口/CLI 保留）；修复深色主题下「添加邮箱」主按钮白底白字（改用 DSH 官方 button-primary token）；新增「邮箱接好之后怎么用」说明卡；mailhub.py VERSION 同步 0.1.2；node 10 项 + Python 11 项测试通过。\n\n0.1.1（2026-12-27）：DSH 0.4.0-rc.1 兼容。engines.dsh → >=0.4.0-rc.1 <0.5.0-0；复核宿主 tools/webServer 与客户端 slots/locale/settings.section 接口；mailhub.py 内部 VERSION 同步 0.1.1；node 10 项 + Python 11 项测试通过。\n\n0.1.0（2026-12-24）：从 dw-base 的 dsh-mail163 迁移并更名为 dsh-mailhub。通用 IMAP/SMTP（163/126/Yeah/QQ/Gmail/Outlook/iCloud/Yahoo/阿里企业邮箱预设 + 自定义服务器/端口/SSL or STARTTLS）；支持多邮箱：Windows 凭据管理器每个邮箱一条 Generic Credential（dsh-mailhub:<email>），账号元数据存 C:\\dsh\\data-mailhub\\accounts.json（不含授权码）；工具 mailhub_setup/status/folders/list/read/prepare_send/send/set_default/remove_account；设置面板 Mmailhub 显示统计（已配置/已验证/默认/凭据存储）与账号管理，含各服务商授权说明；默认邮箱用于不传 account 的调用；草稿记住发件邮箱；支持旧 dsh-mail163 凭据迁移；原有 163 专用版本不再保留在 dw-base。"
+      "note": "0.1.3（2026-12-29）：新增 mailhub_delete（按 UID 永久删除，dry_run 预览 + confirm 显式确认两步闸门，单次 1–500 UID，依赖 UIDPLUS/UID EXPUNGE）；_select_folder 支持 readonly 参数；新增 ADR-010；mailhub.py VERSION 同步 0.1.3；node 10 项 + Python 12 项测试通过。\n\n0.1.2（2026-12-28）：设置面板去掉旧 dsh-mail163 迁移卡片/文案与迁移默认备注（后端接口/CLI 保留）；修复深色主题下「添加邮箱」主按钮白底白字（改用 DSH 官方 button-primary token）；新增「邮箱接好之后怎么用」说明卡；mailhub.py VERSION 同步 0.1.2；node 10 项 + Python 11 项测试通过。\n\n0.1.1（2026-12-27）：DSH 0.4.0-rc.1 兼容。engines.dsh → >=0.4.0-rc.1 <0.5.0-0；复核宿主 tools/webServer 与客户端 slots/locale/settings.section 接口；mailhub.py 内部 VERSION 同步 0.1.1；node 10 项 + Python 11 项测试通过。\n\n0.1.0（2026-12-24）：从 dw-base 的 dsh-mail163 迁移并更名为 dsh-mailhub。通用 IMAP/SMTP（163/126/Yeah/QQ/Gmail/Outlook/iCloud/Yahoo/阿里企业邮箱预设 + 自定义服务器/端口/SSL or STARTTLS）；支持多邮箱：Windows 凭据管理器每个邮箱一条 Generic Credential（dsh-mailhub:<email>），账号元数据存 C:\\dsh\\data-mailhub\\accounts.json（不含授权码）；工具 mailhub_setup/status/folders/list/read/prepare_send/send/set_default/remove_account；设置面板 Mmailhub 显示统计（已配置/已验证/默认/凭据存储）与账号管理，含各服务商授权说明；默认邮箱用于不传 account 的调用；草稿记住发件邮箱；支持旧 dsh-mail163 凭据迁移；原有 163 专用版本不再保留在 dw-base。"
     },
     {
       "name": "dsh-schedule",
