@@ -1,12 +1,12 @@
 # DSH 插件发布状态
 
 > 由 `tools/release-status.mjs` 纯脚本生成，不调用模型、不消耗 token。计划任务：**DSH-Plugin-Release-Status**，每天 12:01（Asia/Shanghai）。
-> 上次运行：**2026/12/29 12:53**（Asia/Shanghai）  
+> 上次运行：**2026/12/30 12:01**（Asia/Shanghai）  
 > 手动立即刷新：`powershell -NoProfile -ExecutionPolicy Bypass -File C:\dsh\dw-plugin\tools\release-status-task.ps1`
 
 ## 结论
 
-- GitHub master = `d9b35f7`；本地 HEAD = `d9b35f7`（0 领先 / 0 落后）。
+- GitHub master = `a8de7b6`；本地 HEAD = `a8de7b6`（0 领先 / 0 落后）。
 - 插件 7 个：已收录 DSH 市场 6 个，未收录 1 个（dsh-office）。
 - 当前没有待合并的市场 PR。
 
@@ -19,7 +19,7 @@
 | dsh-getbrain | 2.24.2 | 2.24.2 | — | [#26046](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26046) 2026/12/25（2.24.1） | 2.24.2 | 正常 |
 | dsh-gitok | 0.4.7 | 0.4.7 | — | [#27419](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/27419) 2026/12/29（0.4.7） | 0.4.7 | 正常 |
 | dsh-larkcli | 0.2.7 | 0.2.7 | — | [#26047](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26047) 2026/12/25（0.2.6） | 0.2.7 | 正常 |
-| dsh-mailhub | 0.1.2 | 0.1.2 | — | [#26047](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26047) 2026/12/25（0.1.0） | 0.1.2 | 正常 |
+| dsh-mailhub | 0.1.3 | 0.1.3 | — | [#26047](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/26047) 2026/12/25（0.1.0） | 0.1.3 | 正常 |
 | dsh-office | 0.2.0 | 0.2.0 | — | — | 未收录 | 尚未收录到 DSH 市场（awesome-dsh-plugin 无条目） |
 | dsh-schedule | 0.2.4 | 0.2.4 | — | [#25973](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/25973) 2026/12/25（0.2.3） | 0.2.4 | 正常 |
 | dsh-synchub | 0.29.0 | 0.29.0 | — | [#27419](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin/pull/27419) 2026/12/29（0.29.0） | 0.29.0 | 正常 |
@@ -37,6 +37,7 @@
 
 | 时间 | 本地 HEAD | master | 领先/落后 | 市场已收录/总插件 | 待审 PR |
 |---|---|---|---|---|---|
+| 2026/12/30 12:01 | `a8de7b6` | `a8de7b6` | 0/0 | 6/7 | — |
 | 2026/12/29 12:53 | `d9b35f7` | `d9b35f7` | 0/0 | 6/7 | — |
 | 2026/12/28 14:01 | `39f0533` | `39f0533` | 0/0 | 6/7 | #27419 |
 | 2026/12/28 14:00 | `81979f7` | `81979f7` | 0/0 | 6/7 | #27419 |
